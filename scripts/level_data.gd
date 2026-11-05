@@ -21,6 +21,8 @@ var platforms: Array[Dictionary] = []
 var hints: Array[Dictionary] = []
 ## Each: {"position": Vector3 (center), "radius": float, "height": float, "color": Color}
 var round_walls: Array[Dictionary] = []
+## Where each collectable coin is.
+var coins: Array[Vector3] = []
 
 
 ## A small starter level for "New level".
@@ -57,6 +59,8 @@ static func load_file(path: String) -> LevelData:
 		})
 	for h: Dictionary in d.get("hints", []):
 		data.hints.append({"position": _vec(h.get("position", [0, 2, 0])), "text": str(h.get("text", ""))})
+	for c in d.get("coins", []):
+		data.coins.append(_vec(c))
 	for w: Dictionary in d.get("round_walls", []):
 		data.round_walls.append({
 			"position": _vec(w.get("position", [0, 3, 0])),
@@ -92,6 +96,11 @@ func to_dict() -> Dictionary:
 		"platforms": out_platforms,
 		"hints": out_hints,
 	}
+	if not coins.is_empty():
+		var out_coins: Array = []
+		for c in coins:
+			out_coins.append(_arr(c))
+		out["coins"] = out_coins
 	# Only written when used, so levels without round walls keep their old, shorter format.
 	if not round_walls.is_empty():
 		var out_walls: Array = []

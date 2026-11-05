@@ -26,6 +26,10 @@ var _won: bool = false
 var _view_turns: int = 0  # Which side the 2D camera faces, in quarter turns.
 var _data: LevelData
 var _wrap_space: WrapSpace
+## Coins picked up so far, and how many the level has. Falling and respawning keeps them;
+## restarting the level (R) starts over.
+var coins_collected: int = 0
+var coins_total: int = 0
 
 @onready var player: Player = $Player
 @onready var rig: CameraRig = $CameraRig
@@ -52,6 +56,11 @@ func _ready() -> void:
 	rig.target = player
 	for goal: Goal in get_tree().get_nodes_in_group("goal"):
 		goal.reached.connect(_on_goal_reached)
+	# Only this level's coins (a level being unloaded may still be in the tree for a frame).
+	for coin: Coin in level.find_children("*", "Coin", false, false):
+		coins_total += 1
+		coin.collected.connect(_on_coin_collected)
+	hud.show_coins(0, coins_total)
 
 	var title := "Playtest" if GameState.playtesting \
 		else "Level %d" % GameState.level_number(GameState.current_file)
@@ -375,14 +384,24 @@ func _restart() -> void:
 	get_tree().reload_current_scene()
 
 
+func _on_coin_collected() -> void:
+	coins_collected += 1
+	hud.show_coins(coins_collected, coins_total)
+
+
+## The coin tally shown when the level is finished, e.g. "Coins: 2 / 3".
+func coin_summary() -> String:
+	return "Coins: %d / %d" % [coins_collected, coins_total]
+
+
 func _on_goal_reached() -> void:
 	_won = true
 	if GameState.playtesting:
-		hud.banner("Level complete!\nEnter: back to the editor  ·  R: play again")
+		hud.banner("Level complete!\n%s\nEnter: back to the editor  ·  R: play again" % coin_summary())
 	elif GameState.next_file() != "":
-		hud.banner("Level complete!\nEnter: next level  ·  R: play again  ·  Esc: menu")
+		hud.banner("Level complete!\n%s\nEnter: next level  ·  R: play again  ·  Esc: menu" % coin_summary())
 	else:
-		hud.banner("You beat every level!\nEnter: level select  ·  R: play again")
+		hud.banner("You beat every level!\n%s\nEnter: level select  ·  R: play again" % coin_summary())
 
 
 func _continue_after_win() -> void:

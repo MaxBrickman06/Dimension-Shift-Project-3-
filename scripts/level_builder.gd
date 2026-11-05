@@ -43,6 +43,16 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 		wall.position = w["position"]
 		parent.add_child(wall)
 
+	i = 0
+	for c in data.coins:
+		i += 1
+		var coin := Coin.new()
+		coin.name = "Coin%d" % i
+		coin.position = c
+		parent.add_child(coin)
+		if editor_mode:
+			_add_pick_body(coin, Vector3(0.8, 0.8, 0.8), Vector3.ZERO)
+
 	var goal := Goal.new()
 	goal.name = "Goal"
 	goal.position = data.goal_position
@@ -71,6 +81,8 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 		elif child is RoundWall:
 			var w := child as RoundWall
 			data.round_walls.append({"position": w.position, "radius": w.radius, "height": w.height, "color": w.color})
+		elif child is Coin:
+			data.coins.append((child as Coin).position)
 		elif child is Hint:
 			var h := child as Hint
 			data.hints.append({"position": h.position, "text": h.text})

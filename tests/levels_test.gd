@@ -6,6 +6,9 @@ var main: Node
 var player: Player
 var rig: CameraRig
 var failures: int = 0
+## With "-- --record-coins": records each route and prints suggested coin spots along it.
+var _record: bool = false
+var _path: PackedVector3Array = []
 
 
 func _initialize() -> void:
@@ -13,13 +16,24 @@ func _initialize() -> void:
 
 
 func _run_all() -> void:
+	_record = OS.get_cmdline_user_args().has("--record-coins")
+	physics_frame.connect(func() -> void:
+		if _record and player != null and is_instance_valid(player):
+			_path.append(player.global_position))
 	await process_frame
 	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15]:
 		var file := "level_%02d.json" % n
 		print("\n== %s ==" % file)
 		await _load(file)
+		_path.clear()
 		await call("_route_" + file.get_basename())
 		_check(main.get("_won") == true, "reached the goal (pos %s)" % _fmt(player.global_position))
+		if _record:
+			_print_coin_spots(file)
+		else:
+			var total: int = main.get("coins_total")
+			_check(total > 0, "the level has coins (%d)" % total)
+			_check(main.get("coins_collected") == total, "collected every coin along the way (%s)" % main.call("coin_summary"))
 		main.queue_free()
 		await process_frame
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
@@ -167,6 +181,24 @@ func _route_level_15() -> void:  # Honey Trap: skip the honey by flattening onto
 	await _flatten(0)
 	await _run_2d(1, "Platform4", 200, true)
 	await _run_2d(1, "", 500, true)
+
+
+## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
+## the distance travelled), at the middle of the player's body, as coin positions.
+func _print_coin_spots(file: String) -> void:
+	var lengths: PackedFloat32Array = [0.0]
+	for i in range(1, _path.size()):
+		var step := _path[i].distance_to(_path[i - 1])
+		lengths.append(lengths[i - 1] + (step if step < 0.5 else 0.0))  # Skip teleports (leaving 2D).
+	var spots: Array = []
+	for f in [0.25, 0.5, 0.75]:
+		var target: float = lengths[lengths.size() - 1] * f
+		var i := 0
+		while lengths[i] < target:
+			i += 1
+		var p := _path[i] + Vector3.UP * 0.8
+		spots.append([snappedf(p.x, 0.1), snappedf(p.y, 0.1), snappedf(p.z, 0.1)])
+	print("COINS %s %s" % [file, JSON.stringify(spots)])
 
 
 # --- Helpers -----------------------------------------------------------------------------------

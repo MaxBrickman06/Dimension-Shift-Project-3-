@@ -121,6 +121,8 @@ func _kind(node: Node) -> String:
 		return "Platform"
 	if node is RoundWall:
 		return "Round wall"
+	if node is Coin:
+		return "Coin"
 	if node is Hint:
 		return "Sign"
 	if node is Goal:
@@ -171,6 +173,28 @@ func _add_round_wall() -> void:
 	select_node(wall)
 
 
+func _add_coin() -> void:
+	var coin := Coin.new()
+	coin.position = Vector3(snappedf(_focus.x, SNAP), snappedf(_focus.y, SNAP) + 1.0, snappedf(_focus.z, SNAP))
+	level_root.add_child(coin)
+	_add_coin_pick(coin)
+	_mark_dirty()
+	select_node(coin)
+
+
+func _add_coin_pick(coin: Coin) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = Layers.EDITOR_PICK
+	body.collision_mask = 0
+	body.set_meta("editor_target", coin)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.8, 0.8, 0.8)
+	shape.shape = box
+	body.add_child(shape)
+	coin.add_child(body)
+
+
 func _add_sign() -> void:
 	var hint := LevelBuilder.make_hint("New sign.\nDouble-check the text in the inspector.")
 	hint.position = Vector3(snappedf(_focus.x, SNAP), snappedf(_focus.y, SNAP) + 2.5, snappedf(_focus.z, SNAP))
@@ -203,6 +227,13 @@ func _duplicate_selected() -> void:
 		level_root.add_child(wall_copy)
 		_mark_dirty()
 		select_node(wall_copy)
+	elif selected is Coin:
+		var coin := Coin.new()
+		coin.position = selected.position + Vector3(1.5, 0, 0)
+		level_root.add_child(coin)
+		_add_coin_pick(coin)
+		_mark_dirty()
+		select_node(coin)
 	elif selected is Hint:
 		var hint := LevelBuilder.make_hint((selected as Hint).text)
 		hint.position = selected.position + Vector3(3, 0, 0)
@@ -581,6 +612,8 @@ func _local_box(node: Node3D) -> AABB:
 		return AABB(Vector3(-0.6, -0.6, -0.6), Vector3(1.2, 1.2, 1.2))
 	if node is Hint:
 		return AABB(Vector3(-1.25, -0.4, -0.2), Vector3(2.5, 0.8, 0.4))
+	if node is Coin:
+		return AABB(Vector3(-0.4, -0.4, -0.4), Vector3(0.8, 0.8, 0.8))
 	if node is RoundWall:
 		var w := node as RoundWall
 		return AABB(Vector3(-w.radius, -w.height * 0.5, -w.radius), Vector3(w.radius * 2.0, w.height, w.radius * 2.0))
@@ -690,6 +723,7 @@ func _build_toolbar() -> void:
 	_button(row, "+ Platform", _add_platform)
 	_button(row, "+ Round wall", _add_round_wall).tooltip_text = \
 		"A round tower. Next to it, F flattens the player onto its curved surface."
+	_button(row, "+ Coin", _add_coin)
 	_button(row, "+ Sign", _add_sign)
 	_button(row, "Copy", _duplicate_selected).tooltip_text = "Duplicate (Ctrl+D)"
 	_button(row, "Delete", _delete_selected)
@@ -845,6 +879,9 @@ func _refresh_inspector() -> void:
 		"Round wall":
 			_inspector_hint.text = "Next to it, F flattens the player onto its curved surface and the camera " \
 				+ "orbits with them. Anything lined up with the wall from the camera counts as a ledge."
+		"Coin":
+			_inspector_hint.text = "Touch it to collect it. Like the goal, in 2D it only has to line up on " \
+				+ "screen. The level-complete screen shows how many coins were found."
 		"Sign":
 			_inspector_hint.text = "Signs appear when the player is within 7 units (real 3D distance)."
 		"Goal":

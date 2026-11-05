@@ -106,6 +106,20 @@ func _run() -> void:
 	await _frames(2)
 	_check(_round_walls(level).size() == 1, "Delete removes it")
 
+	# Coins: add, copy and delete.
+	var coins_before := _coins(level).size()
+	editor.call("_add_coin")
+	await _frames(2)
+	var coin := editor.get("selected") as Coin
+	_check(coin != null, "+ Coin adds one and selects it")
+	coin.position = Vector3(3, 2, 4)
+	editor.call("_duplicate_selected")
+	await _frames(2)
+	_check(_coins(level).size() == coins_before + 2, "Copy duplicates a coin")
+	editor.call("_delete_selected")
+	await _frames(2)
+	_check(_coins(level).size() == coins_before + 1, "Delete removes it")
+
 	# 2D preview views.
 	editor.call("_set_view", 1)
 	await _frames(2)
@@ -131,6 +145,8 @@ func _run() -> void:
 	_check(LevelData.list_files().has(TEST_FILE), "the new level shows up in the level list")
 	_check(reloaded.round_walls.size() == 1 and is_equal_approx(reloaded.round_walls[0]["radius"], 4.0),
 		"the round wall was saved (%d)" % reloaded.round_walls.size())
+	_check(reloaded.coins.size() == coins_before + 1 and reloaded.coins.any(func(c: Vector3) -> bool: return c.is_equal_approx(Vector3(3, 2, 4))),
+		"the coin was saved")
 
 	# Playtest hand-off keeps the editor's version.
 	editor.call("_add_platform")
@@ -161,6 +177,10 @@ func _platforms(level: Node) -> Array:
 
 func _round_walls(level: Node) -> Array:
 	return level.get_children().filter(func(n: Node) -> bool: return n is RoundWall and not n.is_queued_for_deletion())
+
+
+func _coins(level: Node) -> Array:
+	return level.get_children().filter(func(n: Node) -> bool: return n is Coin and not n.is_queued_for_deletion())
 
 
 func _on_grid(v: Vector3) -> bool:

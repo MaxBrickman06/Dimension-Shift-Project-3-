@@ -74,7 +74,33 @@ func _run() -> void:
 	game.queue_free()
 	await _frames(2)
 
-	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]:
+	# The moving-platform level in the editor, with the shuttle selected (shows its ghost).
+	state.current_file = "level_13.json"
+	state.editor_data = LevelData.load_file(LevelData.path_for("level_13.json"))
+	editor = (load("res://scenes/level_editor.tscn") as PackedScene).instantiate()
+	root.add_child(editor)
+	await _frames(20)
+	editor.call("select_node", editor.get("level_root").get_node("Platform2"))
+	await _frames(5)
+	await _shot(out, "editor_moving")
+	editor.queue_free()
+
+	# Finishing a level with 2 of its 3 coins.
+	state.current_file = "level_09.json"
+	state.play_data = LevelData.load_file(LevelData.path_for("level_09.json"))
+	game = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(game)
+	await _frames(20)
+	for coin: Coin in game.level.find_children("*", "Coin", false, false).slice(0, 2):
+		coin.collect()
+	await _frames(20)
+	game.call("_on_goal_reached")
+	await _frames(5)
+	await _shot(out, "level_complete")
+	game.queue_free()
+	await _frames(2)
+
+	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15]:
 		var file := "level_%02d.json" % n
 		state.current_file = file
 		state.play_data = LevelData.load_file(LevelData.path_for(file))

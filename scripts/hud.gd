@@ -9,6 +9,7 @@ var _title_label: Label
 var _help_label: Label
 var _message_label: Label
 var _banner_label: Label
+var _coin_label: Label
 var _message_tween: Tween
 
 
@@ -39,6 +40,23 @@ func _ready() -> void:
 	_banner_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_banner_label.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_banner_label.visible = false
+	# A dark panel behind the banner so it stays readable over signs and bright scenery.
+	var banner_box := StyleBoxFlat.new()
+	banner_box.bg_color = Color(0.05, 0.06, 0.1, 0.78)
+	banner_box.set_corner_radius_all(16)
+	banner_box.content_margin_left = 36
+	banner_box.content_margin_right = 36
+	banner_box.content_margin_top = 18
+	banner_box.content_margin_bottom = 22
+	_banner_label.add_theme_stylebox_override("normal", banner_box)
+
+	_coin_label = _make_label(26)
+	_coin_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_coin_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_coin_label.position = Vector2(-24, 16)
+	_coin_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	_coin_label.visible = false
 
 	show_3d()
 
@@ -53,6 +71,12 @@ func show_3d() -> void:
 
 func show_flat(view_turns: int) -> void:
 	_mode_label.text = "2D  ·  facing %s" % COMPASS[posmod(view_turns, 4)]
+
+
+## Shows the coin counter as "Coins  collected / total" (hidden in levels without coins).
+func show_coins(collected: int, total: int) -> void:
+	_coin_label.visible = total > 0
+	_coin_label.text = "Coins  %d / %d" % [collected, total]
 
 
 func show_wrap() -> void:

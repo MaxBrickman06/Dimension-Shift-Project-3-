@@ -98,6 +98,23 @@
 			"text": "Blocks that line up with the wall become ledges,\nhowever far away they float. Keep heading right."
 		}
 	],
+	"coins": [
+		[
+			1.5,
+			1.3,
+			3.6
+		],
+		[
+			3.9,
+			2.9,
+			0.1
+		],
+		[
+			1.6,
+			4.5,
+			-3.6
+		]
+	],
 	"round_walls": [
 		{
 			"position": [

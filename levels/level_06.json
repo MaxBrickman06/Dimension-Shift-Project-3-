@@ -79,5 +79,22 @@
 			],
 			"text": "Now go back to 3D, face the golden platform,\nand flatten again."
 		}
+	],
+	"coins": [
+		[
+			0.0,
+			1.3,
+			-1.9
+		],
+		[
+			0.0,
+			2.6,
+			-4.8
+		],
+		[
+			-12.3,
+			1.5,
+			-7.3
+		]
 	]
 }

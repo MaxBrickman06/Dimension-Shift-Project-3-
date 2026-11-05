@@ -86,5 +86,22 @@
 			],
 			"text": "Now head right,\nand jump the gap at the end."
 		}
+	],
+	"coins": [
+		[
+			0.0,
+			1.3,
+			-5.7
+		],
+		[
+			0.0,
+			1.3,
+			-13.0
+		],
+		[
+			5.7,
+			1.3,
+			-13.7
+		]
 	]
 }

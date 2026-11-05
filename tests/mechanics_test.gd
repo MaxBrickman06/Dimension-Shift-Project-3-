@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_moving_data()
 	await _test_ice()
 	await _test_honey()
+	await _test_coins()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -277,6 +278,81 @@ func _test_honey() -> void:
 	_check(player.global_position.y < 1.4 and player.floor_platform != null and player.floor_platform.surface == Platform.HONEY,
 		"on level 15, the step can't be jumped from the honey (stuck at %s)" % _fmt(player.global_position))
 	_unload()
+
+
+# --- Coins -------------------------------------------------------------------------------------
+
+func _test_coins() -> void:
+	print("\n== coins ==")
+	var data := LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 0)
+	data.goal_position = Vector3(8, 1.6, 0)
+	data.platforms.append({"position": Vector3(0, 0, 0), "size": Vector3(20, 1, 6), "color": Color.GRAY})
+	data.coins.append(Vector3(4, 1.3, 0))     # On the way to the goal.
+	data.coins.append(Vector3(-4, 1.3, -12))  # Far behind in depth: only reachable in 2D.
+	data.coins.append(Vector3(-8, 6.0, 0))    # Too high to reach.
+	await _load(data)
+	var hud_label: Label = main.get_node("HUD").get("_coin_label")
+	_check(main.get("coins_total") == 3 and hud_label.visible and hud_label.text == "Coins  0 / 3", "the HUD shows %s" % hud_label.text)
+	rig.yaw = 0.0
+	# In 3D, walking past the far coin's x doesn't collect it (it's 12 units away in depth).
+	Input.action_press("move_left")
+	await _frames(50)
+	Input.action_release("move_left")
+	await _frames(10)
+	_check(main.get("coins_collected") == 0, "in 3D, a coin far away in depth isn't collected")
+	await _tap("switch_dimension")
+	await _frames(45)
+	player.teleport(Vector3(-4, 0.5, player.global_position.z), true)
+	await _frames(5)
+	_check(main.get("coins_collected") == 1, "in 2D it only has to line up on screen")
+	await _tap("switch_dimension")
+	await _frames(45)
+	# Falling off keeps the coins you have.
+	player.teleport(Vector3(0, -40, 0), true)
+	await _frames(10)
+	_check(main.get("coins_collected") == 1, "falling and respawning keeps collected coins")
+	player.teleport(Vector3(4, 0.5, 0), true)
+	await _frames(5)
+	player.teleport(Vector3(8, 0.5, 0), true)
+	await _frames(5)
+	var banner: Label = main.get_node("HUD").get("_banner_label")
+	_check(main.get("_won") and banner.text.contains("Coins: 2 / 3"), "the level-complete screen says \"Coins: 2 / 3\"")
+	_check(hud_label.text == "Coins  2 / 3", "and the HUD agrees")
+	_unload()
+
+	# A level without coins says 0 / 0 at the end and hides the HUD counter.
+	data.coins.clear()
+	await _load(data)
+	hud_label = main.get_node("HUD").get("_coin_label")
+	_check(not hud_label.visible, "the HUD counter is hidden in a level without coins")
+	player.teleport(Vector3(8, 0.5, 0), true)
+	await _frames(5)
+	banner = main.get_node("HUD").get("_banner_label")
+	_check(banner.text.contains("Coins: 0 / 0"), "and the level-complete screen says \"Coins: 0 / 0\"")
+	_unload()
+
+	# Round walls: only the angle and height matter, not how far out the coin is.
+	data = LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 4.4)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(0, 0, 6), "size": Vector3(6, 1, 6), "color": Color.GRAY})
+	data.round_walls.append({"position": Vector3(0, 4, 0), "radius": 3.5, "height": 10.0, "color": Color.GRAY})
+	data.coins.append(Vector3(0, 1.3, 15))  # Straight out from the wall, 15 units away.
+	await _load(data)
+	_check(main.get("coins_collected") == 0, "a coin far out from a round wall isn't collected in 3D")
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_wrapped() and main.get("coins_collected") == 1, "but it is once wrapped onto the wall, lined up with it")
+	_unload()
+
+	var save := LevelData.new()
+	save.coins.append(Vector3(1, 2, 3))
+	var path := "user://zz_mechanics_test.json"
+	save.save_file(path)
+	var loaded := LevelData.load_file(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(loaded.coins.size() == 1 and loaded.coins[0].is_equal_approx(Vector3(1, 2, 3)), "coins survive a save and reload")
 
 
 # --- Helpers -----------------------------------------------------------------------------------

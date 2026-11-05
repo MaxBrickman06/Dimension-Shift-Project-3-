@@ -24,7 +24,21 @@ Each level introduces one idea, and later levels build on earlier ones.
 | 14 | Thin Ice | Ice keeps you sliding: ease off early on an L-shaped ice bridge, then jump the gap at the end |
 | 15 | Honey Trap | Honey is too sticky to jump up the step at its end, so flatten and hop across distant blocks instead |
 
-`tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable.
+`tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
+and checks that its route picks up every coin.
+
+## Coins
+
+- **Every level has 3 coins.** Touch one to collect it. Like the goal, in 2D a coin only has to
+  line up with you on screen, and on a round wall only its angle and height count.
+- **The counter** in the top right shows `Coins  collected / total` while you play (hidden in a
+  level with no coins).
+- **When you finish**, the level-complete screen shows `Coins: collected / total`.
+- **Falling** and respawning keeps the coins you have; **restarting** (R) starts the count over.
+- **In the editor**, **+ Coin** adds one; move, copy and delete it like anything else.
+- The built-in levels' coins were placed along each level's tested route (a quarter, half and
+  three quarters of the way), so every coin is known to be reachable. To redo that after changing
+  a level: `godot --headless -s res://tests/levels_test.gd -- --record-coins`.
 
 ## Controls
 
@@ -51,6 +65,7 @@ notice explains how to switch that off instead.
 
 In the editor:
 
+- **Coins:** **+ Coin** adds a collectable coin.
 - **Round walls:** **+ Round wall** adds a tower. Set its radius (R) and height (H) in the
   inspector.
 - **Delete level:** the red **Delete level** button removes the level's file after asking. (In an
@@ -119,7 +134,7 @@ spot, and they work the same in 3D, in 2D and on round walls.
 ## Project layout
 
 ```
-levels/level_XX.json        The levels (platforms incl. moving ones, round walls, spawn, goal, signs), in play order by file name
+levels/level_XX.json        The levels (platforms incl. moving ones and surfaces, round walls, coins, spawn, goal, signs), in play order by file name
 scenes/level_select.tscn    Title + level select (main scene)
 scenes/main.tscn            The game: player, camera, HUD, pause menu; builds the chosen level
 scenes/level_editor.tscn    The in-game level editor
@@ -138,6 +153,7 @@ scripts/round_wall.gd       Round wall (cylinder) with 3D + flat collision and c
 scripts/wrap_space.gd       Wrapped collision used while flattened onto a round wall
 scripts/settings.gd         Saved settings: fullscreen, F11 / Alt+Enter (autoload)
 scripts/goal.gd             Level exit
+scripts/coin.gd             Collectable coin
 scripts/hint.gd             Tutorial sign that appears when you're nearby
 scripts/hud.gd, pause_menu.gd, ui_style.gd   On-screen UI
 scripts/layers.gd           Physics layer constants
@@ -151,7 +167,7 @@ tests/                      Automated tests (see below)
 godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
-godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving), ice, honey
+godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving), ice, honey, coins
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)

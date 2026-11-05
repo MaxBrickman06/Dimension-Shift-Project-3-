@@ -98,5 +98,22 @@
 			],
 			"text": "Too sticky to jump up there!\nGo back to the green start and flatten (F)."
 		}
+	],
+	"coins": [
+		[
+			4.0,
+			2.4,
+			1.5
+		],
+		[
+			7.8,
+			3.3,
+			1.5
+		],
+		[
+			11.5,
+			2.7,
+			1.5
+		]
 	]
 }
