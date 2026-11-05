@@ -23,8 +23,11 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 		i += 1
 		var platform := Platform.new()
 		platform.name = "Platform%d" % i
+		platform.animate = not editor_mode
 		platform.size = p["size"]
 		platform.color = p["color"]
+		platform.move_offset = p.get("move_offset", Vector3.ZERO)
+		platform.move_time = p.get("move_time", 3.0)
 		platform.position = p["position"]
 		parent.add_child(platform)
 
@@ -62,7 +65,8 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 	for child in parent.get_children():
 		if child is Platform:
 			var p := child as Platform
-			data.platforms.append({"position": p.position, "size": p.size, "color": p.color})
+			data.platforms.append({"position": p.position, "size": p.size, "color": p.color,
+				"move_offset": p.move_offset, "move_time": p.move_time})
 		elif child is RoundWall:
 			var w := child as RoundWall
 			data.round_walls.append({"position": w.position, "radius": w.radius, "height": w.height, "color": w.color})
@@ -116,7 +120,8 @@ static func make_hint(text: String) -> Hint:
 static func lowest_point(data: LevelData) -> float:
 	var lowest := data.spawn_position.y
 	for p in data.platforms:
-		lowest = minf(lowest, (p["position"] as Vector3).y - (p["size"] as Vector3).y * 0.5)
+		var bottom: float = (p["position"] as Vector3).y - (p["size"] as Vector3).y * 0.5
+		lowest = minf(lowest, bottom + minf((p.get("move_offset", Vector3.ZERO) as Vector3).y, 0.0))
 	for w in data.round_walls:
 		lowest = minf(lowest, (w["position"] as Vector3).y - float(w["height"]) * 0.5)
 	return lowest
@@ -127,11 +132,22 @@ static func bounds(data: LevelData) -> AABB:
 	var box := AABB(data.spawn_position, Vector3.ZERO)
 	box = box.expand(data.goal_position)
 	for p in data.platforms:
-		var size: Vector3 = p["size"]
-		box = box.merge(AABB((p["position"] as Vector3) - size * 0.5, size))
+		for part in platform_boxes(p):
+			box = box.merge(part)
 	for w in data.round_walls:
 		box = box.merge(round_wall_box(w))
 	return box
+
+
+## The boxes a platform's data entry covers: where it starts and, if it moves, where it ends.
+static func platform_boxes(p: Dictionary) -> Array[AABB]:
+	var size: Vector3 = p["size"]
+	var start := AABB((p["position"] as Vector3) - size * 0.5, size)
+	var out: Array[AABB] = [start]
+	var offset: Vector3 = p.get("move_offset", Vector3.ZERO)
+	if offset.length_squared() > 0.0001:
+		out.append(AABB(start.position + offset, size))
+	return out
 
 
 ## Bounding box of a round wall's data entry.

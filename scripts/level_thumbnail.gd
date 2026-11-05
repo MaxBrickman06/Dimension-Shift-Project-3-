@@ -34,10 +34,9 @@ func _init(data: LevelData, thumb_size: Vector2i = Vector2i(320, 180)) -> void:
 static func _points(data: LevelData) -> PackedVector3Array:
 	var points := PackedVector3Array([data.spawn_position, data.spawn_position + Vector3.UP * 1.6, data.goal_position])
 	for p in data.platforms:
-		var size: Vector3 = p["size"]
-		var box := AABB((p["position"] as Vector3) - size * 0.5, size)
-		for i in 8:
-			points.append(box.get_endpoint(i))
+		for box in LevelBuilder.platform_boxes(p):
+			for i in 8:
+				points.append(box.get_endpoint(i))
 	for w in data.round_walls:
 		var box := LevelBuilder.round_wall_box(w)
 		for i in 8:

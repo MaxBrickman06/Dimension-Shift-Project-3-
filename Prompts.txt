@@ -47,3 +47,12 @@ in the level editor
 when I try to fullscreen I get this message in the terminal and nothing happens
 
 Embedded window only supports Windowed mode.
+
+
+[2026-11-05] Moving, ice and honey platforms; coins
+---------------------------------------------------
+next I want you to implement moving platforms, slippery platforms(like ice) that reduce friction
+when on the surface, and sticky platforms (like honey) that decrease movement speed and jump
+height when on the surface. I also want you to ass collectable coins for the player to grab, and at
+the end of every level they should see how many the collected in the format if [collected coins] /
+[total coins]

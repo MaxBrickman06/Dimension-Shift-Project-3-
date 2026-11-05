@@ -51,6 +51,16 @@ func _run() -> void:
 	var solid := target.get_node("Solid").get_child(0) as CollisionShape3D
 	_check(is_equal_approx((solid.shape as BoxShape3D).size.x, 9.0), "and its collision resizes too")
 
+	# Make it a moving platform from the inspector.
+	var rows: Dictionary = editor.get("_rows")
+	_check(not rows["time"].visible, "the travel time is hidden until the platform moves")
+	var move_spins: Array = editor.get("_move_spins")
+	(move_spins[1] as SpinBox).value = 3.0
+	(editor.get("_time_spin") as SpinBox).value = 2.5
+	_check(target.move_offset.is_equal_approx(Vector3(0, 3, 0)) and is_equal_approx(target.move_time, 2.5),
+		"\"Moves by\" and time make it a moving platform")
+	_check(rows["time"].visible and target.get_node_or_null("MoveGhost") != null, "its time shows, and a ghost marks where it ends up")
+
 	# Add, copy, delete.
 	editor.call("_add_platform")
 	await _frames(2)
@@ -109,6 +119,7 @@ func _run() -> void:
 	var first: Dictionary = reloaded.platforms[0]
 	_check((first["position"] as Vector3).is_equal_approx(moved), "the dragged position was saved")
 	_check(is_equal_approx((first["size"] as Vector3).x, 9.0), "the new size was saved")
+	_check((first["move_offset"] as Vector3).is_equal_approx(Vector3(0, 3, 0)), "the movement was saved")
 	_check(LevelData.list_files().has(TEST_FILE), "the new level shows up in the level list")
 	_check(reloaded.round_walls.size() == 1 and is_equal_approx(reloaded.round_walls[0]["radius"], 4.0),
 		"the round wall was saved (%d)" % reloaded.round_walls.size())

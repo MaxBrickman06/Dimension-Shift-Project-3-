@@ -56,6 +56,8 @@ var _rows: Dictionary = {}
 var _pos_spins: Array[SpinBox] = []
 var _size_spins: Array[SpinBox] = []
 var _wall_spins: Array[SpinBox] = []
+var _move_spins: Array[SpinBox] = []
+var _time_spin: SpinBox
 var _color_button: ColorPickerButton
 var _text_edit: TextEdit
 var _facing: OptionButton
@@ -183,6 +185,8 @@ func _duplicate_selected() -> void:
 		var copy := Platform.new()
 		copy.size = src.size
 		copy.color = src.color
+		copy.move_offset = src.move_offset
+		copy.move_time = src.move_time
 		copy.position = src.position + Vector3(src.size.x + 1.0, 0, 0)
 		level_root.add_child(copy)
 		_mark_dirty()
@@ -748,6 +752,25 @@ func _build_inspector() -> void:
 		selected.position = Vector3(_pos_spins[0].value, _pos_spins[1].value, _pos_spins[2].value))
 	_rows["size"] = _vector_row(box, "Size", _size_spins, SNAP, func() -> void:
 		(selected as Platform).size = Vector3(_size_spins[0].value, _size_spins[1].value, _size_spins[2].value))
+	_rows["move"] = _vector_row(box, "Moves by", _move_spins, -500.0, func() -> void:
+		(selected as Platform).move_offset = Vector3(_move_spins[0].value, _move_spins[1].value, _move_spins[2].value)
+		_rows["time"].visible = (selected as Platform).is_moving())
+	_rows["move"].tooltip_text = "How far the platform slides during play (0, 0, 0 = it stays put). " \
+		+ "The see-through copy shows where it ends up."
+	var time_row := _row(box, "Time (s)")
+	_time_spin = SpinBox.new()
+	_time_spin.min_value = 0.5
+	_time_spin.max_value = 30.0
+	_time_spin.step = 0.5
+	_time_spin.suffix = "s one way"
+	_time_spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_time_spin.value_changed.connect(func(v: float) -> void:
+		if _syncing or not selected is Platform:
+			return
+		(selected as Platform).move_time = v
+		_mark_dirty())
+	time_row.add_child(_time_spin)
+	_rows["time"] = time_row
 	_rows["wall"] = _vector_row(box, "Shape", _wall_spins, SNAP, func() -> void:
 		var wall := selected as RoundWall
 		wall.radius = _wall_spins[0].value
@@ -802,7 +825,8 @@ func _refresh_inspector() -> void:
 	_inspector_title.text = kind if kind != "" else "Nothing selected"
 	match kind:
 		"Platform":
-			_inspector_hint.text = "In 2D, a platform's collision stretches forever along the view direction."
+			_inspector_hint.text = "In 2D, a platform's collision stretches forever along the view direction. " \
+				+ "Set \"Moves by\" to make it a moving platform."
 		"Round wall":
 			_inspector_hint.text = "Next to it, F flattens the player onto its curved surface and the camera " \
 				+ "orbits with them. Anything lined up with the wall from the camera counts as a ledge."
@@ -817,6 +841,8 @@ func _refresh_inspector() -> void:
 				+ "Tip: use the 2D N/S and 2D E/W views to see what lines up when the world is flattened."
 	_rows["position"].visible = selected != null
 	_rows["size"].visible = kind == "Platform"
+	_rows["move"].visible = kind == "Platform"
+	_rows["time"].visible = kind == "Platform" and (selected as Platform).is_moving()
 	_rows["wall"].visible = kind == "Round wall"
 	_rows["color"].visible = kind == "Platform" or kind == "Round wall"
 	_rows["text"].visible = kind == "Sign"
@@ -834,6 +860,8 @@ func _sync_inspector_values() -> void:
 		var p := selected as Platform
 		for i in 3:
 			_size_spins[i].set_value_no_signal(p.size[i])
+			_move_spins[i].set_value_no_signal(p.move_offset[i])
+		_time_spin.set_value_no_signal(p.move_time)
 		_color_button.color = p.color
 	if selected is RoundWall:
 		var w := selected as RoundWall

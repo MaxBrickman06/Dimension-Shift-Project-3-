@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 func _run_all() -> void:
 	await process_frame
-	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]:
+	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13]:
 		var file := "level_%02d.json" % n
 		print("\n== %s ==" % file)
 		await _load(file)
@@ -140,6 +140,21 @@ func _route_level_12() -> void:  # Round Wall: wrap onto a tower and climb block
 	await _run_wrap("Platform3", 300)
 	await _run_wrap("Platform4", 300)
 	await _run_wrap("", 300)
+
+
+func _route_level_13() -> void:  # On the Move: ride a shuttle across a gap, then a lift up.
+	var shuttle := _platform("Platform2")
+	var lift := _platform("Platform4")
+	await _wait_for(func() -> bool: return shuttle.global_position.x < 4.8, "the shuttle comes to the start")
+	await _walk_onto(shuttle)
+	await _wait_for(func() -> bool: return shuttle.global_position.x > 12.2, "the shuttle reaches the far side")
+	_check(player.floor_platform == shuttle, "rode the shuttle across (%s)" % _fmt(player.global_position))
+	await _walk_to(Vector2(16.5, 0.0))
+	await _wait_for(func() -> bool: return lift.global_position.y < 0.2, "the lift comes down")
+	await _walk_onto(lift)
+	await _wait_for(func() -> bool: return lift.global_position.y > 3.8, "the lift reaches the top")
+	_check(player.floor_platform == lift and player.global_position.y > 4.0, "rode the lift up (%s)" % _fmt(player.global_position))
+	await _hop_to(Vector2(24.5, 0.0), "")
 
 
 # --- Helpers -----------------------------------------------------------------------------------
@@ -274,6 +289,35 @@ func _run_wrap(target: String, max_frames: int) -> void:
 	await _frames(15)
 	var on := String(player.wrap_floor_source.name) if player.wrap_floor_source != null else "<none>"
 	_check(reached, "ran around the wall to %s (on %s, %s)" % [target if target != "" else "the goal", on, _fmt(player.global_position)])
+
+
+func _platform(node_name: String) -> Platform:
+	return main.get_node("Level/" + node_name) as Platform
+
+
+## Waits (up to 15 s) until `condition` is true.
+func _wait_for(condition: Callable, what: String) -> void:
+	for i in 900:
+		if condition.call():
+			return
+		await physics_frame
+	_check(false, "timed out waiting until " + what)
+
+
+## Walks in 3D onto a (possibly moving) platform, aiming at its center as it goes.
+func _walk_onto(platform: Platform) -> void:
+	rig.yaw = 0.0
+	for i in 300:
+		await physics_frame
+		var d := Vector2(platform.global_position.x - player.global_position.x, platform.global_position.z - player.global_position.z)
+		if player.is_on_floor() and player.floor_platform == platform and d.length() < 0.4:
+			break
+		_set_axis("move_right", "move_left", clampf(d.x / 0.6, -1, 1))
+		_set_axis("move_back", "move_forward", clampf(d.y / 0.6, -1, 1))
+	for a in ["move_right", "move_left", "move_back", "move_forward"]:
+		Input.action_release(a)
+	await _frames(5)
+	_check(player.floor_platform == platform, "stepped onto %s (%s)" % [platform.name, _fmt(player.global_position)])
 
 
 ## Holds a direction for a while (used to show that a wall blocks the way).

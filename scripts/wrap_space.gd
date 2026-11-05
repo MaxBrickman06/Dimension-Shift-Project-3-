@@ -11,6 +11,8 @@ extends Node3D
 ## which angles around the wall it covers and adds a curved band of collision, hugging the
 ## circle the player runs along, that spans those angles at the platform's height. Each band
 ## remembers the object it came from, so leaving 2D can put the player back onto the real thing.
+## Bands of moving platforms are rebuilt every physics frame so they follow the platform; the
+## player riding one is carried along by Player itself (a reshaped band has no velocity).
 
 ## Largest angle one convex piece of a band covers. Smaller = smoother curve, more shapes.
 const SEGMENT: float = PI / 24.0
@@ -19,6 +21,9 @@ const BAND: float = 0.7
 
 var wall: RoundWall
 var radius: float
+
+## [source Platform, band body] for every moving platform, refreshed each physics frame.
+var _moving: Array[Array] = []
 
 
 ## Builds the wrapped copy of everything in `sources` (the level's nodes) for `wall`, with the
@@ -41,8 +46,26 @@ static func create(round_wall: RoundWall, sources: Array[Node], circle_radius: f
 			heights = Vector2(other.bottom(), other.top())
 		else:
 			continue
-		space._add_band(node as Node3D, span, heights)
+		var body := space._add_band(node as Node3D, span, heights)
+		if node is Platform and (node as Platform).is_moving():
+			space._moving.append([node, body])
+	space.set_physics_process(not space._moving.is_empty())
 	return space
+
+
+func _physics_process(_delta: float) -> void:
+	for entry in _moving:
+		var source := entry[0] as Platform
+		var body := entry[1] as StaticBody3D
+		if not is_instance_valid(source):
+			continue
+		var box := source.get_world_aabb()
+		var span := box_span(wall, box)
+		body.set_meta("wrap_span", span)
+		for child in body.get_children():
+			body.remove_child(child)
+			child.queue_free()
+		_fill_band(body, span, Vector2(box.position.y, box.end.y))
 
 
 ## The range of angles around `round_wall` that a box covers, as (from, to) with from <= to.
@@ -77,7 +100,7 @@ static func span_has(span: Vector2, angle: float) -> bool:
 	return span.y - span.x >= TAU - 0.001 or absf(wrapf(angle - (span.x + span.y) * 0.5, -PI, PI)) <= (span.y - span.x) * 0.5
 
 
-func _add_band(source: Node3D, span: Vector2, heights: Vector2) -> void:
+func _add_band(source: Node3D, span: Vector2, heights: Vector2) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = "Wrap_" + String(source.name)
 	body.collision_layer = Layers.WRAP
@@ -85,6 +108,12 @@ func _add_band(source: Node3D, span: Vector2, heights: Vector2) -> void:
 	body.set_meta("wrap_source", source)
 	body.set_meta("wrap_span", span)
 	add_child(body)
+	_fill_band(body, span, heights)
+	return body
+
+
+## Adds the convex pieces that make up a band spanning `span` (angles) and `heights`.
+func _fill_band(body: StaticBody3D, span: Vector2, heights: Vector2) -> void:
 	var c := wall.global_position
 	var pieces := maxi(1, ceili((span.y - span.x) / SEGMENT))
 	for i in pieces:

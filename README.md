@@ -20,6 +20,7 @@ Each level introduces one idea, and later levels build on earlier ones.
 | 9 | Leap | You can't flatten into something, so jump and flatten in mid-air to land on top of it |
 | 10 | Dimension Shift | Everything at once: mid-air flatten, a wall, rotating, and stairs |
 | 12 | Round Wall | F next to a round wall wraps you onto its curved surface; floating blocks line up into stairs around it |
+| 13 | On the Move | Moving platforms: ride a shuttle across a gap far too wide to jump, then a lift up to the goal |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable.
 
@@ -77,6 +78,15 @@ In the editor:
   your depth unless that would put you inside something, in which case you're moved to the
   nearest free spot.
 
+## Moving platforms
+
+- **Set "Moves by"** on a platform in the editor to make it slide from where it is to that offset
+  and back, easing in and out at the ends. **Time** is how many seconds one way takes.
+- **They carry you** in 3D, in 2D (even through the flatten animation) and around a round wall.
+- **In 2D, depth still exists:** a platform sliding toward or away from the camera looks still,
+  but leaving 2D puts you onto it wherever it has got to.
+- **In the editor** they stay put and show a see-through copy at the far end of their path.
+
 ## Round walls (2D on a curved surface)
 
 - **F right next to a round wall** (within 1.3 units of its surface) flattens you onto it instead
@@ -96,7 +106,7 @@ In the editor:
 ## Project layout
 
 ```
-levels/level_XX.json        The levels (platforms, round walls, spawn, goal, signs), in play order by file name
+levels/level_XX.json        The levels (platforms incl. moving ones, round walls, spawn, goal, signs), in play order by file name
 scenes/level_select.tscn    Title + level select (main scene)
 scenes/main.tscn            The game: player, camera, HUD, pause menu; builds the chosen level
 scenes/level_editor.tscn    The in-game level editor
@@ -128,6 +138,7 @@ tests/                      Automated tests (see below)
 godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
+godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving)
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)

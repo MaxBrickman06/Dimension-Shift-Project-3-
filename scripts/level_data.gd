@@ -13,7 +13,8 @@ var name: String = "Untitled"
 var spawn_position: Vector3 = Vector3(0.0, 1.0, 0.0)
 var spawn_yaw: float = 0.0
 var goal_position: Vector3 = Vector3(0.0, 1.6, -8.0)
-## Each: {"position": Vector3, "size": Vector3, "color": Color}
+## Each: {"position": Vector3, "size": Vector3, "color": Color,
+##        "move_offset": Vector3 (zero = doesn't move), "move_time": float (seconds one way)}
 var platforms: Array[Dictionary] = []
 ## Each: {"position": Vector3, "text": String}
 var hints: Array[Dictionary] = []
@@ -49,6 +50,8 @@ static func load_file(path: String) -> LevelData:
 			"position": _vec(p.get("position", [0, 0, 0])),
 			"size": _vec(p.get("size", [4, 1, 4])),
 			"color": Color.html(str(p.get("color", "#8c99b3"))),
+			"move_offset": _vec(p.get("move", {}).get("offset", [0, 0, 0])),
+			"move_time": float(p.get("move", {}).get("time", 3.0)),
 		})
 	for h: Dictionary in d.get("hints", []):
 		data.hints.append({"position": _vec(h.get("position", [0, 2, 0])), "text": str(h.get("text", ""))})
@@ -65,11 +68,16 @@ static func load_file(path: String) -> LevelData:
 func to_dict() -> Dictionary:
 	var out_platforms: Array = []
 	for p in platforms:
-		out_platforms.append({
+		var out_p := {
 			"position": _arr(p["position"]),
 			"size": _arr(p["size"]),
 			"color": "#" + (p["color"] as Color).to_html(false),
-		})
+		}
+		# Optional keys are only written when used, so older levels keep their short format.
+		var offset: Vector3 = p.get("move_offset", Vector3.ZERO)
+		if offset.length_squared() > 0.0001:
+			out_p["move"] = {"offset": _arr(offset), "time": snappedf(p.get("move_time", 3.0), 0.01)}
+		out_platforms.append(out_p)
 	var out_hints: Array = []
 	for h in hints:
 		out_hints.append({"position": _arr(h["position"]), "text": h["text"]})

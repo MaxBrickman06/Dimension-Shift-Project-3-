@@ -55,7 +55,13 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if frozen:
+		# Camera transitions freeze the player; keep riding a moving platform meanwhile.
+		if floor_platform != null and is_instance_valid(floor_platform):
+			global_position += floor_platform.last_delta
 		return
+
+	if is_wrapped():
+		_ride_wrapped_platform()
 
 	velocity.y -= gravity * delta
 	if is_on_floor():
@@ -150,6 +156,20 @@ func exit_wrap() -> void:
 	wrap_wall = null
 	wrap_floor_source = null
 	collision_mask = Layers.SOLID
+
+
+## While wrapped and standing on a moving platform's band, moves the player around the wall
+## and up or down by as much as the platform moved, so they ride it like in 3D.
+func _ride_wrapped_platform() -> void:
+	var source := wrap_floor_source as Platform
+	if source == null or not is_on_floor() or not source.is_moving():
+		return
+	var center := source.get_world_aabb().get_center()
+	var turn := wrapf(wrap_wall.angle_of(center) - wrap_wall.angle_of(center - source.last_delta), -PI, PI)
+	var angle := wrap_wall.angle_of(global_position) + turn
+	var pos := wrap_wall.global_position + Vector3(sin(angle), 0.0, cos(angle)) * wrap_radius
+	pos.y = global_position.y + source.last_delta.y
+	global_position = pos
 
 
 ## While wrapped: the direction along the wall that is "right" on screen.
