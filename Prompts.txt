@@ -65,3 +65,50 @@ sync
 I found a bug with moving platforms. when you flatten a level with a moving platform above you, it
 can squish you and you will phase through it. make the player being squished kill the player so
 they must retry the level.
+
+
+[2026-11-05] Mechanics document
+-------------------------------
+I want you to start implementing the mechanics I've briefly outlined in the attached document.
+
+(Attached: Project_3_Mechanics_Ideas.docx)
+  Double jump power-up:
+  A collectable found in the level that allows the player to double jump for the rest of the
+  level. There can only be one of these per level, but it is not mandatory to have.
+
+  Camera lock field:
+  A translucent box with no collisions. While the player is inside the field, the camera mode
+  cannot be switched, it has to stay either 3D or 2D. When in 2D mode, the player should not be
+  able to rotate the camera either. It should be clear to the user that the camera is locked, so
+  add a red camera icon with a lock next to it to the top of the user's screen.
+
+  Compass:
+  A UI element at the top center of the screen that shows what direction the user is facing,
+  similar to FPS games like Fortnite. Show the cardinal directions and have 8 tick marks between
+  each. The tick marks don't need degree labels, just the plain tick line is sufficient.
+
+  Spikes:
+  A level component that poses a threat to the player. Spikes can go on floors, walls, moving
+  platforms, and kill the player when they come into contact. They should be pyramid-shaped in
+  3D and triangular in 2D. I also want them to be red in color to show the player they are
+  dangerous.
+
+  One-way platforms:
+  A platform type that allows the player to jump through the bottom, while still remaining solid
+  on top. This remains consistent whether in 3D or 2D. These platforms need a visual
+  distinction, so instead of having a solid fill, I want the platforms to show slanted stripes
+  between empty space and the color the platform should be. Think of the world borders from
+  Minecraft for visual reference. This should be a surface type in the level editor.
+
+  Main menu:
+  A main menu screen that shows the name of the game as well as all of the users options. I want
+  the background of the main menu to be one of the levels, selected at random and different each
+  time, where the camera is sweeping back and forth across the level, similar to the Minecraft
+  Bedrock Edition main menu. There should also be a "Play" button that brings you to the level
+  select screen, as well as a "Settings" button that brings the player to a settings menu.
+
+  Settings menu:
+  The settings menu should contain a volume slider for both music and SFX (2 separate sliders).
+  For now, I also want there to be an on/off toggle for the compass feature that defaults to
+  being on. The player should be able to view all of the controls of the game and also rebind
+  any input keys in this menu.

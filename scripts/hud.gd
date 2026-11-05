@@ -22,8 +22,12 @@ func _ready() -> void:
 	_title_label.modulate = Color(1, 1, 1, 0.85)
 
 	_help_label = _make_label(16)
-	_help_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_help_label.position = Vector2(24, -96)
+	# Anchored controls are placed with offsets (from their anchor), not `position`, which is
+	# measured from the screen's top-left and would put these off-screen.
+	_help_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_help_label.offset_left = 24
+	_help_label.offset_bottom = -20
 	_help_label.text = "WASD move  ·  Space jump  ·  F / Right-click: switch 2D ⇄ 3D\n" \
 		+ "Mouse: orbit camera (3D)  ·  Q / E: rotate the 2D view\n" \
 		+ "R restart  ·  Esc pause  ·  F11 fullscreen"
@@ -54,7 +58,8 @@ func _ready() -> void:
 	_coin_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_coin_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_coin_label.position = Vector2(-24, 16)
+	_coin_label.offset_right = -24
+	_coin_label.offset_top = 16
 	_coin_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 	_coin_label.visible = false
 
