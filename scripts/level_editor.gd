@@ -59,6 +59,7 @@ var _wall_spins: Array[SpinBox] = []
 var _move_spins: Array[SpinBox] = []
 var _time_spin: SpinBox
 var _surface: OptionButton
+var _points: OptionButton
 var _color_button: ColorPickerButton
 var _text_edit: TextEdit
 var _facing: OptionButton
@@ -129,6 +130,8 @@ func _kind(node: Node) -> String:
 		return "Double jump"
 	if node is CameraLockField:
 		return "Camera lock"
+	if node is Spikes:
+		return "Spikes"
 	if node is Hint:
 		return "Sign"
 	if node is Goal:
@@ -211,6 +214,17 @@ func _add_coin_pick(coin: Coin) -> void:
 	coin.add_child(body)
 
 
+func _add_spikes() -> void:
+	var spikes := Spikes.new()
+	spikes.size = Vector3(2, 0.5, 2)
+	# Sitting on top of a standard platform whose top is at y = 0.5.
+	spikes.position = Vector3(snappedf(_focus.x, SNAP), snappedf(_focus.y, SNAP) + 0.75, snappedf(_focus.z, SNAP))
+	level_root.add_child(spikes)
+	LevelBuilder.add_pick_body(spikes, spikes.size, Vector3.ZERO)
+	_mark_dirty()
+	select_node(spikes)
+
+
 func _add_camera_lock() -> void:
 	var field := CameraLockField.new()
 	field.size = Vector3(6, 4, 6)
@@ -276,6 +290,16 @@ func _duplicate_selected() -> void:
 		level_root.add_child(wall_copy)
 		_mark_dirty()
 		select_node(wall_copy)
+	elif selected is Spikes:
+		var src_spikes := selected as Spikes
+		var spikes_copy := Spikes.new()
+		spikes_copy.size = src_spikes.size
+		spikes_copy.direction = src_spikes.direction
+		spikes_copy.position = src_spikes.position + Vector3(src_spikes.size.x, 0, 0)
+		level_root.add_child(spikes_copy)
+		LevelBuilder.add_pick_body(spikes_copy, spikes_copy.size, Vector3.ZERO)
+		_mark_dirty()
+		select_node(spikes_copy)
 	elif selected is CameraLockField:
 		var src_field := selected as CameraLockField
 		var field_copy := CameraLockField.new()
@@ -663,7 +687,7 @@ func _update_highlight() -> void:
 
 
 func _local_box(node: Node3D) -> AABB:
-	if node is Platform or node is CameraLockField:
+	if node is Platform or node is CameraLockField or node is Spikes:
 		var s: Vector3 = node.get("size")
 		return AABB(-s * 0.5, s)
 	if node is Goal:
@@ -793,6 +817,7 @@ func _build_toolbar() -> void:
 	_add_menu_item("Round wall  (F next to it wraps onto its surface)", _add_round_wall)
 	_add_menu_item("Coin", _add_coin)
 	_add_menu_item("Double jump power-up  (one per level)", _add_double_jump)
+	_add_menu_item("Spikes  (deadly; set which way they point)", _add_spikes)
 	_add_menu_item("Camera lock field  (no switching or rotating inside)", _add_camera_lock)
 	_add_menu_item("Sign", _add_sign)
 	_add_menu.get_popup().id_pressed.connect(func(id: int) -> void: _add_items[id].call())
@@ -859,6 +884,18 @@ func _build_inspector() -> void:
 		selected.position = Vector3(_pos_spins[0].value, _pos_spins[1].value, _pos_spins[2].value))
 	_rows["size"] = _vector_row(box, "Size", _size_spins, SNAP, func() -> void:
 		selected.set("size", Vector3(_size_spins[0].value, _size_spins[1].value, _size_spins[2].value)))
+	var points_row := _row(box, "Points")
+	_points = OptionButton.new()
+	_points.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for direction_name in Spikes.DIRECTIONS:
+		_points.add_item(direction_name.capitalize())
+	_points.item_selected.connect(func(index: int) -> void:
+		if _syncing or not selected is Spikes:
+			return
+		(selected as Spikes).direction = Spikes.DIRECTIONS[index]
+		_mark_dirty())
+	points_row.add_child(_points)
+	_rows["points"] = points_row
 	var surface_row := _row(box, "Surface")
 	_surface = OptionButton.new()
 	_surface.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -953,6 +990,9 @@ func _refresh_inspector() -> void:
 		"Coin":
 			_inspector_hint.text = "Touch it to collect it. Like the goal, in 2D it only has to line up on " \
 				+ "screen. The level-complete screen shows how many coins were found."
+		"Spikes":
+			_inspector_hint.text = "Touching them kills the player (the level restarts). Size along the " \
+				+ "direction they point is their height. Spikes touching a moving platform ride along with it."
 		"Camera lock":
 			_inspector_hint.text = "While the player is inside, F can't switch 3D/2D and Q / E can't rotate " \
 				+ "the 2D view. No collision. In 2D it only has to line up on screen, like everything else."
@@ -969,7 +1009,8 @@ func _refresh_inspector() -> void:
 			_inspector_hint.text = "Click something to edit it, or add a platform.\n\n" \
 				+ "Tip: use the 2D N/S and 2D E/W views to see what lines up when the world is flattened."
 	_rows["position"].visible = selected != null
-	_rows["size"].visible = kind == "Platform" or kind == "Camera lock"
+	_rows["size"].visible = kind in ["Platform", "Camera lock", "Spikes"]
+	_rows["points"].visible = kind == "Spikes"
 	_rows["move"].visible = kind == "Platform"
 	_rows["surface"].visible = kind == "Platform"
 	_rows["time"].visible = kind == "Platform" and (selected as Platform).is_moving()
@@ -995,9 +1036,11 @@ func _sync_inspector_values() -> void:
 		_time_spin.set_value_no_signal(p.move_time)
 		_surface.select(maxi(Platform.SURFACES.find(p.surface), 0))
 		_color_button.color = p.color
-	if selected is CameraLockField:
+	if selected is CameraLockField or selected is Spikes:
 		for i in 3:
-			_size_spins[i].set_value_no_signal((selected as CameraLockField).size[i])
+			_size_spins[i].set_value_no_signal((selected.get("size") as Vector3)[i])
+	if selected is Spikes:
+		_points.select(maxi(Spikes.DIRECTIONS.find((selected as Spikes).direction), 0))
 	if selected is RoundWall:
 		var w := selected as RoundWall
 		_wall_spins[0].set_value_no_signal(w.radius)

@@ -290,6 +290,34 @@ func is_crushed() -> bool:
 	return false
 
 
+## True if the player is touching spikes, in whatever view they're in: the real spikes in 3D,
+## anything lined up on screen in 2D, and on a round wall anything lined up with the wall (same
+## angle around it and height), however far out it is.
+func touching_hazard() -> bool:
+	if is_wrapped():
+		return _touching_wrapped_spikes()
+	var mask := Layers.hazard_flat_mask(flat_axis) if is_flat() else Layers.HAZARD
+	return overlaps_at(global_position, mask)
+
+
+## On a round wall: does the player's body (as an angle range and height range) overlap the
+## angle range and height range some spikes cover? The strip counts as its whole box here.
+func _touching_wrapped_spikes() -> bool:
+	const MARGIN: float = 0.08  # Brushing the very edge doesn't count.
+	var angle := wrap_wall.angle_of(global_position)
+	var half_width := asin(clampf((RADIUS - MARGIN) / wrap_radius, 0.0, 1.0))
+	for node in get_tree().get_nodes_in_group("spikes"):
+		var spikes := node as Spikes
+		var box := spikes.get_world_aabb()
+		if global_position.y + HEIGHT - MARGIN < box.position.y or global_position.y + MARGIN > box.end.y:
+			continue
+		var span := WrapSpace.box_span(wrap_wall, box)
+		var mid := (span.x + span.y) * 0.5
+		if absf(wrapf(angle - mid, -PI, PI)) <= (span.y - span.x) * 0.5 + half_width:
+			return true
+	return false
+
+
 ## True if the player's body, placed at `pos`, would be inside anything on `mask`.
 func overlaps_at(pos: Vector3, mask: int) -> bool:
 	var params := PhysicsShapeQueryParameters3D.new()

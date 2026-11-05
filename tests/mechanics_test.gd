@@ -25,6 +25,7 @@ func _run() -> void:
 	await _test_double_jump()
 	await _test_compass()
 	await _test_camera_lock()
+	await _test_spikes()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -603,6 +604,119 @@ func _test_camera_lock() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(loaded.camera_locks.size() == 1 and (loaded.camera_locks[0]["size"] as Vector3).is_equal_approx(Vector3(4, 4, 4)),
 		"camera lock fields survive a save and reload")
+
+
+# --- Spikes ---------------------------------------------------------------------------------------
+
+func _spike_level() -> LevelData:
+	var data := LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 0)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(4, 0, 0), "size": Vector3(30, 1, 8), "color": Color.GRAY})
+	return data
+
+
+func _test_spikes() -> void:
+	print("\n== spikes ==")
+	# Floor spikes in the way.
+	var data := _spike_level()
+	data.spikes.append({"position": Vector3(4, 0.75, 0), "size": Vector3(2, 0.5, 2), "direction": Spikes.UP})
+	await _load(data)
+	rig.yaw = 0.0
+	_check(not main.get("dead"), "standing near spikes is fine")
+	Input.action_press("move_right")
+	for i in 90:
+		await physics_frame
+		if main.get("dead"):
+			break
+	Input.action_release("move_right")
+	_check(main.get("dead") and not main.get("squished"), "walking into floor spikes kills you (x %.1f)" % player.global_position.x)
+	var banner: Label = main.get_node("HUD").get("_banner_label")
+	_check(banner.visible and banner.text.contains("Spikes"), "and says so (%s)" % banner.text.split("\n")[0])
+	_check(player.frozen, "the player stops moving")
+	_unload()
+
+	# Far back in depth: harmless in 3D, deadly in 2D once they line up.
+	data = _spike_level()
+	data.spikes.append({"position": Vector3(4, 0.75, -3), "size": Vector3(2, 0.5, 1), "direction": Spikes.UP})
+	await _load(data)
+	rig.yaw = 0.0
+	player.teleport(Vector3(4, 0.5, 2.5), true)
+	await _frames(10)
+	_check(not main.get("dead"), "in 3D, spikes elsewhere in depth don't hurt")
+	await _tap("switch_dimension")
+	await _frames(40)
+	_check(main.get("dead"), "in 2D, lining up with spikes on screen kills you")
+	_unload()
+
+	# Wall spikes pointing west, on the face of a wall.
+	data = _spike_level()
+	data.platforms.append({"position": Vector3(10, 2.5, 0), "size": Vector3(1, 4, 8), "color": Color.GRAY})
+	data.spikes.append({"position": Vector3(9.25, 2.5, 0), "size": Vector3(0.5, 4, 8), "direction": Spikes.WEST})
+	await _load(data)
+	var wall_spikes := main.get_node("Level/Spikes1") as Spikes
+	_check(wall_spikes.base_center().is_equal_approx(Vector3(9.5, 2.5, 0)), "wall spikes are fixed to the wall's face")
+	player.teleport(Vector3(7, 0.5, 0), true)
+	rig.yaw = 0.0
+	Input.action_press("move_right")
+	for i in 90:
+		await physics_frame
+		if main.get("dead"):
+			break
+	Input.action_release("move_right")
+	_check(main.get("dead"), "running into wall spikes kills you")
+	_unload()
+
+	# Spikes on a moving platform ride along with it.
+	data = _spike_level()
+	data.platforms.append({"position": Vector3(-8, 3, 0), "size": Vector3(3, 1, 3), "color": Color.GRAY,
+		"move_offset": Vector3(0, 0, -8), "move_time": 1.5})
+	data.spikes.append({"position": Vector3(-8, 3.75, 0), "size": Vector3(3, 0.5, 3), "direction": Spikes.UP})
+	data.spikes.append({"position": Vector3(-8, 2.25, 0), "size": Vector3(3, 0.5, 3), "direction": Spikes.DOWN})
+	await _load(data)
+	var top := main.get_node_or_null("Level/Platform2/Spikes1") as Spikes
+	var bottom := main.get_node_or_null("Level/Platform2/Spikes2") as Spikes
+	_check(top != null and bottom != null, "spikes touching a moving platform (top and underside) are attached to it")
+	if top != null:
+		var start := top.global_position
+		await _frames(45)
+		var plat := _platform("Platform2")
+		_check(top.global_position.distance_to(start) > 2.0 and absf(top.global_position.z - plat.global_position.z) < 0.01,
+			"and move with it (moved %.1f)" % top.global_position.distance_to(start))
+		player.teleport(start + Vector3(0, 0.1, 0), true)  # Where they were: now empty air.
+		await _frames(2)
+		_check(not main.get("dead"), "their old spot is safe")
+		player.teleport(top.global_position + Vector3(0, -0.1, 0), true)
+		await _frames(2)
+		_check(main.get("dead"), "and where they are now kills (their collision moved too)")
+	_check(main.get_node_or_null("Level/Spikes1") == null, "so they're no longer loose in the level")
+	_unload()
+
+	# On a round wall only the angle around it and the height count.
+	data = LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 4.4)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(0, 0, 6), "size": Vector3(6, 1, 6), "color": Color.GRAY})
+	data.round_walls.append({"position": Vector3(0, 4, 0), "radius": 3.5, "height": 10.0, "color": Color.GRAY})
+	var far := Vector3(sin(0.7), 0, cos(0.7)) * 14.0
+	data.spikes.append({"position": Vector3(far.x, 0.75, far.z), "size": Vector3(1, 0.5, 1), "direction": Spikes.UP})
+	await _load(data)
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_wrapped() and not main.get("dead"), "wrapped onto a round wall, away from the spikes' angle")
+	var wall := main.get_node("Level/RoundWall1") as RoundWall
+	var spot := wall.global_position + Vector3(sin(0.7), 0, cos(0.7)) * player.wrap_radius
+	player.teleport(Vector3(spot.x, 0.6, spot.z), true)
+	await _frames(3)
+	_check(main.get("dead"), "spikes far out but lined up with the wall kill you once you reach their angle")
+	_unload()
+
+	var path := "user://zz_mechanics_test.json"
+	data.save_file(path)
+	var loaded := LevelData.load_file(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(loaded.spikes.size() == 1 and loaded.spikes[0]["direction"] == Spikes.UP
+		and (loaded.spikes[0]["size"] as Vector3).is_equal_approx(Vector3(1, 0.5, 1)), "spikes survive a save and reload")
 
 
 # --- Helpers -----------------------------------------------------------------------------------

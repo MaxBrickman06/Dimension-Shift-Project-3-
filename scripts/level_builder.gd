@@ -54,6 +54,24 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 			add_pick_body(coin, Vector3(0.8, 0.8, 0.8), Vector3.ZERO)
 
 	i = 0
+	for k in data.spikes:
+		i += 1
+		var spikes := Spikes.new()
+		spikes.name = "Spikes%d" % i
+		spikes.size = k["size"]
+		spikes.direction = k["direction"]
+		spikes.position = k["position"]
+		var carrier := moving_carrier(spikes, parent) if not editor_mode else null
+		if carrier != null:
+			# Ride along: a child of the platform moves with it.
+			spikes.position -= carrier.position
+			carrier.add_child(spikes)
+		else:
+			parent.add_child(spikes)
+		if editor_mode:
+			add_pick_body(spikes, spikes.size, Vector3.ZERO)
+
+	i = 0
 	for f in data.camera_locks:
 		i += 1
 		var field := CameraLockField.new()
@@ -88,6 +106,35 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 				add_pick_body(hint, Vector3(2.5, 0.8, 0.4), Vector3.ZERO)
 
 
+## The moving platform (among `parent`'s children) whose surface the spikes' base sits on, or
+## null. Spikes fixed to a moving platform are carried by it during play.
+static func moving_carrier(spikes: Spikes, parent: Node3D) -> Platform:
+	const TOUCH: float = 0.05
+	var axis := spikes.point_axis()
+	var base := spikes.position
+	base[axis] -= spikes.point_sign() * spikes.size[axis] * 0.5
+	for child in parent.get_children():
+		var platform := child as Platform
+		if platform == null or not platform.is_moving():
+			continue
+		var box := AABB(platform.position - platform.size * 0.5, platform.size)
+		# The face the spikes would be stuck to, on the side they point away from.
+		var face: float = box.end[axis] if spikes.point_sign() > 0.0 else box.position[axis]
+		if absf(base[axis] - face) > TOUCH:
+			continue
+		var overlaps := true
+		for other in 3:
+			if other == axis:
+				continue
+			var lo: float = base[other] - spikes.size[other] * 0.5
+			var hi: float = base[other] + spikes.size[other] * 0.5
+			if hi <= box.position[other] + TOUCH or lo >= box.end[other] - TOUCH:
+				overlaps = false
+		if overlaps:
+			return platform
+	return null
+
+
 ## Reads the current nodes under `parent` back into LevelData (used by the editor to save).
 static func capture(parent: Node3D, level_name: String) -> LevelData:
 	var data := LevelData.new()
@@ -102,6 +149,9 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 			data.round_walls.append({"position": w.position, "radius": w.radius, "height": w.height, "color": w.color})
 		elif child is Coin:
 			data.coins.append((child as Coin).position)
+		elif child is Spikes:
+			var k := child as Spikes
+			data.spikes.append({"position": k.position, "size": k.size, "direction": k.direction})
 		elif child is CameraLockField:
 			var f := child as CameraLockField
 			data.camera_locks.append({"position": f.position, "size": f.size})
@@ -176,6 +226,8 @@ static func bounds(data: LevelData) -> AABB:
 			box = box.merge(part)
 	for w in data.round_walls:
 		box = box.merge(round_wall_box(w))
+	for k in data.spikes:
+		box = box.merge(AABB((k["position"] as Vector3) - (k["size"] as Vector3) * 0.5, k["size"]))
 	for f in data.camera_locks:
 		box = box.merge(AABB((f["position"] as Vector3) - (f["size"] as Vector3) * 0.5, f["size"]))
 	return box

@@ -135,6 +135,23 @@ func _run() -> void:
 	powers = level.get_children().filter(func(n: Node) -> bool: return n is DoubleJumpPickup)
 	_check(powers.size() == 1, "and it can't be copied")
 
+	# Spikes: add, turn to point at a wall, copy.
+	editor.call("_add_spikes")
+	await _frames(2)
+	var spikes := editor.get("selected") as Spikes
+	_check(spikes != null and spikes.direction == Spikes.UP, "+ Add > Spikes adds a strip pointing up")
+	_check(rows["points"].visible and rows["size"].visible, "the inspector shows Size and Points for spikes")
+	var points: OptionButton = editor.get("_points")
+	points.select(Spikes.DIRECTIONS.find(Spikes.EAST))
+	points.item_selected.emit(points.selected)
+	_check(spikes.direction == Spikes.EAST, "Points turns them to face east")
+	spikes.position = Vector3(1, 2, 3)
+	editor.call("_duplicate_selected")
+	await _frames(2)
+	_check((editor.get("selected") as Spikes).direction == Spikes.EAST, "Copy keeps their direction")
+	editor.call("_delete_selected")
+	await _frames(2)
+
 	# Camera lock field: add, resize, and clicks go through it to what's behind.
 	editor.call("_add_camera_lock")
 	await _frames(2)
@@ -176,6 +193,7 @@ func _run() -> void:
 		"the round wall was saved (%d)" % reloaded.round_walls.size())
 	_check(reloaded.coins.size() == coins_before + 1 and reloaded.coins.any(func(c: Vector3) -> bool: return c.is_equal_approx(Vector3(3, 2, 4))),
 		"the coin was saved")
+	_check(reloaded.spikes.size() == 1 and reloaded.spikes[0]["direction"] == Spikes.EAST, "the spikes were saved")
 	_check(reloaded.camera_locks.size() == 1 and is_equal_approx((reloaded.camera_locks[0]["size"] as Vector3).y, 4.0), "the camera lock field was saved")
 	_check(reloaded.has_double_jump and reloaded.double_jump_position.is_equal_approx(Vector3(2, 3, 1)), "the double jump was saved")
 

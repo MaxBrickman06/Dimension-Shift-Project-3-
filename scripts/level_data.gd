@@ -23,6 +23,9 @@ var hints: Array[Dictionary] = []
 var round_walls: Array[Dictionary] = []
 ## Where each collectable coin is.
 var coins: Array[Vector3] = []
+## Each: {"position": Vector3 (center of its box), "size": Vector3, "direction": String
+##        (one of Spikes.DIRECTIONS)}. See Spikes.
+var spikes: Array[Dictionary] = []
 ## Each: {"position": Vector3 (center), "size": Vector3}. See CameraLockField.
 var camera_locks: Array[Dictionary] = []
 ## The double jump power-up: a level has at most one, and doesn't need one.
@@ -66,6 +69,9 @@ static func load_file(path: String) -> LevelData:
 		data.hints.append({"position": _vec(h.get("position", [0, 2, 0])), "text": str(h.get("text", ""))})
 	for c in d.get("coins", []):
 		data.coins.append(_vec(c))
+	for k: Dictionary in d.get("spikes", []):
+		data.spikes.append({"position": _vec(k.get("position", [0, 0.75, 0])), "size": _vec(k.get("size", [2, 0.5, 2])),
+			"direction": str(k.get("direction", Spikes.UP))})
 	for f: Dictionary in d.get("camera_locks", []):
 		data.camera_locks.append({"position": _vec(f.get("position", [0, 2, 0])), "size": _vec(f.get("size", [6, 4, 6]))})
 	if d.has("double_jump"):
@@ -111,6 +117,11 @@ func to_dict() -> Dictionary:
 		for c in coins:
 			out_coins.append(_arr(c))
 		out["coins"] = out_coins
+	if not spikes.is_empty():
+		var out_spikes: Array = []
+		for k in spikes:
+			out_spikes.append({"position": _arr(k["position"]), "size": _arr(k["size"]), "direction": k["direction"]})
+		out["spikes"] = out_spikes
 	if not camera_locks.is_empty():
 		var out_locks: Array = []
 		for f in camera_locks:

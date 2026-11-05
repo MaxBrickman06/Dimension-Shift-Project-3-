@@ -17,7 +17,16 @@ const EDITOR_PICK: int = 16
 ## Wrapped copies of the level, used while the player is flattened onto a round wall
 ## (see WrapSpace).
 const WRAP: int = 32
+## Spikes (see Spikes): never solid, only checked for "is the player touching one?".
+## Like platforms they have a real 3D copy and one stretched along each depth axis for 2D.
+const HAZARD: int = 64
+const HAZARD_FLAT_Z: int = 128
+const HAZARD_FLAT_X: int = 256
 
 
 static func flat_mask(axis: int) -> int:
 	return FLAT_X if axis == Vector3.AXIS_X else FLAT_Z
+
+
+static func hazard_flat_mask(axis: int) -> int:
+	return HAZARD_FLAT_X if axis == Vector3.AXIS_X else HAZARD_FLAT_Z

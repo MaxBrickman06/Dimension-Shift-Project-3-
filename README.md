@@ -51,6 +51,24 @@ and checks that its route picks up every coin.
 - **In the editor**, **+ Add ▸ Double jump power-up** adds it. A level can have at most one
   (adding another selects the existing one), and it's optional.
 
+## Spikes
+
+- **Red spikes kill you** when you touch them: you pop, turn red, "Ouch! Spikes!" shows and the
+  level restarts, the same as being squished (coins and the double jump start over).
+- **They're pyramids in 3D and triangles in 2D** (a pyramid seen from the side). A strip of
+  spikes fills a box with a grid of pyramids about 0.5 wide that all point the same way: **up**
+  (floors), **down** (ceilings, undersides) or **north / south / east / west** (walls). The
+  box's size along that direction is how tall they are.
+- **They follow the 2D rules:** in 2D, spikes anywhere along the depth axis kill you once they
+  line up on screen; on a round wall, spikes lined up with the wall (same angle and height) do.
+  On a round wall a strip counts as its whole box.
+- **They're never solid.** You don't stand on spikes, and they don't stop you flattening (which
+  can line you up with them).
+- **On moving platforms:** spikes whose base touches a moving platform's face (top, underside or
+  a side) are attached to it during play and ride along.
+- **In the editor**, **+ Add ▸ Spikes** adds a strip; set **Size** and which way they **Point**
+  in the inspector.
+
 ## Camera lock fields
 
 - **A see-through red box with no collision.** While you're inside one, the camera is locked:
@@ -98,7 +116,7 @@ notice explains how to switch that off instead.
 In the editor:
 
 - **Adding things:** everything is in the **+ Add ▾** menu: platforms, round walls, coins, the
-  double jump power-up, camera lock fields and signs.
+  double jump power-up, spikes, camera lock fields and signs.
 - **Coins:** **+ Add ▸ Coin** adds a collectable coin.
 - **Round walls:** **+ Add ▸ Round wall** adds a tower. Set its radius (R) and height (H) in the
   inspector.
@@ -195,6 +213,7 @@ scripts/double_jump_pickup.gd  Double jump power-up
 scripts/hint.gd             Tutorial sign that appears when you're nearby
 scripts/hud.gd, pause_menu.gd, ui_style.gd   On-screen UI
 scripts/compass.gd          The compass strip at the top of the screen
+scripts/spikes.gd           Spikes (deadly pyramids, 3D + flat hazard collision)
 scripts/camera_lock_field.gd, camera_lock_icon.gd   Camera lock fields and their HUD icon
 scripts/layers.gd           Physics layer constants
 scripts/game_input.gd       All input bindings (autoload)
@@ -207,7 +226,7 @@ tests/                      Automated tests (see below)
 godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, squish restart, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
-godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks
+godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)

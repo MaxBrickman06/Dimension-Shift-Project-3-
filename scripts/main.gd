@@ -28,6 +28,8 @@ var _data: LevelData
 var _wrap_space: WrapSpace
 ## True from the moment the player is squished until the level restarts.
 var squished: bool = false
+## True from the moment the player dies (squished or spiked) until the level restarts.
+var dead: bool = false
 ## Coins picked up so far, and how many the level has. Falling and respawning keeps them;
 ## restarting the level (R) starts over.
 var coins_collected: int = 0
@@ -90,11 +92,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(_delta: float) -> void:
 	player.view_yaw = rig.yaw
-	if squished:
+	if dead:
 		return
-	# Checked even mid-transition: a platform can come down on you while the view flattens.
+	# Checked even mid-transition: a platform can come down on you while the view flattens,
+	# and flattening can line you up with spikes.
 	if not _won and player.is_crushed():
 		_squish()
+		return
+	if not _won and player.touching_hazard():
+		_spiked()
 		return
 	if _busy:
 		return
@@ -411,12 +417,28 @@ func _respawn() -> void:
 ## The player was crushed by a moving platform: flatten them, say so, then restart the level.
 func _squish() -> void:
 	squished = true
+	_die(Vector3(1.5, 0.15, 1.5), "Squished!")
+
+
+## The player touched spikes: they pop, then the level restarts like being squished.
+func _spiked() -> void:
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Spikes.COLOR
+	red.emission_enabled = true
+	red.emission = Spikes.COLOR
+	(player.get_node("Visual/Body") as MeshInstance3D).material_override = red
+	_die(Vector3(1.3, 1.3, 1.3), "Ouch! Spikes!")
+
+
+## Freezes the player, squashes their body to `pose`, shows `what`, and restarts the level.
+func _die(pose: Vector3, what: String) -> void:
+	dead = true
 	player.frozen = true
 	player.velocity = Vector3.ZERO
 	var visual := player.get_node("Visual") as Node3D
 	var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(visual, "scale", Vector3(1.5, 0.15, 1.5), 0.15)
-	hud.banner("Squished!\nRestarting the level...")
+	tween.tween_property(visual, "scale", pose, 0.15)
+	hud.banner("%s\nRestarting the level..." % what)
 	await get_tree().create_timer(1.2).timeout
 	if is_inside_tree() and get_tree().current_scene == self:
 		_restart()
