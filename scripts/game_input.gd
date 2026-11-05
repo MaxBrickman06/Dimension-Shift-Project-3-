@@ -15,6 +15,11 @@ func _enter_tree() -> void:
 	_keys("restart", [KEY_R])
 	_keys("next_level", [KEY_ENTER, KEY_KP_ENTER])
 	_button("next_level", JOY_BUTTON_START)
+	_keys("toggle_fullscreen", [KEY_F11])
+	var alt_enter := InputEventKey.new()
+	alt_enter.physical_keycode = KEY_ENTER
+	alt_enter.alt_pressed = true
+	InputMap.action_add_event("toggle_fullscreen", alt_enter)
 
 	_mouse("switch_dimension", MOUSE_BUTTON_RIGHT)
 

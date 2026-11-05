@@ -9,6 +9,7 @@ signal exit_requested
 
 var _panel: Control
 var _exit_button: Button
+var _fullscreen_button: Button
 
 
 func _ready() -> void:
@@ -36,6 +37,9 @@ func _ready() -> void:
 
 	_add_button(box, "Resume", _resume)
 	_add_button(box, "Restart level", func() -> void: restart_requested.emit())
+	_fullscreen_button = _add_button(box, "", func() -> void: _settings().toggle_fullscreen())
+	_settings().fullscreen_changed.connect(_on_fullscreen_changed)
+	_update_fullscreen_text()
 	_exit_button = _add_button(box, "Level select", func() -> void: exit_requested.emit())
 
 	_panel.visible = false
@@ -43,6 +47,20 @@ func _ready() -> void:
 
 func setup(playtesting: bool) -> void:
 	_exit_button.text = "Back to editor" if playtesting else "Level select"
+
+
+## The Settings autoload, looked up by path: this script can be compiled before autoloads exist
+## (when a test script references PauseMenu), so the global name isn't available yet.
+func _settings() -> Node:
+	return get_node("/root/Settings")
+
+
+func _on_fullscreen_changed(_on: bool) -> void:
+	_update_fullscreen_text()
+
+
+func _update_fullscreen_text() -> void:
+	_fullscreen_button.text = "Windowed (F11)" if _settings().is_fullscreen() else "Fullscreen (F11)"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -55,6 +73,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _pause() -> void:
+	_update_fullscreen_text()
 	_panel.visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

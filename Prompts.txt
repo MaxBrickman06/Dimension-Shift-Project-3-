@@ -1,0 +1,40 @@
+Dimension Shift - prompts given to Claude
+==========================================
+Every prompt that shaped the code, oldest first. Updated with every push to GitHub.
+(Lines marked [summary] are prompts whose exact wording couldn't be recovered from the
+chat history; they describe what was asked.)
+
+
+[2026-10-22] Project start
+--------------------------
+Can you connect to godot game engine?
+
+what about unity?
+
+I want you to help me work on a game that lets players switch between 2d and 3d to navigate
+and solve a platforming challenge. what would be the best way for you to impiment that?
+
+i want you to work on this project without my direct input on the code. I just want you to take
+my suggestions and implement them as we go
+
+[summary] Move the project to Godot 4.7, make three levels that each show off a different
+mechanic, and add a level editor that shows each level's number and a thumbnail.
+
+
+[2026-10-30] Level set
+----------------------
+i want you to make me a set of 10 levels each teaching mechanic or building upon one
+
+
+[2026-11-05] Round walls, fullscreen, delete level
+--------------------------------------------------
+(Project instructions: Name all design decisions you make, and provide a short description of
+everything added/changed. Add all prompts into a .txt file called "Prompts" and update it with
+every code push. Always push new code to the repository
+https://github.com/MaxBrickman06/Dimension-Shift-Project-3-)
+
+I want you to add a new mechanic. I want there to be a new kind of 2d section that happens on
+rounded walls. when a player is flattened into 2d mode around a round wall, I want the camera to
+remain between the player and the wall, and rotate around it, similar to mario odyssey. I also
+want you to add fullscreen functionality to the game, as well as an easy "delete level" button
+in the level editor

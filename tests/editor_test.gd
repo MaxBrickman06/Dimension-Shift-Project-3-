@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless test of the level editor: picking, dragging, inspector edits, add/copy/delete,
-## save + reload round trip, and the playtest hand-off.
+## round walls, save + reload round trip, the playtest hand-off, and deleting a level.
 ## Run (needs a real window for mouse picking, e.g. xvfb-run): godot -s res://tests/editor_test.gd
 
 const TEST_FILE: String = "zz_editor_test.json"
@@ -68,6 +68,27 @@ func _run() -> void:
 	editor.call("_add_sign")
 	await _frames(2)
 
+	# Round walls: add, click to select, resize from the inspector.
+	editor.call("_add_round_wall")
+	await _frames(3)
+	var wall := editor.get("selected") as RoundWall
+	_check(wall != null, "+ Round wall adds one and selects it")
+	wall.position = Vector3(-14, 2.5, 6)
+	editor.call("select_node", null)
+	await _frames(3)
+	await _click(camera.unproject_position(wall.global_position))
+	_check(editor.get("selected") == wall, "clicking a round wall selects it")
+	var wall_spins: Array = editor.get("_wall_spins")
+	(wall_spins[0] as SpinBox).value = 4.0
+	(wall_spins[1] as SpinBox).value = 8.0
+	_check(is_equal_approx(wall.radius, 4.0) and is_equal_approx(wall.height, 8.0), "radius and height can be set in the inspector")
+	editor.call("_duplicate_selected")
+	await _frames(2)
+	_check(_round_walls(level).size() == 2, "Copy duplicates a round wall")
+	editor.call("_delete_selected")
+	await _frames(2)
+	_check(_round_walls(level).size() == 1, "Delete removes it")
+
 	# 2D preview views.
 	editor.call("_set_view", 1)
 	await _frames(2)
@@ -89,19 +110,38 @@ func _run() -> void:
 	_check((first["position"] as Vector3).is_equal_approx(moved), "the dragged position was saved")
 	_check(is_equal_approx((first["size"] as Vector3).x, 9.0), "the new size was saved")
 	_check(LevelData.list_files().has(TEST_FILE), "the new level shows up in the level list")
+	_check(reloaded.round_walls.size() == 1 and is_equal_approx(reloaded.round_walls[0]["radius"], 4.0),
+		"the round wall was saved (%d)" % reloaded.round_walls.size())
 
 	# Playtest hand-off keeps the editor's version.
 	editor.call("_add_platform")
 	var captured: LevelData = editor.call("_capture")
 	_check(captured.platforms.size() == 10, "playtest uses unsaved changes too")
 
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	# Delete level: asks first, then removes the file and goes back to the level select.
+	editor.call("_ask_delete_level")
+	await _frames(2)
+	var dialog: ConfirmationDialog = editor.get("_confirm_delete")
+	_check(dialog.visible, "Delete level asks for confirmation first")
+	_check(FileAccess.file_exists(path), "and nothing is deleted before confirming")
+	dialog.get_ok_button().pressed.emit()
+	await _frames(5)
+	_check(not FileAccess.file_exists(path), "confirming deletes the level's file")
+	_check(not LevelData.list_files().has(TEST_FILE), "and it's gone from the level list")
+	_check(current_scene != null and current_scene.name == "LevelSelect", "then it returns to the level select")
+
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
 
 func _platforms(level: Node) -> Array:
 	return level.get_children().filter(func(n: Node) -> bool: return n is Platform and not n.is_queued_for_deletion())
+
+
+func _round_walls(level: Node) -> Array:
+	return level.get_children().filter(func(n: Node) -> bool: return n is RoundWall and not n.is_queued_for_deletion())
 
 
 func _on_grid(v: Vector3) -> bool:

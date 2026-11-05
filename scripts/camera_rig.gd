@@ -6,6 +6,10 @@ extends Node3D
 ## Flattening is a "dolly zoom": the field of view shrinks while the camera backs away so the
 ## player stays the same size on screen, until the view is nearly parallel and we swap to a
 ## true orthographic camera. Going back to 3D runs the same thing in reverse.
+##
+## On a round wall the flat view keeps turning: every frame the camera swings around the wall's
+## axis so it stays on the line from the axis through the player, looking straight at the
+## wall, like Mario Odyssey's 2D sections on towers.
 
 ## World units visible from the bottom to the top of the screen, in both modes.
 const FRAME_HEIGHT: float = 12.0
@@ -20,11 +24,15 @@ const PITCH_MAX: float = 0.35
 @export var stick_sensitivity: float = 2.8
 @export var flatten_time: float = 0.45
 @export var rotate_time: float = 0.35
+## How quickly the camera swings around a round wall to catch up with the player.
+@export var wrap_follow_speed: float = 12.0
 
 var target: Node3D
 var yaw: float = 0.0
 var pitch: float = PITCH_3D
 var is_flat: bool = false
+## The round wall being orbited while the player is flattened onto it, or null.
+var wrap_wall: RoundWall = null
 
 var _fov: float = FOV_3D
 var _transitioning: bool = false
@@ -46,6 +54,8 @@ func _process(delta: float) -> void:
 	if target != null:
 		var focus := target.global_position + Vector3.UP * 1.0
 		global_position = global_position.lerp(focus, 1.0 - exp(-follow_speed * delta))
+	if wrap_wall != null and is_flat and not _transitioning and target != null:
+		yaw = lerp_angle(yaw, wrap_yaw(target.global_position), 1.0 - exp(-wrap_follow_speed * delta))
 	if not is_flat and not _transitioning:
 		var stick: Vector2 = Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 		yaw -= stick.x * stick_sensitivity * delta
@@ -68,6 +78,7 @@ func reset_to_3d(new_yaw: float = 0.0) -> void:
 		_tween.kill()
 	_transitioning = false
 	is_flat = false
+	wrap_wall = null
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	_fov = FOV_3D
 	yaw = new_yaw
@@ -100,10 +111,25 @@ func transition_to_flat(target_yaw: float) -> void:
 	_apply()
 
 
+## Animates from 3D into the flat view of a round wall, then keeps orbiting it (see _process).
+func transition_to_wrap(wall: RoundWall) -> void:
+	var out := wall.radial(target.global_position)
+	var target_yaw := atan2(out.x, out.z)
+	await transition_to_flat(yaw + wrapf(target_yaw - yaw, -PI, PI))
+	wrap_wall = wall
+
+
+## The camera yaw that looks straight at `wrap_wall` through `pos`.
+func wrap_yaw(pos: Vector3) -> float:
+	var out := wrap_wall.radial(pos) if wrap_wall != null else Vector3.BACK
+	return atan2(out.x, out.z)
+
+
 ## Animates from the flat view back to the normal 3D view.
 func transition_to_3d() -> void:
 	_transitioning = true
 	is_flat = false
+	wrap_wall = null
 	_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	_fov = FOV_FLAT
 	_apply()

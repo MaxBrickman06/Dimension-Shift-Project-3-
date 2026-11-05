@@ -14,6 +14,9 @@ const FLAT_X: int = 4
 const PLAYER: int = 8
 ## Click targets for things the level editor can select that have no collision (spawn, goal, signs).
 const EDITOR_PICK: int = 16
+## Wrapped copies of the level, used while the player is flattened onto a round wall
+## (see WrapSpace).
+const WRAP: int = 32
 
 
 static func flat_mask(axis: int) -> int:

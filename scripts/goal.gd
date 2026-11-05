@@ -48,6 +48,10 @@ func _physics_process(_delta: float) -> void:
 	var offset := player.global_position + Vector3.UP * (Player.HEIGHT * 0.5) - global_position
 	if player.is_flat():
 		offset[player.flat_axis] = 0.0  # Depth doesn't matter in 2D.
+	elif player.is_wrapped():
+		# On a round wall, depth is the distance out from the wall: only angle and height count.
+		var out := player.wrap_wall.radial(player.global_position)
+		offset -= out * offset.dot(out)
 	if offset.length() < REACH_DISTANCE:
 		_done = true
 		reached.emit()

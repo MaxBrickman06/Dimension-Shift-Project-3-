@@ -12,7 +12,7 @@ const PALETTE: Array[Color] = [
 ]
 const HELP_TEXT: String = "Left-click: select  ·  Drag: move  ·  Shift+drag: up/down  ·  " \
 	+ "Right-drag: orbit  ·  Middle-drag: pan  ·  Wheel: zoom  ·  WASD: move view\n" \
-	+ "Arrows / PgUp / PgDn: nudge  ·  Del: delete  ·  Ctrl+D: duplicate  ·  Ctrl+S: save  ·  F: focus selection"
+	+ "Arrows / PgUp / PgDn: nudge  ·  Del: delete  ·  Ctrl+D: duplicate  ·  Ctrl+S: save  ·  F: focus selection  ·  F11: fullscreen"
 
 enum View { PERSPECTIVE, NORTH, WEST }
 
@@ -55,6 +55,7 @@ var _inspector_hint: Label
 var _rows: Dictionary = {}
 var _pos_spins: Array[SpinBox] = []
 var _size_spins: Array[SpinBox] = []
+var _wall_spins: Array[SpinBox] = []
 var _color_button: ColorPickerButton
 var _text_edit: TextEdit
 var _facing: OptionButton
@@ -63,6 +64,7 @@ var _toast_tween: Tween
 var _save_button: Button
 var _syncing: bool = false
 var _confirm_exit: ConfirmationDialog
+var _confirm_delete: ConfirmationDialog
 
 
 func _ready() -> void:
@@ -114,6 +116,8 @@ func select_node(node: Node3D) -> void:
 func _kind(node: Node) -> String:
 	if node is Platform:
 		return "Platform"
+	if node is RoundWall:
+		return "Round wall"
 	if node is Hint:
 		return "Sign"
 	if node is Goal:
@@ -134,7 +138,7 @@ func _pick(mouse: Vector2) -> Dictionary:
 	var target: Node3D = null
 	if collider.has_meta("editor_target"):
 		target = collider.get_meta("editor_target")
-	elif collider.get_parent() is Platform:
+	elif collider.get_parent() is Platform or collider.get_parent() is RoundWall:
 		target = collider.get_parent()
 	return {"node": target, "point": hit["position"]} if target != null else {}
 
@@ -150,6 +154,18 @@ func _add_platform() -> void:
 	level_root.add_child(platform)
 	_mark_dirty()
 	select_node(platform)
+
+
+func _add_round_wall() -> void:
+	var wall := RoundWall.new()
+	wall.radius = 2.5
+	wall.height = 6.0
+	wall.color = Color("#9e94b8")
+	# Standing on the grid floor (y = -0.5), like a tower rising from the ground.
+	wall.position = Vector3(snappedf(_focus.x, SNAP), wall.height * 0.5 - 0.5, snappedf(_focus.z, SNAP))
+	level_root.add_child(wall)
+	_mark_dirty()
+	select_node(wall)
 
 
 func _add_sign() -> void:
@@ -171,6 +187,16 @@ func _duplicate_selected() -> void:
 		level_root.add_child(copy)
 		_mark_dirty()
 		select_node(copy)
+	elif selected is RoundWall:
+		var src_wall := selected as RoundWall
+		var wall_copy := RoundWall.new()
+		wall_copy.radius = src_wall.radius
+		wall_copy.height = src_wall.height
+		wall_copy.color = src_wall.color
+		wall_copy.position = src_wall.position + Vector3(src_wall.radius * 2.0 + 1.0, 0, 0)
+		level_root.add_child(wall_copy)
+		_mark_dirty()
+		select_node(wall_copy)
 	elif selected is Hint:
 		var hint := LevelBuilder.make_hint((selected as Hint).text)
 		hint.position = selected.position + Vector3(3, 0, 0)
@@ -234,6 +260,25 @@ func _save() -> bool:
 	_dirty = false
 	_update_save_state()
 	_show_toast("Saved as Level %d" % GameState.level_number(GameState.current_file))
+	return true
+
+
+func _ask_delete_level() -> void:
+	_confirm_delete.dialog_text = "Delete Level %d, \"%s\"?\nIts file is removed, so this can't be undone." \
+		% [GameState.level_number(GameState.current_file), _level_name]
+	_confirm_delete.popup_centered()
+
+
+## Deletes this level's file and returns to the level select. Returns false if it couldn't.
+func _delete_level() -> bool:
+	var err := LevelData.delete_file(GameState.current_file)
+	if err == ERR_UNAUTHORIZED:
+		_show_toast("Built-in levels can only be deleted from the Godot project.")
+		return false
+	if err != OK:
+		_show_toast("Couldn't delete the level (%s)" % error_string(err))
+		return false
+	GameState.to_level_select()
 	return true
 
 
@@ -530,6 +575,9 @@ func _local_box(node: Node3D) -> AABB:
 		return AABB(Vector3(-0.6, -0.6, -0.6), Vector3(1.2, 1.2, 1.2))
 	if node is Hint:
 		return AABB(Vector3(-1.25, -0.4, -0.2), Vector3(2.5, 0.8, 0.4))
+	if node is RoundWall:
+		var w := node as RoundWall
+		return AABB(Vector3(-w.radius, -w.height * 0.5, -w.radius), Vector3(w.radius * 2.0, w.height, w.radius * 2.0))
 	return AABB(Vector3(-0.45, 0, -0.45), Vector3(0.9, 1.7, 0.9))
 
 
@@ -581,6 +629,13 @@ func _build_ui() -> void:
 			GameState.to_level_select())
 	_ui.add_child(_confirm_exit)
 
+	_confirm_delete = ConfirmationDialog.new()
+	_confirm_delete.title = "Delete level"
+	_confirm_delete.ok_button_text = "Delete level"
+	_confirm_delete.cancel_button_text = "Cancel"
+	_confirm_delete.confirmed.connect(func() -> void: _delete_level())
+	_ui.add_child(_confirm_delete)
+
 
 func _build_toolbar() -> void:
 	var bar := PanelContainer.new()
@@ -596,6 +651,11 @@ func _build_toolbar() -> void:
 	row.add_theme_constant_override("separation", 6)
 	bar.theme = UiStyle.theme()
 	bar.theme.default_font_size = 15
+	# Slimmer buttons than the menus, so the whole toolbar fits in a 1280-wide window.
+	for state: String in ["normal", "hover", "pressed", "disabled"]:
+		var box := bar.theme.get_stylebox(state, "Button") as StyleBoxFlat
+		box.content_margin_left = 9
+		box.content_margin_right = 9
 	bar.add_child(row)
 
 	_button(row, "←", _back).tooltip_text = "Back to level select"
@@ -622,6 +682,8 @@ func _build_toolbar() -> void:
 
 	row.add_child(VSeparator.new())
 	_button(row, "+ Platform", _add_platform)
+	_button(row, "+ Round wall", _add_round_wall).tooltip_text = \
+		"A round tower. Next to it, F flattens the player onto its curved surface."
 	_button(row, "+ Sign", _add_sign)
 	_button(row, "Copy", _duplicate_selected).tooltip_text = "Duplicate (Ctrl+D)"
 	_button(row, "Delete", _delete_selected)
@@ -644,6 +706,10 @@ func _build_toolbar() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(spacer)
+	var delete_level := _button(row, "Delete level", _ask_delete_level)
+	delete_level.tooltip_text = "Delete this level's file (asks first)"
+	delete_level.add_theme_color_override("font_color", Color(1.0, 0.62, 0.58))
+	delete_level.add_theme_color_override("font_hover_color", Color(1.0, 0.75, 0.72))
 	_button(row, "▶ Play", _playtest).tooltip_text = "Playtest (unsaved changes included)"
 	_save_button = UiStyle.accent(_button(row, "Save", func() -> void: _save()))
 
@@ -682,6 +748,10 @@ func _build_inspector() -> void:
 		selected.position = Vector3(_pos_spins[0].value, _pos_spins[1].value, _pos_spins[2].value))
 	_rows["size"] = _vector_row(box, "Size", _size_spins, SNAP, func() -> void:
 		(selected as Platform).size = Vector3(_size_spins[0].value, _size_spins[1].value, _size_spins[2].value))
+	_rows["wall"] = _vector_row(box, "Shape", _wall_spins, SNAP, func() -> void:
+		var wall := selected as RoundWall
+		wall.radius = _wall_spins[0].value
+		wall.height = _wall_spins[1].value, ["R", "H"])
 
 	var color_row := _row(box, "Color")
 	_color_button = ColorPickerButton.new()
@@ -689,9 +759,9 @@ func _build_inspector() -> void:
 	_color_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_color_button.edit_alpha = false
 	_color_button.color_changed.connect(func(c: Color) -> void:
-		if _syncing or not selected is Platform:
+		if _syncing or not (selected is Platform or selected is RoundWall):
 			return
-		(selected as Platform).color = c
+		selected.set("color", c)
 		_mark_dirty())
 	color_row.add_child(_color_button)
 	_rows["color"] = color_row
@@ -733,6 +803,9 @@ func _refresh_inspector() -> void:
 	match kind:
 		"Platform":
 			_inspector_hint.text = "In 2D, a platform's collision stretches forever along the view direction."
+		"Round wall":
+			_inspector_hint.text = "Next to it, F flattens the player onto its curved surface and the camera " \
+				+ "orbits with them. Anything lined up with the wall from the camera counts as a ledge."
 		"Sign":
 			_inspector_hint.text = "Signs appear when the player is within 7 units (real 3D distance)."
 		"Goal":
@@ -744,7 +817,8 @@ func _refresh_inspector() -> void:
 				+ "Tip: use the 2D N/S and 2D E/W views to see what lines up when the world is flattened."
 	_rows["position"].visible = selected != null
 	_rows["size"].visible = kind == "Platform"
-	_rows["color"].visible = kind == "Platform"
+	_rows["wall"].visible = kind == "Round wall"
+	_rows["color"].visible = kind == "Platform" or kind == "Round wall"
 	_rows["text"].visible = kind == "Sign"
 	_rows["facing"].visible = kind == "Spawn point"
 	_sync_inspector_values()
@@ -761,6 +835,11 @@ func _sync_inspector_values() -> void:
 		for i in 3:
 			_size_spins[i].set_value_no_signal(p.size[i])
 		_color_button.color = p.color
+	if selected is RoundWall:
+		var w := selected as RoundWall
+		_wall_spins[0].set_value_no_signal(w.radius)
+		_wall_spins[1].set_value_no_signal(w.height)
+		_color_button.color = w.color
 	if selected is Hint and _text_edit.text != (selected as Hint).text:
 		_text_edit.text = (selected as Hint).text
 	if selected is Marker3D:
@@ -768,9 +847,10 @@ func _sync_inspector_values() -> void:
 	_syncing = false
 
 
-func _vector_row(parent: Control, label: String, spins: Array[SpinBox], min_value: float, apply: Callable) -> Control:
+func _vector_row(parent: Control, label: String, spins: Array[SpinBox], min_value: float, apply: Callable,
+		axes: Array = ["X", "Y", "Z"]) -> Control:
 	var row := _row(parent, label)
-	for axis in ["X", "Y", "Z"]:
+	for axis: String in axes:
 		var spin := SpinBox.new()
 		spin.step = SNAP
 		spin.min_value = min_value

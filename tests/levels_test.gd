@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 func _run_all() -> void:
 	await process_frame
-	for n in range(1, 11):
+	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]:
 		var file := "level_%02d.json" % n
 		print("\n== %s ==" % file)
 		await _load(file)
@@ -131,6 +131,17 @@ func _route_level_10() -> void:  # Dimension Shift: everything.
 	await _run_2d(1, "", 400)
 
 
+func _route_level_12() -> void:  # Round Wall: wrap onto a tower and climb blocks lined up with it.
+	await _walk_to(Vector2(0.0, 4.4))
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_wrapped(), "F next to the round wall wraps onto it (%s)" % _fmt(player.global_position))
+	await _run_wrap("Platform2", 300)
+	await _run_wrap("Platform3", 300)
+	await _run_wrap("Platform4", 300)
+	await _run_wrap("", 300)
+
+
 # --- Helpers -----------------------------------------------------------------------------------
 
 ## Walks in 3D toward an (x, z) point, jumping at platform edges, until standing on `target`
@@ -236,6 +247,33 @@ func _run_2d(direction: int, target: String, max_frames: int) -> void:
 	Input.action_release("jump")
 	await _frames(15)
 	_check(reached, "ran to %s (floor %s, %s)" % [target if target != "" else "the goal", _floor_name(), _fmt(player.global_position)])
+
+
+## Runs right around a round wall, jumping near the end of whatever it's standing on, until
+## standing on (the wrapped copy of) `target`, or until the level is won when `target` is empty.
+func _run_wrap(target: String, max_frames: int) -> void:
+	Input.action_press("move_right")
+	var reached := false
+	for i in max_frames:
+		await physics_frame
+		if main.get("_won") or (target != "" and player.is_on_floor() and player.wrap_floor_source != null \
+				and String(player.wrap_floor_source.name) == target):
+			reached = true
+			break
+		var source := player.wrap_floor_source
+		if player.is_on_floor() and source is Platform:
+			var span := WrapSpace.box_span(player.wrap_wall, (source as Platform).get_world_aabb())
+			var angle := player.wrap_wall.angle_of(player.global_position)
+			var to_end := wrapf(span.y - angle, -PI, PI) * player.wrap_radius
+			if to_end < 0.45:
+				Input.action_press("jump")
+		else:
+			Input.action_release("jump")
+	Input.action_release("move_right")
+	Input.action_release("jump")
+	await _frames(15)
+	var on := String(player.wrap_floor_source.name) if player.wrap_floor_source != null else "<none>"
+	_check(reached, "ran around the wall to %s (on %s, %s)" % [target if target != "" else "the goal", on, _fmt(player.global_position)])
 
 
 ## Holds a direction for a while (used to show that a wall blocks the way).

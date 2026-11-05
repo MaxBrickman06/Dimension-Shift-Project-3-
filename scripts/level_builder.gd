@@ -28,6 +28,17 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 		platform.position = p["position"]
 		parent.add_child(platform)
 
+	i = 0
+	for w in data.round_walls:
+		i += 1
+		var wall := RoundWall.new()
+		wall.name = "RoundWall%d" % i
+		wall.radius = w["radius"]
+		wall.height = w["height"]
+		wall.color = w["color"]
+		wall.position = w["position"]
+		parent.add_child(wall)
+
 	var goal := Goal.new()
 	goal.name = "Goal"
 	goal.position = data.goal_position
@@ -52,6 +63,9 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 		if child is Platform:
 			var p := child as Platform
 			data.platforms.append({"position": p.position, "size": p.size, "color": p.color})
+		elif child is RoundWall:
+			var w := child as RoundWall
+			data.round_walls.append({"position": w.position, "radius": w.radius, "height": w.height, "color": w.color})
 		elif child is Hint:
 			var h := child as Hint
 			data.hints.append({"position": h.position, "text": h.text})
@@ -103,6 +117,8 @@ static func lowest_point(data: LevelData) -> float:
 	var lowest := data.spawn_position.y
 	for p in data.platforms:
 		lowest = minf(lowest, (p["position"] as Vector3).y - (p["size"] as Vector3).y * 0.5)
+	for w in data.round_walls:
+		lowest = minf(lowest, (w["position"] as Vector3).y - float(w["height"]) * 0.5)
 	return lowest
 
 
@@ -113,7 +129,15 @@ static func bounds(data: LevelData) -> AABB:
 	for p in data.platforms:
 		var size: Vector3 = p["size"]
 		box = box.merge(AABB((p["position"] as Vector3) - size * 0.5, size))
+	for w in data.round_walls:
+		box = box.merge(round_wall_box(w))
 	return box
+
+
+## Bounding box of a round wall's data entry.
+static func round_wall_box(w: Dictionary) -> AABB:
+	var half := Vector3(w["radius"], float(w["height"]) * 0.5, w["radius"])
+	return AABB((w["position"] as Vector3) - half, half * 2.0)
 
 
 static func _add_spawn_visual(spawn: Node3D) -> void:

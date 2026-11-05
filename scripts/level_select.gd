@@ -4,6 +4,8 @@ extends Control
 
 const COLUMNS: int = 3
 
+var _fullscreen_button: Button
+
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -69,12 +71,25 @@ func _ready() -> void:
 		if data != null:
 			grid.add_child(_level_card(i + 1, files[i], data))
 
+	var footer := HBoxContainer.new()
+	footer.alignment = BoxContainer.ALIGNMENT_END
+	footer.add_theme_constant_override("separation", 10)
+	column.add_child(footer)
+	_fullscreen_button = Button.new()
+	_fullscreen_button.tooltip_text = "Toggle fullscreen (F11 or Alt+Enter, works anywhere)"
+	_fullscreen_button.pressed.connect(Settings.toggle_fullscreen)
+	Settings.fullscreen_changed.connect(_on_fullscreen_changed)
+	_on_fullscreen_changed(Settings.is_fullscreen())
+	footer.add_child(_fullscreen_button)
 	if not OS.has_feature("web"):
 		var quit := Button.new()
 		quit.text = "Quit"
-		quit.size_flags_horizontal = Control.SIZE_SHRINK_END
 		quit.pressed.connect(func() -> void: get_tree().quit())
-		column.add_child(quit)
+		footer.add_child(quit)
+
+
+func _on_fullscreen_changed(on: bool) -> void:
+	_fullscreen_button.text = "Windowed" if on else "Fullscreen"
 
 
 func _level_card(number: int, file_name: String, data: LevelData) -> Control:

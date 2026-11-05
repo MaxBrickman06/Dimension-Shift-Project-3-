@@ -25,7 +25,7 @@ func _ready() -> void:
 	_help_label.position = Vector2(24, -96)
 	_help_label.text = "WASD move  ·  Space jump  ·  F / Right-click: switch 2D ⇄ 3D\n" \
 		+ "Mouse: orbit camera (3D)  ·  Q / E: rotate the 2D view\n" \
-		+ "R restart  ·  Esc pause"
+		+ "R restart  ·  Esc pause  ·  F11 fullscreen"
 
 	_message_label = _make_label(24)
 	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -53,6 +53,10 @@ func show_3d() -> void:
 
 func show_flat(view_turns: int) -> void:
 	_mode_label.text = "2D  ·  facing %s" % COMPASS[posmod(view_turns, 4)]
+
+
+func show_wrap() -> void:
+	_mode_label.text = "2D  ·  round wall"
 
 
 ## Shows a short message that fades out.

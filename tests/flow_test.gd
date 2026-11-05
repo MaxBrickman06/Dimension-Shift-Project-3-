@@ -48,6 +48,25 @@ func _run() -> void:
 	_check(current_scene.call("_capture").platforms.size() == 7, "and the unsaved platform is still there")
 	_check(current_scene.get("_dirty") == true, "still marked unsaved")
 
+	# Fullscreen: toggles, and the choice is saved for next time. (No real window here.)
+	var settings := root.get_node("Settings")
+	var was: bool = settings.is_fullscreen()
+	settings.toggle_fullscreen()
+	_check(settings.is_fullscreen() != was, "fullscreen toggles")
+	var config := ConfigFile.new()
+	config.load("user://settings.cfg")
+	_check(config.get_value("display", "fullscreen") == settings.is_fullscreen(), "and the setting is saved")
+	var f11 := InputEventKey.new()
+	f11.physical_keycode = KEY_F11
+	f11.pressed = true
+	_check(f11.is_action_pressed("toggle_fullscreen"), "F11 is bound to fullscreen")
+	var alt_enter := InputEventKey.new()
+	alt_enter.physical_keycode = KEY_ENTER
+	alt_enter.alt_pressed = true
+	alt_enter.pressed = true
+	_check(alt_enter.is_action_pressed("toggle_fullscreen"), "and so is Alt+Enter")
+	settings.set_fullscreen(was)
+
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 

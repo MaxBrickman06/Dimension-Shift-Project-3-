@@ -19,8 +19,10 @@ Each level introduces one idea, and later levels build on earlier ones.
 | 8 | Sidestep | Rotating to look from the side slips you past a wall without leaving 2D |
 | 9 | Leap | You can't flatten into something, so jump and flatten in mid-air to land on top of it |
 | 10 | Dimension Shift | Everything at once: mid-air flatten, a wall, rotating, and stairs |
+| 11 | New Level | An empty level made in the editor (yours to keep, edit or delete) |
+| 12 | Round Wall | F next to a round wall wraps you onto its curved surface; floating blocks line up into stairs around it |
 
-`tests/levels_test.gd` plays through all ten with simulated input, so every level is known to be solvable.
+`tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable.
 
 ## Controls
 
@@ -34,15 +36,21 @@ Each level introduces one idea, and later levels build on earlier ones.
 | Restart | R | Back |
 | Next level (after finishing) | Enter | Start |
 | Pause menu | Esc | |
+| Fullscreen on/off | F11 or Alt+Enter (any screen), or the button in the menus | |
 
 ## Level select and editor
 
 The level select shows a card for each level with its number, name and a live 3D thumbnail.
 **Play** starts it; **Edit** opens it in the in-game level editor; **+ New level** starts a fresh one.
+**Fullscreen** (bottom right) switches to borderless fullscreen; the choice is remembered.
 
 In the editor:
 
-- **Select and move:** click a platform, sign, the spawn point (orange ghost) or the goal, then
+- **Round walls:** **+ Round wall** adds a tower. Set its radius (R) and height (H) in the
+  inspector.
+- **Delete level:** the red **Delete level** button removes the level's file after asking. (In an
+  exported build, built-in levels can only be deleted from the Godot project.)
+- **Select and move:** click a platform, round wall, sign, the spawn point (orange ghost) or the goal, then
   drag it. Shift+drag moves it up and down; arrow keys and PgUp/PgDn nudge it.
 - **Exact values:** set position, size, color, sign text and starting camera direction in the
   inspector on the right. Everything snaps to a 0.5-unit grid.
@@ -67,10 +75,26 @@ In the editor:
   your depth unless that would put you inside something, in which case you're moved to the
   nearest free spot.
 
+## Round walls (2D on a curved surface)
+
+- **F right next to a round wall** (within 1.3 units of its surface) flattens you onto it instead
+  of into the usual flat view. Q / E do nothing here: the view turns by itself.
+- **You run around the wall** and the camera orbits with you, always on the line from the wall's
+  center through you, looking straight at the wall (like Mario Odyssey's 2D tower sections).
+  The view stays flat (orthographic), just like normal 2D.
+- **Depth means distance from the wall.** The normal 2D rule carries over: anything that lines up
+  with the wall from the camera (same angle around it, same height) is solid, however far out it
+  floats. This is done with a wrapped copy of the level's collision (`scripts/wrap_space.gd`).
+- **Leaving** (F again) moves you straight out from the wall onto the real thing you were
+  standing on. Jumping above the top of the wall pops you out onto its top; falling below its
+  bottom drops you back into 3D.
+- **In the normal flat view** a round wall behaves like any other block: its side-on rectangle
+  stretches through all of depth. You can stand on its top in 3D and 2D.
+
 ## Project layout
 
 ```
-levels/level_XX.json        The levels (platforms, spawn, goal, signs), in play order by file name
+levels/level_XX.json        The levels (platforms, round walls, spawn, goal, signs), in play order by file name
 scenes/level_select.tscn    Title + level select (main scene)
 scenes/main.tscn            The game: player, camera, HUD, pause menu; builds the chosen level
 scenes/level_editor.tscn    The in-game level editor
@@ -85,6 +109,9 @@ scripts/level_thumbnail.gd  Live miniature render of a level
 scripts/level_editor.gd     The editor
 scripts/game_state.gd       Remembers the current level and moves between screens (autoload)
 scripts/platform.gd         Box platform with 3D + flat collision
+scripts/round_wall.gd       Round wall (cylinder) with 3D + flat collision and circle math
+scripts/wrap_space.gd       Wrapped collision used while flattened onto a round wall
+scripts/settings.gd         Saved settings: fullscreen, F11 / Alt+Enter (autoload)
 scripts/goal.gd             Level exit
 scripts/hint.gd             Tutorial sign that appears when you're nearby
 scripts/hud.gd, pause_menu.gd, ui_style.gd   On-screen UI
@@ -97,10 +124,13 @@ tests/                      Automated tests (see below)
 
 ```
 godot --headless -s res://tests/levels_test.gd   # plays through every level
-godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest
-godot -s res://tests/editor_test.gd              # editor: click, drag, resize, save (needs a window)
+godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, fullscreen
+godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
+godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)
 ```
 
 For an exported build, add `*.json` to the export preset's "Filters to export non-resource
 files" so the levels are included.
+
+`Prompts.txt` lists every prompt used to build the game, oldest first.

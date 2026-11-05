@@ -25,6 +25,15 @@ var view_yaw: float = 0.0
 var frozen: bool = false
 ## The platform currently under the player, or null when airborne.
 var floor_platform: Platform = null
+## The round wall currently under the player (standing on its top), or null.
+var floor_round_wall: RoundWall = null
+
+## The round wall the player is flattened onto, or null. See WrapSpace.
+var wrap_wall: RoundWall = null
+## While wrapped, the player is held at this distance from the wall's axis.
+var wrap_radius: float = 0.0
+## While wrapped, the real platform (or round wall) whose wrapped copy the player stands on.
+var wrap_floor_source: Node3D = null
 
 var _coyote: float = 0.0
 var _jump_buffer: float = 0.0
@@ -68,18 +77,28 @@ func _physics_process(delta: float) -> void:
 	var right := Vector3(cos(view_yaw), 0.0, -sin(view_yaw))
 	var forward := Vector3(-sin(view_yaw), 0.0, -cos(view_yaw))
 	var wish: Vector3
-	if is_flat():
+	if is_wrapped():
+		wish = wrap_tangent() * input_dir.x
+	elif is_flat():
 		wish = right * input_dir.x
 	else:
 		wish = right * input_dir.x - forward * input_dir.y
 	wish = wish.limit_length(1.0)
 
-	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	horizontal = horizontal.move_toward(wish * move_speed, acceleration * delta)
-	var v := Vector3(horizontal.x, velocity.y, horizontal.z)
-	if is_flat():
-		v[flat_axis] = 0.0
-	velocity = v
+	if is_wrapped():
+		# Only speed along the wall matters; its direction is re-aimed every frame so the
+		# player follows the curve instead of flying off along a straight line.
+		var tangent := wrap_tangent()
+		var speed := Vector3(velocity.x, 0.0, velocity.z).dot(tangent)
+		speed = move_toward(speed, input_dir.x * move_speed, acceleration * delta)
+		velocity = tangent * speed + Vector3.UP * velocity.y
+	else:
+		var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+		horizontal = horizontal.move_toward(wish * move_speed, acceleration * delta)
+		var v := Vector3(horizontal.x, velocity.y, horizontal.z)
+		if is_flat():
+			v[flat_axis] = 0.0
+		velocity = v
 
 	move_and_slide()
 
@@ -87,6 +106,8 @@ func _physics_process(delta: float) -> void:
 		var p := global_position
 		p[flat_axis] = locked_depth
 		global_position = p
+	elif is_wrapped():
+		global_position = wrap_wall.project_to_radius(global_position, wrap_radius)
 
 	_update_floor_platform()
 	_face(wish)
@@ -108,6 +129,32 @@ func enter_flat(axis: int) -> void:
 func exit_flat() -> void:
 	flat_axis = -1
 	collision_mask = Layers.SOLID
+
+
+func is_wrapped() -> bool:
+	return wrap_wall != null
+
+
+## Flattens onto a round wall: the player runs around it at distance `radius` from its axis and
+## collides with the wall's WrapSpace instead of the real level.
+func enter_wrap(wall: RoundWall, radius: float) -> void:
+	wrap_wall = wall
+	wrap_radius = radius
+	collision_mask = Layers.WRAP
+	global_position = wall.project_to_radius(global_position, radius)
+	var tangent := wrap_tangent()
+	velocity = tangent * Vector3(velocity.x, 0.0, velocity.z).dot(tangent) + Vector3.UP * velocity.y
+
+
+func exit_wrap() -> void:
+	wrap_wall = null
+	wrap_floor_source = null
+	collision_mask = Layers.SOLID
+
+
+## While wrapped: the direction along the wall that is "right" on screen.
+func wrap_tangent() -> Vector3:
+	return Vector3.UP.cross(wrap_wall.radial(global_position))
 
 
 ## Moves the player without physics. Keeps velocity unless told otherwise.
@@ -132,14 +179,26 @@ func overlaps_at(pos: Vector3, mask: int) -> bool:
 func _update_floor_platform() -> void:
 	if not is_on_floor():
 		floor_platform = null
+		floor_round_wall = null
+		wrap_floor_source = null
 		return
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		if collision.get_normal().y < 0.7:
 			continue
 		var body := collision.get_collider() as Node
-		if body != null and body.get_parent() is Platform:
+		if body == null:
+			continue
+		if body.has_meta("wrap_source"):
+			wrap_floor_source = body.get_meta("wrap_source")
+			return
+		if body.get_parent() is Platform:
 			floor_platform = body.get_parent() as Platform
+			floor_round_wall = null
+			return
+		if body.get_parent() is RoundWall:
+			floor_round_wall = body.get_parent() as RoundWall
+			floor_platform = null
 			return
 
 

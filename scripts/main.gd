@@ -8,6 +8,16 @@ extends Node3D
 ## - 2D -> 3D: the player needs a real depth to land at. If they're standing on a platform,
 ##   they're moved onto it; otherwise we look for the nearest free spot along the depth axis.
 ## - Rotating in 2D (Q/E) is a quick "back to 3D, turn 90 degrees, flatten again".
+## - Next to a round wall, F flattens you onto its curved surface instead ("wrapping"):
+##   you run around the wall, the camera orbits with you, and anything lined up with the wall
+##   from the camera counts as solid (see WrapSpace). Leaving moves you onto whatever you were
+##   standing on, the same way normal 2D does. Jumping above the top of the wall pops you out
+##   onto its top; falling below its bottom drops you back into 3D.
+
+## How close (to the surface, horizontally) the player must be for F to wrap onto a round wall.
+const WRAP_REACH: float = 1.3
+## Gap kept between the player's body and the round wall while wrapped.
+const WRAP_GAP: float = 0.05
 
 var kill_height: float = -25.0
 
@@ -15,6 +25,7 @@ var _busy: bool = false
 var _won: bool = false
 var _view_turns: int = 0  # Which side the 2D camera faces, in quarter turns.
 var _data: LevelData
+var _wrap_space: WrapSpace
 
 @onready var player: Player = $Player
 @onready var rig: CameraRig = $CameraRig
@@ -74,10 +85,24 @@ func _physics_process(_delta: float) -> void:
 	if _won:
 		return
 	if Input.is_action_just_pressed("switch_dimension"):
-		if player.is_flat():
+		if player.is_wrapped():
+			_exit_wrap()
+		elif player.is_flat():
 			_exit_flat()
 		else:
-			_enter_flat()
+			var wall := nearest_round_wall()
+			if wall != null:
+				_enter_wrap(wall)
+			else:
+				_enter_flat()
+	elif player.is_wrapped():
+		var wall := player.wrap_wall
+		if player.global_position.y > wall.top() + 0.05:
+			_exit_wrap(true)
+		elif player.global_position.y + Player.HEIGHT < wall.bottom() - 0.5:
+			_exit_wrap()
+		elif Input.is_action_just_pressed("rotate_left") or Input.is_action_just_pressed("rotate_right"):
+			hud.flash("On a round wall the view turns by itself")
 	elif player.is_flat():
 		if Input.is_action_just_pressed("rotate_left"):
 			_rotate_view(1)
@@ -144,6 +169,152 @@ func _rotate_view(direction: int) -> void:
 	_busy = false
 
 
+## The round wall the player is close enough to wrap onto (the closest one), or null.
+func nearest_round_wall() -> RoundWall:
+	var best: RoundWall = null
+	var best_distance := INF
+	var pos := player.global_position
+	for node in level.get_children():
+		var wall := node as RoundWall
+		if wall == null:
+			continue
+		var d := wall.surface_distance(pos)
+		if d < -0.1 or d > WRAP_REACH or d >= best_distance:
+			continue
+		if pos.y > wall.top() or pos.y + Player.HEIGHT < wall.bottom():
+			continue
+		best = wall
+		best_distance = d
+	return best
+
+
+func _enter_wrap(wall: RoundWall) -> void:
+	_busy = true
+	var radius := wall.radius + Player.RADIUS + WRAP_GAP
+	_clear_wrap_space()
+	_wrap_space = WrapSpace.create(wall, level.get_children(), radius)
+	add_child(_wrap_space)
+	await get_tree().physics_frame  # Let the new collision shapes register before querying them.
+	if player.overlaps_at(wall.project_to_radius(player.global_position, radius), Layers.WRAP):
+		_clear_wrap_space()
+		hud.flash("Can't flatten here: something would be in the way")
+		_busy = false
+		return
+	player.frozen = true
+	player.enter_wrap(wall, radius)
+	await rig.transition_to_wrap(wall)
+	hud.show_wrap()
+	player.frozen = false
+	_busy = false
+
+
+## Leaves a round wall. `over_top`: the player jumped above it, so put them on its top.
+func _exit_wrap(over_top: bool = false) -> void:
+	var wall := player.wrap_wall
+	var pos := player.global_position
+	if over_top:
+		pos = wall.project_to_radius(pos, maxf(wall.radius - Player.RADIUS - 0.1, 0.0))
+	else:
+		pos = _find_wrap_landing()
+		if is_nan(pos.x):
+			hud.flash("Nowhere to stand in 3D from here")
+			return
+	_busy = true
+	player.frozen = true
+	player.exit_wrap()
+	player.teleport(pos)
+	_clear_wrap_space()
+	await rig.transition_to_3d()
+	hud.show_3d()
+	player.frozen = false
+	_busy = false
+
+
+## Picks where the player should really be when leaving a round wall. Standing on (the wrapped
+## copy of) something: moved straight out along the line from the wall's axis onto the real
+## thing, the same way leaving normal 2D moves you onto what you stand on. If that line only
+## grazes it (standing right at its edge), the line is turned toward it until it fits.
+## In mid-air: stays put. Either way the spot must be free; returns NAN if none is nearby.
+func _find_wrap_landing() -> Vector3:
+	var wall := player.wrap_wall
+	var pos := player.global_position
+	var min_r := wall.radius + Player.RADIUS + WRAP_GAP
+	var angle := wall.angle_of(pos)
+	var r := player.wrap_radius
+	var source := player.wrap_floor_source if player.is_on_floor() else null
+	if source is Platform or source is RoundWall:
+		var span := WrapSpace.box_span(wall, (source as Platform).get_world_aabb()) if source is Platform \
+			else WrapSpace.disc_span(wall, source.global_position, (source as RoundWall).radius)
+		var mid := (span.x + span.y) * 0.5
+		var start := mid + wrapf(angle - mid, -PI, PI)
+		for k in 21:
+			var a := lerpf(start, mid, k / 20.0)
+			var along := _source_stretch(source as Node3D, wall.global_position, Vector3(sin(a), 0.0, cos(a)))
+			if along.x <= along.y and along.y >= min_r:
+				angle = a
+				r = clampf(r, maxf(along.x, min_r), along.y)
+				break
+
+	var out := Vector3(sin(angle), 0.0, cos(angle))
+	const STEP: float = 0.25
+	const MAX_STEPS: int = 320  # Up to 40 units each way.
+	for i in MAX_STEPS + 1:
+		var test_r: float = r + ceili(i / 2.0) * STEP * (1.0 if i % 2 == 0 else -1.0)
+		if test_r < min_r:
+			continue
+		var test := wall.global_position + out * test_r
+		test.y = pos.y
+		if not player.overlaps_at(test, Layers.SOLID):
+			return test
+	return Vector3(NAN, NAN, NAN)
+
+
+## The stretch (enter, exit distances) of the line from `origin` along `dir` that runs over
+## `source` with room for the player to stand. enter > exit means it misses.
+func _source_stretch(source: Node3D, origin: Vector3, dir: Vector3) -> Vector2:
+	if source is Platform:
+		return _ray_box((source as Platform).get_world_aabb(), origin, dir, Player.RADIUS)
+	var other := source as RoundWall
+	return _ray_disc(other.global_position, other.radius - Player.RADIUS, origin, dir)
+
+
+## Where a horizontal line from `origin` along `dir` crosses `box` shrunk by `margin` on each
+## side, as distances (enter, exit). enter > exit means it misses.
+static func _ray_box(box: AABB, origin: Vector3, dir: Vector3, margin: float) -> Vector2:
+	var t0 := -INF
+	var t1 := INF
+	for axis in [Vector3.AXIS_X, Vector3.AXIS_Z]:
+		var lo: float = box.position[axis] + margin
+		var hi: float = box.end[axis] - margin
+		if absf(dir[axis]) < 0.0001:
+			if origin[axis] < lo or origin[axis] > hi:
+				return Vector2(1.0, -1.0)
+			continue
+		var a: float = (lo - origin[axis]) / dir[axis]
+		var b: float = (hi - origin[axis]) / dir[axis]
+		t0 = maxf(t0, minf(a, b))
+		t1 = minf(t1, maxf(a, b))
+	return Vector2(t0, t1)
+
+
+## Where a horizontal line from `origin` along `dir` crosses a circle, as distances (enter, exit).
+static func _ray_disc(center: Vector3, disc_radius: float, origin: Vector3, dir: Vector3) -> Vector2:
+	var to_center := Vector2(center.x - origin.x, center.z - origin.z)
+	var d := Vector2(dir.x, dir.z)
+	var along := to_center.dot(d)
+	var miss_sq := to_center.length_squared() - along * along
+	if disc_radius <= 0.0 or miss_sq > disc_radius * disc_radius:
+		return Vector2(1.0, -1.0)
+	var half := sqrt(disc_radius * disc_radius - miss_sq)
+	return Vector2(along - half, along + half)
+
+
+func _clear_wrap_space() -> void:
+	if _wrap_space != null:
+		_wrap_space.queue_free()
+		_wrap_space = null
+
+
 ## Picks where along `axis` the player should really be when leaving the current flat view.
 ## Returns NAN if there's no free spot nearby.
 func _find_depth(axis: int) -> float:
@@ -157,6 +328,14 @@ func _find_depth(axis: int) -> float:
 		var lo: float = box.position[axis] + Player.RADIUS
 		var hi: float = box.end[axis] - Player.RADIUS
 		depth = clampf(depth, lo, hi) if lo <= hi else box.get_center()[axis]
+	# Standing on top of a round wall: move onto its top, within the circle.
+	var round_wall := player.floor_round_wall
+	if platform == null and round_wall != null:
+		var center := round_wall.global_position
+		var side := Vector3.AXIS_X if axis == Vector3.AXIS_Z else Vector3.AXIS_Z
+		var off: float = pos[side] - center[side]
+		var half := sqrt(maxf(round_wall.radius * round_wall.radius - off * off, 0.0)) - Player.RADIUS
+		depth = clampf(depth, center[axis] - maxf(half, 0.0), center[axis] + maxf(half, 0.0))
 
 	# Make sure that spot isn't inside solid geometry; if it is, search outward for a free one.
 	const STEP: float = 0.25
@@ -180,8 +359,11 @@ func _respawn() -> void:
 	var spawn_yaw := spawn.global_rotation.y if spawn != null else 0.0
 	player.frozen = false
 	player.exit_flat()
+	player.exit_wrap()
+	_clear_wrap_space()
 	player.teleport(pos, true)
 	player.floor_platform = null
+	player.floor_round_wall = null
 	rig.reset_to_3d(spawn_yaw)
 	_view_turns = 0
 	_busy = false

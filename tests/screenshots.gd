@@ -30,7 +30,51 @@ func _run() -> void:
 	await _shot(out, "editor_2d")
 	editor.queue_free()
 
-	for n in range(1, 11):
+	# The round-wall level in the editor, with the wall selected.
+	state.current_file = "level_12.json"
+	state.editor_data = LevelData.load_file(LevelData.path_for("level_12.json"))
+	editor = (load("res://scenes/level_editor.tscn") as PackedScene).instantiate()
+	root.add_child(editor)
+	await _frames(20)
+	editor.call("select_node", editor.get("level_root").get_node("RoundWall1"))
+	await _frames(5)
+	await _shot(out, "editor_round_wall")
+	editor.queue_free()
+
+	# Wrapped onto the round wall, partway around.
+	state.play_data = LevelData.load_file(LevelData.path_for("level_12.json"))
+	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(game)
+	await _frames(10)
+	var p: Player = game.get_node("Player")
+	p.teleport(Vector3(0, 0.5, 4.4), true)
+	await _frames(10)
+	Input.action_press("switch_dimension")
+	await _frames(3)
+	Input.action_release("switch_dimension")
+	await _frames(50)
+	await _shot(out, "level_12_wrapped_start")
+	# Run right, jumping near the end of each block, until standing on the third block.
+	Input.action_press("move_right")
+	for i in 400:
+		await physics_frame
+		var source := p.wrap_floor_source
+		if p.is_on_floor() and source != null and source.name == "Platform4":
+			break
+		if p.is_on_floor() and source is Platform:
+			var span := WrapSpace.box_span(p.wrap_wall, (source as Platform).get_world_aabb())
+			if wrapf(span.y - p.wrap_wall.angle_of(p.global_position), -PI, PI) * p.wrap_radius < 0.45:
+				Input.action_press("jump")
+		else:
+			Input.action_release("jump")
+	Input.action_release("jump")
+	Input.action_release("move_right")
+	await _frames(40)
+	await _shot(out, "level_12_wrapped_ledge")
+	game.queue_free()
+	await _frames(2)
+
+	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]:
 		var file := "level_%02d.json" % n
 		state.current_file = file
 		state.play_data = LevelData.load_file(LevelData.path_for(file))

@@ -17,6 +17,8 @@ var goal_position: Vector3 = Vector3(0.0, 1.6, -8.0)
 var platforms: Array[Dictionary] = []
 ## Each: {"position": Vector3, "text": String}
 var hints: Array[Dictionary] = []
+## Each: {"position": Vector3 (center), "radius": float, "height": float, "color": Color}
+var round_walls: Array[Dictionary] = []
 
 
 ## A small starter level for "New level".
@@ -50,6 +52,13 @@ static func load_file(path: String) -> LevelData:
 		})
 	for h: Dictionary in d.get("hints", []):
 		data.hints.append({"position": _vec(h.get("position", [0, 2, 0])), "text": str(h.get("text", ""))})
+	for w: Dictionary in d.get("round_walls", []):
+		data.round_walls.append({
+			"position": _vec(w.get("position", [0, 3, 0])),
+			"radius": float(w.get("radius", 2.5)),
+			"height": float(w.get("height", 6.0)),
+			"color": Color.html(str(w.get("color", "#9e94b8"))),
+		})
 	return data
 
 
@@ -64,13 +73,25 @@ func to_dict() -> Dictionary:
 	var out_hints: Array = []
 	for h in hints:
 		out_hints.append({"position": _arr(h["position"]), "text": h["text"]})
-	return {
+	var out := {
 		"name": name,
 		"spawn": {"position": _arr(spawn_position), "yaw_degrees": snappedf(rad_to_deg(spawn_yaw), 0.01)},
 		"goal": _arr(goal_position),
 		"platforms": out_platforms,
 		"hints": out_hints,
 	}
+	# Only written when used, so levels without round walls keep their old, shorter format.
+	if not round_walls.is_empty():
+		var out_walls: Array = []
+		for w in round_walls:
+			out_walls.append({
+				"position": _arr(w["position"]),
+				"radius": snappedf(w["radius"], 0.001),
+				"height": snappedf(w["height"], 0.001),
+				"color": "#" + (w["color"] as Color).to_html(false),
+			})
+		out["round_walls"] = out_walls
+	return out
 
 
 func save_file(path: String) -> Error:
@@ -108,6 +129,24 @@ static func path_for(file_name: String) -> String:
 	if OS.has_feature("editor"):
 		return builtin_path if FileAccess.file_exists(builtin_path) else user_path
 	return user_path if FileAccess.file_exists(user_path) else builtin_path
+
+
+## Deletes a level's file(s). In an exported build the built-in copy is packed into the game and
+## can't be removed, so that returns ERR_UNAUTHORIZED (a saved override is still removed).
+## A level that was never saved has no file, which counts as success.
+static func delete_file(file_name: String) -> Error:
+	var result := OK
+	for dir: String in [BUILTIN_DIR, USER_DIR]:
+		var path := dir.path_join(file_name)
+		if not FileAccess.file_exists(path):
+			continue
+		if dir == BUILTIN_DIR and not OS.has_feature("editor"):
+			result = ERR_UNAUTHORIZED
+			continue
+		var err := DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		if err != OK:
+			result = err
+	return result
 
 
 static func next_file_name() -> String:

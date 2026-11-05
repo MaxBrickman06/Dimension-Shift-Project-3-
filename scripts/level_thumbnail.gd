@@ -38,6 +38,10 @@ static func _points(data: LevelData) -> PackedVector3Array:
 		var box := AABB((p["position"] as Vector3) - size * 0.5, size)
 		for i in 8:
 			points.append(box.get_endpoint(i))
+	for w in data.round_walls:
+		var box := LevelBuilder.round_wall_box(w)
+		for i in 8:
+			points.append(box.get_endpoint(i))
 	return points
 
 
