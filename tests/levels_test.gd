@@ -28,6 +28,7 @@ func _run_all() -> void:
 		_path.clear()
 		await call("_route_" + file.get_basename())
 		_check(main.get("_won") == true, "reached the goal (pos %s)" % _fmt(player.global_position))
+		_check(not main.get("squished"), "never got squished")
 		if _record:
 			_print_coin_spots(file)
 		else:
@@ -248,6 +249,10 @@ func _jump_flatten(turns: int) -> void:
 	_check(player.is_flat() and player.is_on_floor(), "flattened in mid-air and landed (%s, floor %s)" % [_fmt(player.global_position), _floor_name()])
 
 func _load(file: String) -> void:
+	# The previous level shares the physics world until it is actually freed; wait for that so
+	# its platforms can't touch the new player.
+	while main != null and is_instance_valid(main):
+		await process_frame
 	var state := root.get_node("GameState")
 	state.current_file = file
 	state.play_data = LevelData.load_file(LevelData.path_for(file))

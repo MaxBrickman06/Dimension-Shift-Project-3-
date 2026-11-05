@@ -47,6 +47,9 @@ var _coyote: float = 0.0
 var _last_floor_surface: String = Platform.NORMAL
 var _jump_buffer: float = 0.0
 var _probe_shape: CapsuleShape3D
+## The middle of the body, well inside the capsule's surface: a moving platform reaching this
+## far into the player means they're being crushed, not just stood on or brushed against.
+var _core_shape: CapsuleShape3D
 
 @onready var _visual: Node3D = $Visual
 
@@ -60,6 +63,9 @@ func _ready() -> void:
 	_probe_shape = CapsuleShape3D.new()
 	_probe_shape.radius = RADIUS - 0.05
 	_probe_shape.height = HEIGHT - 0.12
+	_core_shape = CapsuleShape3D.new()
+	_core_shape.radius = RADIUS - 0.2
+	_core_shape.height = HEIGHT - 0.3
 
 
 func _physics_process(delta: float) -> void:
@@ -212,6 +218,25 @@ func teleport(pos: Vector3, reset_velocity: bool = false) -> void:
 		velocity = Vector3.ZERO
 	if is_flat():
 		locked_depth = pos[flat_axis]
+
+
+## True if a moving platform (or, while wrapped onto a round wall, its wrapped copy) has pushed
+## into the middle of the player's body: they're being squished. Only moving platforms count, so
+## standing still next to scenery never triggers it.
+func is_crushed() -> bool:
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = _core_shape
+	params.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (HEIGHT * 0.5))
+	params.collision_mask = collision_mask
+	params.exclude = [get_rid()]
+	for hit in get_world_3d().direct_space_state.intersect_shape(params, 8):
+		var body := hit["collider"] as Node
+		if body == null:
+			continue
+		var source: Variant = body.get_meta("wrap_source") if body.has_meta("wrap_source") else body.get_parent()
+		if source is Platform and is_instance_valid(source) and (source as Platform).is_moving():
+			return true
+	return false
 
 
 ## True if the player's body, placed at `pos`, would be inside anything on `mask`.

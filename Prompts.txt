@@ -56,3 +56,12 @@ when on the surface, and sticky platforms (like honey) that decrease movement sp
 height when on the surface. I also want you to ass collectable coins for the player to grab, and at
 the end of every level they should see how many the collected in the format if [collected coins] /
 [total coins]
+
+
+[2026-11-05] Squish bug
+-----------------------
+sync
+
+I found a bug with moving platforms. when you flatten a level with a moving platform above you, it
+can squish you and you will phase through it. make the player being squished kill the player so
+they must retry the level.

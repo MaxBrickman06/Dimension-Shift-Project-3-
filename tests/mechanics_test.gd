@@ -18,6 +18,7 @@ func _run() -> void:
 	await _test_moving_2d()
 	await _test_moving_round_wall()
 	_test_moving_data()
+	await _test_squish()
 	await _test_ice()
 	await _test_honey()
 	await _test_coins()
@@ -49,6 +50,7 @@ func _test_moving_3d() -> void:
 	await _frames(120)  # There and back again.
 	_check(player.floor_platform == plat and absf(player.global_position.x - plat.global_position.x) < 0.5,
 		"still riding after it turns around")
+	_check(not main.get("squished"), "riding a platform up and down never counts as being squished")
 	_unload()
 
 
@@ -66,6 +68,7 @@ func _test_moving_2d() -> void:
 	await _tap("switch_dimension")
 	await _frames(40)
 	_check(not player.is_flat() and player.floor_platform == plat, "back in 3D, still on the platform")
+	_check(not main.get("squished"), "riding in 2D never counts as being squished")
 	_unload()
 
 	# A platform sliding toward the camera looks still in 2D, but it's carrying you in depth:
@@ -110,6 +113,72 @@ func _test_moving_round_wall() -> void:
 	_check(player.is_on_floor() and player.wrap_floor_source == plat, "still riding its wrapped copy after 2 s")
 	_check(gaps.max() - gaps.min() < 0.1, "carried around the wall with it (angle gap varied by %.0f°)" % rad_to_deg(gaps.max() - gaps.min()))
 	_check(absf(player.global_position.y - plat.get_world_aabb().end.y) < 0.15, "and up and down with it")
+	_check(not main.get("squished"), "riding around a round wall never counts as being squished")
+	_unload()
+
+
+## A floor with a platform that moves down from `start` by `drop` and back, every 1.5 s.
+func _crusher_level(start: Vector3, drop: float) -> LevelData:
+	var data := LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 0)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(0, 0, 0), "size": Vector3(10, 1, 6), "color": Color.GRAY})
+	data.platforms.append({"position": start, "size": Vector3(3, 1, 3), "color": Color.GRAY,
+		"move_offset": Vector3(0, -drop, 0), "move_time": 1.5})
+	return data
+
+
+## Waits up to `frames` physics frames for the player to be squished.
+func _squished_within(frames: int) -> bool:
+	for i in frames:
+		if main.get("squished"):
+			return true
+		await physics_frame
+	return main.get("squished")
+
+
+func _test_squish() -> void:
+	print("\n== squished by moving platforms ==")
+	# 3D: a platform comes down right on top of the player.
+	await _load(_crusher_level(Vector3(0, 4.0, 0), 3.4))
+	_check(await _squished_within(120), "a platform coming down on you squishes you")
+	var banner: Label = main.get_node("HUD").get("_banner_label")
+	_check(banner.visible and banner.text.begins_with("Squished!"), "the screen says \"Squished!\"")
+	await _frames(15)
+	_check(player.frozen and (player.get_node("Visual") as Node3D).scale.y < 0.5, "the player is flattened and can't move")
+	var y := player.global_position.y
+	await _frames(20)
+	_check(absf(player.global_position.y - y) < 0.01 and player.global_position.y > 0.35,
+		"they don't phase through the floor (y=%.2f)" % player.global_position.y)
+	_unload()
+
+	# The same platform stopping just short of the player's head (top at y 2.1) is fine.
+	await _load(_crusher_level(Vector3(0, 4.0, 0), 1.3))
+	_check(not await _squished_within(120), "a platform that stops above your head doesn't")
+	_unload()
+
+	# 2D: the platform is 8 units behind in depth. In 3D it passes harmlessly by...
+	await _load(_crusher_level(Vector3(0, 4.0, -8), 3.4))
+	_check(not await _squished_within(120), "in 3D, a platform coming down far behind you is harmless")
+	_unload()
+	# ...but flattened, it lines up with you and comes down on you.
+	await _load(_crusher_level(Vector3(0, 4.0, -8), 3.4))
+	rig.yaw = 0.0
+	await _tap("switch_dimension")
+	_check(await _squished_within(150), "in 2D the same platform lines up with you and squishes you")
+	_unload()
+
+	# Round wall: a platform far out from the wall, lined up with the player, comes down.
+	var data := LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 4.4)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(0, 0, 6), "size": Vector3(6, 1, 6), "color": Color.GRAY})
+	data.platforms.append({"position": Vector3(0, 4.0, 14), "size": Vector3(3, 1, 3), "color": Color.GRAY,
+		"move_offset": Vector3(0, -3.4, 0), "move_time": 1.5})
+	data.round_walls.append({"position": Vector3(0, 4, 0), "radius": 3.5, "height": 10.0, "color": Color.GRAY})
+	await _load(data)
+	await _tap("switch_dimension")
+	_check(await _squished_within(150) and player.is_wrapped(), "on a round wall, a lined-up platform coming down squishes you")
 	_unload()
 
 
@@ -358,6 +427,10 @@ func _test_coins() -> void:
 # --- Helpers -----------------------------------------------------------------------------------
 
 func _load(data: LevelData) -> void:
+	# The previous level shares the physics world until it is actually freed; wait for that so
+	# its platforms can't touch the new player.
+	while main != null and is_instance_valid(main):
+		await process_frame
 	var state := root.get_node("GameState")
 	state.current_file = "test.json"
 	state.play_data = data

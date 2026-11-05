@@ -100,6 +100,9 @@ In the editor:
 - **Set "Moves by"** on a platform in the editor to make it slide from where it is to that offset
   and back, easing in and out at the ends. **Time** is how many seconds one way takes.
 - **They carry you** in 3D, in 2D (even through the flatten animation) and around a round wall.
+- **They can squish you.** If a moving platform pushes into you (say it comes down on you while
+  you stand underneath, or lines up with you and comes down once you flatten), you're squished
+  and the level restarts after a moment. Riding one, or brushing its side, never counts.
 - **In 2D, depth still exists:** a platform sliding toward or away from the camera looks still,
   but leaving 2D puts you onto it wherever it has got to.
 - **In the editor** they stay put and show a see-through copy at the far end of their path.
@@ -165,9 +168,9 @@ tests/                      Automated tests (see below)
 
 ```
 godot --headless -s res://tests/levels_test.gd   # plays through every level
-godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, fullscreen
+godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, squish restart, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
-godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving), ice, honey, coins
+godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)

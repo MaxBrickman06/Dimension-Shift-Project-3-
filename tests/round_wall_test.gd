@@ -179,6 +179,10 @@ func _load_file(file: String) -> void:
 
 
 func _load_data(data: LevelData, file: String = "test.json") -> void:
+	# The previous level shares the physics world until it is actually freed; wait for that so
+	# its platforms can't touch the new player.
+	while main != null and is_instance_valid(main):
+		await process_frame
 	var state := root.get_node("GameState")
 	state.current_file = file
 	state.play_data = data

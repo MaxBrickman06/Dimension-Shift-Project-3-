@@ -48,6 +48,40 @@ func _run() -> void:
 	_check(current_scene.call("_capture").platforms.size() == 7, "and the unsaved platform is still there")
 	_check(current_scene.get("_dirty") == true, "still marked unsaved")
 
+	# Being squished by a moving platform restarts the level (the game is the real current scene here).
+	var crusher := LevelData.new()
+	crusher.spawn_position = Vector3(0, 0.6, 0)
+	crusher.goal_position = Vector3(50, 50, 50)
+	crusher.platforms.append({"position": Vector3(0, 0, 0), "size": Vector3(10, 1, 6), "color": Color.GRAY})
+	crusher.platforms.append({"position": Vector3(0, 4, 0), "size": Vector3(3, 1, 3), "color": Color.GRAY,
+		"move_offset": Vector3(0, -3.4, 0), "move_time": 1.5})
+	crusher.coins.append(Vector3(4, 1.3, 0))
+	state.playtest(crusher, false)
+	await _frames(10)
+	var first_run := current_scene
+	var runner := first_run.get_node("Player") as Player
+	runner.teleport(Vector3(4, 0.5, 0), true)
+	await physics_frame
+	await physics_frame
+	runner.teleport(Vector3(0, 0.5, 0), true)
+	_check(first_run.name == "Main" and first_run.get("coins_collected") == 1, "a level with a crusher starts (coin collected)")
+	var squished := false
+	for i in 200:
+		await physics_frame
+		if is_instance_valid(first_run) and first_run.get("squished"):
+			squished = true
+			break
+	_check(squished, "the player gets squished")
+	var deadline := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < deadline and is_instance_valid(first_run):
+		await process_frame
+	await _frames(5)
+	_check(not is_instance_valid(first_run) and current_scene.name == "Main", "the level restarts by itself")
+	_check(not current_scene.get("squished") and not (current_scene.get_node("Player") as Player).frozen, "the player can move again")
+	_check(current_scene.get("coins_collected") == 0, "coins start over (%d)" % current_scene.get("coins_collected"))
+	state.back_to_editor()
+	await _frames(5)
+
 	# Fullscreen: toggles, and the choice is saved for next time. (No real window here.)
 	var settings := root.get_node("Settings")
 	var was: bool = settings.is_fullscreen()
