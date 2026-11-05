@@ -23,6 +23,7 @@ func _run() -> void:
 	await _test_honey()
 	await _test_coins()
 	await _test_double_jump()
+	await _test_compass()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -504,6 +505,32 @@ func _test_double_jump() -> void:
 	loaded = LevelData.load_file(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(not loaded.has_double_jump, "and a level without one saves without one")
+
+
+# --- Compass -------------------------------------------------------------------------------------
+
+func _test_compass() -> void:
+	print("\n== compass ==")
+	_check(is_equal_approx(Compass.heading_of(Basis.IDENTITY), 0.0), "a camera looking along -Z faces north (0)")
+	_check(is_equal_approx(Compass.heading_of(Basis.from_euler(Vector3(0, -PI * 0.5, 0))), 90.0), "looking along +X faces east (90)")
+	_check(is_equal_approx(Compass.heading_of(Basis.from_euler(Vector3(-0.4, PI, 0))), 180.0), "looking down at the south still reads south (180)")
+	_check(is_equal_approx(Compass.heading_of(Basis.from_euler(Vector3(0, PI * 0.5, 0))), 270.0), "looking along -X faces west (270)")
+	var data := LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 0)
+	data.spawn_yaw = -PI * 0.5  # Start out facing east.
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(0, 0, 0), "size": Vector3(10, 1, 10), "color": Color.GRAY})
+	await _load(data)
+	var compass: Compass = main.get_node("HUD").get("compass")
+	await _frames(2)
+	_check(compass.visible and absf(compass.heading - 90.0) < 1.0, "in game it follows the camera (heading %.0f)" % compass.heading)
+	await _tap("switch_dimension")
+	await _frames(45)
+	await _tap("rotate_left")
+	await _frames(30)
+	_check(player.is_flat() and absf(wrapf(compass.heading, -180.0, 180.0)) < 1.0,
+		"and in 2D, after rotating the view a quarter turn left (heading %.0f)" % compass.heading)
+	_unload()
 
 
 # --- Helpers -----------------------------------------------------------------------------------

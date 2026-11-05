@@ -12,6 +12,8 @@ var _banner_label: Label
 var _coin_label: Label
 var _double_jump_label: Label
 var _message_tween: Tween
+## The compass strip at the top center.
+var compass: Compass
 
 
 func _ready() -> void:
@@ -32,6 +34,10 @@ func _ready() -> void:
 	_help_label.text = "WASD move  ·  Space jump  ·  F / Right-click: switch 2D ⇄ 3D\n" \
 		+ "Mouse: orbit camera (3D)  ·  Q / E: rotate the 2D view\n" \
 		+ "R restart  ·  Esc pause  ·  F11 fullscreen"
+
+	compass = Compass.new()
+	compass.name = "Compass"
+	add_child(compass)
 
 	_message_label = _make_label(24)
 	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)

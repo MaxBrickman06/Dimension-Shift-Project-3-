@@ -51,6 +51,14 @@ and checks that its route picks up every coin.
 - **In the editor**, **+ Add ▸ Double jump power-up** adds it. A level can have at most one
   (adding another selects the existing one), and it's optional.
 
+## Compass
+
+A strip at the top center of the screen shows which way the camera faces, like the one in
+Fortnite. The direction you face sits under the yellow marker in the middle and the strip scrolls
+as the view turns. N (in red-orange), E, S and W are labeled, with 8 plain tick marks between each
+pair (one every 10°); the ends of the strip fade out. It follows the camera in 3D, in 2D, during
+the flatten animation and while orbiting a round wall. North is -Z (the same N the editor shows).
+
 ## Controls
 
 | Action | Keyboard / mouse | Gamepad |
@@ -173,6 +181,7 @@ scripts/coin.gd             Collectable coin
 scripts/double_jump_pickup.gd  Double jump power-up
 scripts/hint.gd             Tutorial sign that appears when you're nearby
 scripts/hud.gd, pause_menu.gd, ui_style.gd   On-screen UI
+scripts/compass.gd          The compass strip at the top of the screen
 scripts/layers.gd           Physics layer constants
 scripts/game_input.gd       All input bindings (autoload)
 tests/                      Automated tests (see below)
@@ -184,7 +193,7 @@ tests/                      Automated tests (see below)
 godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, squish restart, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
-godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump
+godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)
