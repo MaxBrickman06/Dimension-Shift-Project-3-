@@ -51,6 +51,19 @@ and checks that its route picks up every coin.
 - **In the editor**, **+ Add ▸ Double jump power-up** adds it. A level can have at most one
   (adding another selects the existing one), and it's optional.
 
+## Camera lock fields
+
+- **A see-through red box with no collision.** While you're inside one, the camera is locked:
+  F can't switch between 3D and 2D, and in 2D Q / E can't rotate the view (in 3D you can still
+  orbit the camera). A red camera-and-padlock icon appears under the compass, saying which view
+  you're locked to, and trying to switch or rotate explains why nothing happens.
+- **"Inside" follows the usual rules:** in 3D the middle of your body must be in the box; in 2D
+  it only has to line up on screen; on a round wall only the angle around the wall and the
+  height count. While wrapped onto a round wall inside a field you also stay on the wall: no
+  popping over its top or dropping off its bottom into 3D.
+- **In the editor**, **+ Add ▸ Camera lock field** adds one; set its size in the inspector.
+  Clicks go through a field to whatever is behind it, so click an empty part of it to select it.
+
 ## Compass
 
 A strip at the top center of the screen shows which way the camera faces, like the one in
@@ -85,7 +98,7 @@ notice explains how to switch that off instead.
 In the editor:
 
 - **Adding things:** everything is in the **+ Add ▾** menu: platforms, round walls, coins, the
-  double jump power-up and signs.
+  double jump power-up, camera lock fields and signs.
 - **Coins:** **+ Add ▸ Coin** adds a collectable coin.
 - **Round walls:** **+ Add ▸ Round wall** adds a tower. Set its radius (R) and height (H) in the
   inspector.
@@ -182,6 +195,7 @@ scripts/double_jump_pickup.gd  Double jump power-up
 scripts/hint.gd             Tutorial sign that appears when you're nearby
 scripts/hud.gd, pause_menu.gd, ui_style.gd   On-screen UI
 scripts/compass.gd          The compass strip at the top of the screen
+scripts/camera_lock_field.gd, camera_lock_icon.gd   Camera lock fields and their HUD icon
 scripts/layers.gd           Physics layer constants
 scripts/game_input.gd       All input bindings (autoload)
 tests/                      Automated tests (see below)
@@ -193,7 +207,7 @@ tests/                      Automated tests (see below)
 godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, squish restart, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
-godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass
+godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)

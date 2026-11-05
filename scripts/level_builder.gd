@@ -53,6 +53,17 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 		if editor_mode:
 			add_pick_body(coin, Vector3(0.8, 0.8, 0.8), Vector3.ZERO)
 
+	i = 0
+	for f in data.camera_locks:
+		i += 1
+		var field := CameraLockField.new()
+		field.name = "CameraLock%d" % i
+		field.size = f["size"]
+		field.position = f["position"]
+		parent.add_child(field)
+		if editor_mode:
+			add_pick_body(field, field.size, Vector3.ZERO)
+
 	if data.has_double_jump:
 		var power := DoubleJumpPickup.new()
 		power.name = "DoubleJump"
@@ -91,6 +102,9 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 			data.round_walls.append({"position": w.position, "radius": w.radius, "height": w.height, "color": w.color})
 		elif child is Coin:
 			data.coins.append((child as Coin).position)
+		elif child is CameraLockField:
+			var f := child as CameraLockField
+			data.camera_locks.append({"position": f.position, "size": f.size})
 		elif child is DoubleJumpPickup and not child.is_queued_for_deletion():
 			data.has_double_jump = true
 			data.double_jump_position = (child as DoubleJumpPickup).position
@@ -162,6 +176,8 @@ static func bounds(data: LevelData) -> AABB:
 			box = box.merge(part)
 	for w in data.round_walls:
 		box = box.merge(round_wall_box(w))
+	for f in data.camera_locks:
+		box = box.merge(AABB((f["position"] as Vector3) - (f["size"] as Vector3) * 0.5, f["size"]))
 	return box
 
 

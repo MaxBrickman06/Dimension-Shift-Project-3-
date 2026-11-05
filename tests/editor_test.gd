@@ -135,6 +135,20 @@ func _run() -> void:
 	powers = level.get_children().filter(func(n: Node) -> bool: return n is DoubleJumpPickup)
 	_check(powers.size() == 1, "and it can't be copied")
 
+	# Camera lock field: add, resize, and clicks go through it to what's behind.
+	editor.call("_add_camera_lock")
+	await _frames(2)
+	var field := editor.get("selected") as CameraLockField
+	_check(field != null, "+ Add > Camera lock field adds one and selects it")
+	(size_spins[0] as SpinBox).value = 7.0
+	_check(is_equal_approx(field.size.x, 7.0), "the inspector resizes it")
+	field.position = target.position + Vector3.UP * 1.0
+	field.size = Vector3(target.size.x + 2.0, 4.0, target.size.z + 2.0)
+	await _frames(3)
+	editor.call("select_node", null)
+	await _click(camera.unproject_position(target.global_position + Vector3.UP * 0.5))
+	_check(editor.get("selected") == target, "clicking a platform inside a field still selects the platform")
+
 	# 2D preview views.
 	editor.call("_set_view", 1)
 	await _frames(2)
@@ -162,6 +176,7 @@ func _run() -> void:
 		"the round wall was saved (%d)" % reloaded.round_walls.size())
 	_check(reloaded.coins.size() == coins_before + 1 and reloaded.coins.any(func(c: Vector3) -> bool: return c.is_equal_approx(Vector3(3, 2, 4))),
 		"the coin was saved")
+	_check(reloaded.camera_locks.size() == 1 and is_equal_approx((reloaded.camera_locks[0]["size"] as Vector3).y, 4.0), "the camera lock field was saved")
 	_check(reloaded.has_double_jump and reloaded.double_jump_position.is_equal_approx(Vector3(2, 3, 1)), "the double jump was saved")
 
 	# Playtest hand-off keeps the editor's version.

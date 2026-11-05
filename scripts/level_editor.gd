@@ -127,6 +127,8 @@ func _kind(node: Node) -> String:
 		return "Coin"
 	if node is DoubleJumpPickup:
 		return "Double jump"
+	if node is CameraLockField:
+		return "Camera lock"
 	if node is Hint:
 		return "Sign"
 	if node is Goal:
@@ -140,16 +142,26 @@ func _pick(mouse: Vector2) -> Dictionary:
 	var from := _camera.project_ray_origin(mouse)
 	var dir := _camera.project_ray_normal(mouse)
 	var query := PhysicsRayQueryParameters3D.create(from, from + dir * 3000.0, Layers.SOLID | Layers.EDITOR_PICK)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return {}
-	var collider := hit["collider"] as Node
-	var target: Node3D = null
-	if collider.has_meta("editor_target"):
-		target = collider.get_meta("editor_target")
-	elif collider.get_parent() is Platform or collider.get_parent() is RoundWall:
-		target = collider.get_parent()
-	return {"node": target, "point": hit["position"]} if target != null else {}
+	# Camera lock fields are see-through boxes that often surround other things, so a click goes
+	# through them to whatever is behind; a field is only picked when nothing else is hit.
+	var field_hit := {}
+	for attempt in 16:
+		var hit := get_world_3d().direct_space_state.intersect_ray(query)
+		if hit.is_empty():
+			return field_hit
+		var collider := hit["collider"] as Node
+		var target: Node3D = null
+		if collider.has_meta("editor_target"):
+			target = collider.get_meta("editor_target")
+		elif collider.get_parent() is Platform or collider.get_parent() is RoundWall:
+			target = collider.get_parent()
+		if target is CameraLockField:
+			if field_hit.is_empty():
+				field_hit = {"node": target, "point": hit["position"]}
+			query.exclude = query.exclude + [hit["rid"]]
+			continue
+		return {"node": target, "point": hit["position"]} if target != null else field_hit
+	return field_hit
 
 
 # --- Editing -----------------------------------------------------------------------------------
@@ -197,6 +209,16 @@ func _add_coin_pick(coin: Coin) -> void:
 	shape.shape = box
 	body.add_child(shape)
 	coin.add_child(body)
+
+
+func _add_camera_lock() -> void:
+	var field := CameraLockField.new()
+	field.size = Vector3(6, 4, 6)
+	field.position = Vector3(snappedf(_focus.x, SNAP), snappedf(_focus.y, SNAP) + 2.0, snappedf(_focus.z, SNAP))
+	level_root.add_child(field)
+	LevelBuilder.add_pick_body(field, field.size, Vector3.ZERO)
+	_mark_dirty()
+	select_node(field)
 
 
 ## Adds the level's double jump power-up, or selects it if there already is one.
@@ -254,6 +276,15 @@ func _duplicate_selected() -> void:
 		level_root.add_child(wall_copy)
 		_mark_dirty()
 		select_node(wall_copy)
+	elif selected is CameraLockField:
+		var src_field := selected as CameraLockField
+		var field_copy := CameraLockField.new()
+		field_copy.size = src_field.size
+		field_copy.position = src_field.position + Vector3(src_field.size.x + 1.0, 0, 0)
+		level_root.add_child(field_copy)
+		LevelBuilder.add_pick_body(field_copy, field_copy.size, Vector3.ZERO)
+		_mark_dirty()
+		select_node(field_copy)
 	elif selected is Coin:
 		var coin := Coin.new()
 		coin.position = selected.position + Vector3(1.5, 0, 0)
@@ -632,8 +663,8 @@ func _update_highlight() -> void:
 
 
 func _local_box(node: Node3D) -> AABB:
-	if node is Platform:
-		var s := (node as Platform).size
+	if node is Platform or node is CameraLockField:
+		var s: Vector3 = node.get("size")
 		return AABB(-s * 0.5, s)
 	if node is Goal:
 		return AABB(Vector3(-0.6, -0.6, -0.6), Vector3(1.2, 1.2, 1.2))
@@ -762,6 +793,7 @@ func _build_toolbar() -> void:
 	_add_menu_item("Round wall  (F next to it wraps onto its surface)", _add_round_wall)
 	_add_menu_item("Coin", _add_coin)
 	_add_menu_item("Double jump power-up  (one per level)", _add_double_jump)
+	_add_menu_item("Camera lock field  (no switching or rotating inside)", _add_camera_lock)
 	_add_menu_item("Sign", _add_sign)
 	_add_menu.get_popup().id_pressed.connect(func(id: int) -> void: _add_items[id].call())
 	_button(row, "Copy", _duplicate_selected).tooltip_text = "Duplicate (Ctrl+D)"
@@ -826,7 +858,7 @@ func _build_inspector() -> void:
 	_rows["position"] = _vector_row(box, "Position", _pos_spins, -500.0, func() -> void:
 		selected.position = Vector3(_pos_spins[0].value, _pos_spins[1].value, _pos_spins[2].value))
 	_rows["size"] = _vector_row(box, "Size", _size_spins, SNAP, func() -> void:
-		(selected as Platform).size = Vector3(_size_spins[0].value, _size_spins[1].value, _size_spins[2].value))
+		selected.set("size", Vector3(_size_spins[0].value, _size_spins[1].value, _size_spins[2].value)))
 	var surface_row := _row(box, "Surface")
 	_surface = OptionButton.new()
 	_surface.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -921,6 +953,9 @@ func _refresh_inspector() -> void:
 		"Coin":
 			_inspector_hint.text = "Touch it to collect it. Like the goal, in 2D it only has to line up on " \
 				+ "screen. The level-complete screen shows how many coins were found."
+		"Camera lock":
+			_inspector_hint.text = "While the player is inside, F can't switch 3D/2D and Q / E can't rotate " \
+				+ "the 2D view. No collision. In 2D it only has to line up on screen, like everything else."
 		"Double jump":
 			_inspector_hint.text = "Picking this up lets the player jump once more in mid-air for the rest " \
 				+ "of the level. A level can have at most one, and doesn't need one."
@@ -934,7 +969,7 @@ func _refresh_inspector() -> void:
 			_inspector_hint.text = "Click something to edit it, or add a platform.\n\n" \
 				+ "Tip: use the 2D N/S and 2D E/W views to see what lines up when the world is flattened."
 	_rows["position"].visible = selected != null
-	_rows["size"].visible = kind == "Platform"
+	_rows["size"].visible = kind == "Platform" or kind == "Camera lock"
 	_rows["move"].visible = kind == "Platform"
 	_rows["surface"].visible = kind == "Platform"
 	_rows["time"].visible = kind == "Platform" and (selected as Platform).is_moving()
@@ -960,6 +995,9 @@ func _sync_inspector_values() -> void:
 		_time_spin.set_value_no_signal(p.move_time)
 		_surface.select(maxi(Platform.SURFACES.find(p.surface), 0))
 		_color_button.color = p.color
+	if selected is CameraLockField:
+		for i in 3:
+			_size_spins[i].set_value_no_signal((selected as CameraLockField).size[i])
 	if selected is RoundWall:
 		var w := selected as RoundWall
 		_wall_spins[0].set_value_no_signal(w.radius)

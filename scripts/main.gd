@@ -103,7 +103,15 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _won:
 		return
-	if Input.is_action_just_pressed("switch_dimension"):
+	var locked := camera_locked()
+	hud.show_camera_lock(locked, player.is_flat() or player.is_wrapped())
+	if locked and Input.is_action_just_pressed("switch_dimension"):
+		hud.flash("The camera is locked here: you can't switch to %s" % ("3D" if player.is_flat() or player.is_wrapped() else "2D"))
+	elif locked and player.is_flat() and (Input.is_action_just_pressed("rotate_left") or Input.is_action_just_pressed("rotate_right")):
+		hud.flash("The camera is locked here: you can't rotate the view")
+	elif locked and player.is_wrapped():
+		pass  # Stays on the wall: no popping over its top or dropping off its bottom into 3D.
+	elif Input.is_action_just_pressed("switch_dimension"):
 		if player.is_wrapped():
 			_exit_wrap()
 		elif player.is_flat():
@@ -186,6 +194,16 @@ func _rotate_view(direction: int) -> void:
 	hud.show_flat(new_turns)
 	player.frozen = false
 	_busy = false
+
+
+## True while the player is inside a camera lock field: no switching 3D <-> 2D, no rotating the
+## 2D view (see CameraLockField).
+func camera_locked() -> bool:
+	for node in level.get_children():
+		var field := node as CameraLockField
+		if field != null and field.contains(player):
+			return true
+	return false
 
 
 ## The round wall the player is close enough to wrap onto (the closest one), or null.
@@ -387,6 +405,7 @@ func _respawn() -> void:
 	_view_turns = 0
 	_busy = false
 	hud.show_3d()
+	hud.show_camera_lock(false)
 
 
 ## The player was crushed by a moving platform: flatten them, say so, then restart the level.

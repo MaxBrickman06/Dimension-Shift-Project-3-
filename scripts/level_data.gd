@@ -23,6 +23,8 @@ var hints: Array[Dictionary] = []
 var round_walls: Array[Dictionary] = []
 ## Where each collectable coin is.
 var coins: Array[Vector3] = []
+## Each: {"position": Vector3 (center), "size": Vector3}. See CameraLockField.
+var camera_locks: Array[Dictionary] = []
 ## The double jump power-up: a level has at most one, and doesn't need one.
 var has_double_jump: bool = false
 var double_jump_position: Vector3 = Vector3.ZERO
@@ -64,6 +66,8 @@ static func load_file(path: String) -> LevelData:
 		data.hints.append({"position": _vec(h.get("position", [0, 2, 0])), "text": str(h.get("text", ""))})
 	for c in d.get("coins", []):
 		data.coins.append(_vec(c))
+	for f: Dictionary in d.get("camera_locks", []):
+		data.camera_locks.append({"position": _vec(f.get("position", [0, 2, 0])), "size": _vec(f.get("size", [6, 4, 6]))})
 	if d.has("double_jump"):
 		data.has_double_jump = true
 		data.double_jump_position = _vec(d["double_jump"])
@@ -107,6 +111,11 @@ func to_dict() -> Dictionary:
 		for c in coins:
 			out_coins.append(_arr(c))
 		out["coins"] = out_coins
+	if not camera_locks.is_empty():
+		var out_locks: Array = []
+		for f in camera_locks:
+			out_locks.append({"position": _arr(f["position"]), "size": _arr(f["size"])})
+		out["camera_locks"] = out_locks
 	if has_double_jump:
 		out["double_jump"] = _arr(double_jump_position)
 	# Only written when used, so levels without round walls keep their old, shorter format.

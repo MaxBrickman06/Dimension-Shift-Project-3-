@@ -24,6 +24,7 @@ func _run() -> void:
 	await _test_coins()
 	await _test_double_jump()
 	await _test_compass()
+	await _test_camera_lock()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -531,6 +532,77 @@ func _test_compass() -> void:
 	_check(player.is_flat() and absf(wrapf(compass.heading, -180.0, 180.0)) < 1.0,
 		"and in 2D, after rotating the view a quarter turn left (heading %.0f)" % compass.heading)
 	_unload()
+
+
+# --- Camera lock fields ----------------------------------------------------------------------------
+
+func _test_camera_lock() -> void:
+	print("\n== camera lock fields ==")
+	var data := LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 0)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(6, 0, 0), "size": Vector3(30, 1, 10), "color": Color.GRAY})
+	data.camera_locks.append({"position": Vector3(0, 2, 0), "size": Vector3(6, 4, 6)})      # Around the spawn.
+	data.camera_locks.append({"position": Vector3(14, 2, -20), "size": Vector3(4, 4, 4)})  # Far back in depth.
+	await _load(data)
+	var hud := main.get_node("HUD") as Hud
+	rig.yaw = 0.0
+	await _frames(2)
+	_check(main.call("camera_locked") and hud.is_camera_lock_shown(), "standing in a field locks the camera and shows the icon")
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(not player.is_flat(), "F doesn't flatten inside a field")
+	player.teleport(Vector3(6, 0.5, 0), true)
+	await _frames(3)
+	_check(not main.call("camera_locked") and not hud.is_camera_lock_shown(), "walking out unlocks it and hides the icon")
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_flat(), "and F works again")
+	# In 2D, a field far away in depth still locks you once it lines up on screen.
+	player.teleport(Vector3(14, 0.5, player.global_position.z), true)
+	await _frames(3)
+	_check(main.call("camera_locked"), "in 2D a field only has to line up on screen")
+	var icon := hud.get("_lock_icon") as CameraLockIcon
+	_check(icon.caption.ends_with("2D"), "the icon says it's locked to 2D (%s)" % icon.caption)
+	var yaw_before := rig.yaw
+	await _tap("rotate_left")
+	await _frames(30)
+	_check(player.is_flat() and is_equal_approx(rig.yaw, yaw_before), "Q can't rotate the 2D view while locked")
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_flat(), "and F can't leave 2D")
+	player.teleport(Vector3(6, 0.5, player.global_position.z), true)
+	await _frames(3)
+	await _tap("switch_dimension")
+	await _frames(45)
+	player.teleport(Vector3(14, 0.5, 0), true)
+	await _frames(3)
+	_check(not player.is_flat() and not main.call("camera_locked"), "in 3D that same spot is nowhere near the field")
+	_unload()
+
+	# On a round wall only the angle around the wall and the height count.
+	data = LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 4.4)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(0, 0, 6), "size": Vector3(6, 1, 6), "color": Color.GRAY})
+	data.round_walls.append({"position": Vector3(0, 4, 0), "radius": 3.5, "height": 10.0, "color": Color.GRAY})
+	data.camera_locks.append({"position": Vector3(0, 2, 15), "size": Vector3(4, 4, 4)})  # Straight out, 15 away.
+	await _load(data)
+	_check(not main.call("camera_locked"), "a field far out from a round wall doesn't lock you in 3D")
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_wrapped() and main.call("camera_locked"), "but does once you're wrapped onto the wall in line with it")
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_wrapped(), "so F can't leave the wall")
+	_unload()
+
+	var path := "user://zz_mechanics_test.json"
+	data.save_file(path)
+	var loaded := LevelData.load_file(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(loaded.camera_locks.size() == 1 and (loaded.camera_locks[0]["size"] as Vector3).is_equal_approx(Vector3(4, 4, 4)),
+		"camera lock fields survive a save and reload")
 
 
 # --- Helpers -----------------------------------------------------------------------------------

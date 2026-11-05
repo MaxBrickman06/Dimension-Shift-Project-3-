@@ -14,6 +14,8 @@ var _double_jump_label: Label
 var _message_tween: Tween
 ## The compass strip at the top center.
 var compass: Compass
+var _lock_icon: CameraLockIcon
+var _lock_tween: Tween
 
 
 func _ready() -> void:
@@ -38,6 +40,16 @@ func _ready() -> void:
 	compass = Compass.new()
 	compass.name = "Compass"
 	add_child(compass)
+
+	# The camera-lock icon sits just under the compass, centered.
+	_lock_icon = CameraLockIcon.new()
+	_lock_icon.name = "CameraLockIcon"
+	add_child(_lock_icon)
+	_lock_icon.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_lock_icon.offset_left = -_lock_icon.size.x * 0.5
+	_lock_icon.offset_right = _lock_icon.size.x * 0.5
+	_lock_icon.visible = false
+	_layout_top()
 
 	_message_label = _make_label(24)
 	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -99,6 +111,32 @@ func show_flat(view_turns: int) -> void:
 func show_coins(collected: int, total: int) -> void:
 	_coin_label.visible = total > 0
 	_coin_label.text = "Coins  %d / %d" % [collected, total]
+
+
+## Shows or hides the red camera-locked icon. `flat`: which view it's locked to.
+func show_camera_lock(on: bool, flat: bool = false) -> void:
+	_lock_icon.caption = "Camera locked: %s" % ("2D" if flat else "3D")
+	if on == _lock_icon.visible:
+		return
+	_lock_icon.visible = on
+	if _lock_tween != null:
+		_lock_tween.kill()
+	if on:
+		# A quick pop so the change catches the eye.
+		_lock_icon.scale = Vector2.ONE * 1.4
+		_lock_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_lock_tween.tween_property(_lock_icon, "scale", Vector2.ONE, 0.25)
+
+
+func is_camera_lock_shown() -> bool:
+	return _lock_icon.visible
+
+
+## Puts the lock icon under the compass, or at the very top when the compass is hidden.
+func _layout_top() -> void:
+	_lock_icon.offset_top = 62 if compass.visible else 8
+	_lock_icon.offset_bottom = _lock_icon.offset_top + _lock_icon.size.y
+	_lock_icon.pivot_offset = _lock_icon.size * 0.5
 
 
 ## Shows or hides the "Double jump" badge under the coin counter.
