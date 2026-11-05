@@ -1,0 +1,223 @@
+extends Node3D
+## Runs a level: builds it from data, decides when switching dimensions is allowed, coordinates
+## the player and camera during a switch, and handles respawning, pausing and finishing.
+##
+## The rules of the switch:
+## - 3D -> 2D: the camera snaps to the nearest side (north/east/south/west). Refused if the
+##   player would end up inside something once the world is flattened.
+## - 2D -> 3D: the player needs a real depth to land at. If they're standing on a platform,
+##   they're moved onto it; otherwise we look for the nearest free spot along the depth axis.
+## - Rotating in 2D (Q/E) is a quick "back to 3D, turn 90 degrees, flatten again".
+
+var kill_height: float = -25.0
+
+var _busy: bool = false
+var _won: bool = false
+var _view_turns: int = 0  # Which side the 2D camera faces, in quarter turns.
+var _data: LevelData
+
+@onready var player: Player = $Player
+@onready var rig: CameraRig = $CameraRig
+@onready var hud: Hud = $HUD
+@onready var pause_menu: PauseMenu = $PauseMenu
+
+var level: Node3D
+
+
+func _ready() -> void:
+	_data = GameState.play_data
+	if _data == null:
+		# Started this scene directly (F6 in the editor): play the first level.
+		GameState.current_file = LevelData.list_files()[0]
+		_data = LevelData.load_file(LevelData.path_for(GameState.current_file))
+		GameState.play_data = _data
+
+	level = Node3D.new()
+	level.name = "Level"
+	add_child(level)
+	LevelBuilder.build(_data, level)
+	kill_height = LevelBuilder.lowest_point(_data) - 20.0
+
+	rig.target = player
+	for goal: Goal in get_tree().get_nodes_in_group("goal"):
+		goal.reached.connect(_on_goal_reached)
+
+	var title := "Playtest" if GameState.playtesting \
+		else "Level %d" % GameState.level_number(GameState.current_file)
+	hud.show_level_title("%s  ·  %s" % [title, _data.name])
+	pause_menu.setup(GameState.playtesting)
+	pause_menu.resumed.connect(_on_resumed)
+	pause_menu.restart_requested.connect(_restart)
+	pause_menu.exit_requested.connect(_exit_level)
+
+	_respawn()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("restart"):
+		_restart()
+	elif _won and event.is_action_pressed("next_level"):
+		_continue_after_win()
+	elif event is InputEventMouseButton and event.pressed \
+			and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not get_tree().paused:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _physics_process(_delta: float) -> void:
+	player.view_yaw = rig.yaw
+	if _busy:
+		return
+	if player.global_position.y < kill_height:
+		_respawn()
+		return
+	if _won:
+		return
+	if Input.is_action_just_pressed("switch_dimension"):
+		if player.is_flat():
+			_exit_flat()
+		else:
+			_enter_flat()
+	elif player.is_flat():
+		if Input.is_action_just_pressed("rotate_left"):
+			_rotate_view(1)
+		elif Input.is_action_just_pressed("rotate_right"):
+			_rotate_view(-1)
+
+
+func _enter_flat() -> void:
+	var turns := roundi(rig.yaw / (PI * 0.5))
+	var axis := _axis_for(turns)
+	if player.overlaps_at(player.global_position, Layers.flat_mask(axis)):
+		hud.flash("Can't flatten here: something would be in the way")
+		return
+	_busy = true
+	player.frozen = true
+	_view_turns = turns
+	await rig.transition_to_flat(turns * PI * 0.5)
+	player.enter_flat(axis)
+	hud.show_flat(turns)
+	player.frozen = false
+	_busy = false
+
+
+func _exit_flat() -> void:
+	var axis := player.flat_axis
+	var depth := _find_depth(axis)
+	if is_nan(depth):
+		hud.flash("Nowhere to stand in 3D from here")
+		return
+	_busy = true
+	player.frozen = true
+	var p := player.global_position
+	p[axis] = depth
+	player.exit_flat()
+	player.teleport(p)
+	await rig.transition_to_3d()
+	hud.show_3d()
+	player.frozen = false
+	_busy = false
+
+
+func _rotate_view(direction: int) -> void:
+	var old_axis := player.flat_axis
+	var depth := _find_depth(old_axis)
+	if is_nan(depth):
+		hud.flash("Can't turn here")
+		return
+	var p := player.global_position
+	p[old_axis] = depth
+	var new_turns := _view_turns + direction
+	var new_axis := _axis_for(new_turns)
+	if player.overlaps_at(p, Layers.flat_mask(new_axis)):
+		hud.flash("Can't turn here: something would be in the way")
+		return
+	_busy = true
+	player.frozen = true
+	player.exit_flat()
+	player.teleport(p)
+	player.enter_flat(new_axis)
+	_view_turns = new_turns
+	await rig.rotate_flat(new_turns * PI * 0.5)
+	hud.show_flat(new_turns)
+	player.frozen = false
+	_busy = false
+
+
+## Picks where along `axis` the player should really be when leaving the current flat view.
+## Returns NAN if there's no free spot nearby.
+func _find_depth(axis: int) -> float:
+	var pos := player.global_position
+	var depth: float = pos[axis]
+
+	# Standing on something: move onto it (the closest point of it along the depth axis).
+	var platform := player.floor_platform
+	if platform != null:
+		var box := platform.get_world_aabb()
+		var lo: float = box.position[axis] + Player.RADIUS
+		var hi: float = box.end[axis] - Player.RADIUS
+		depth = clampf(depth, lo, hi) if lo <= hi else box.get_center()[axis]
+
+	# Make sure that spot isn't inside solid geometry; if it is, search outward for a free one.
+	const STEP: float = 0.25
+	const MAX_STEPS: int = 320  # Up to 40 units each way.
+	for i in MAX_STEPS + 1:
+		var offset: float = ceili(i / 2.0) * STEP * (1.0 if i % 2 == 0 else -1.0)
+		var test := pos
+		test[axis] = depth + offset
+		if not player.overlaps_at(test, Layers.SOLID):
+			return test[axis]
+	return NAN
+
+
+func _axis_for(turns: int) -> int:
+	return Vector3.AXIS_Z if posmod(turns, 2) == 0 else Vector3.AXIS_X
+
+
+func _respawn() -> void:
+	var spawn := level.get_node_or_null(LevelBuilder.SPAWN_NAME) as Node3D
+	var pos := spawn.global_position if spawn != null else Vector3(0.0, 1.0, 0.0)
+	var spawn_yaw := spawn.global_rotation.y if spawn != null else 0.0
+	player.frozen = false
+	player.exit_flat()
+	player.teleport(pos, true)
+	player.floor_platform = null
+	rig.reset_to_3d(spawn_yaw)
+	_view_turns = 0
+	_busy = false
+	hud.show_3d()
+
+
+func _restart() -> void:
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _on_goal_reached() -> void:
+	_won = true
+	if GameState.playtesting:
+		hud.banner("Level complete!\nEnter: back to the editor  ·  R: play again")
+	elif GameState.next_file() != "":
+		hud.banner("Level complete!\nEnter: next level  ·  R: play again  ·  Esc: menu")
+	else:
+		hud.banner("You beat every level!\nEnter: level select  ·  R: play again")
+
+
+func _continue_after_win() -> void:
+	if GameState.playtesting:
+		GameState.back_to_editor()
+	elif GameState.next_file() != "":
+		GameState.play(GameState.next_file())
+	else:
+		GameState.to_level_select()
+
+
+func _on_resumed() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _exit_level() -> void:
+	if GameState.playtesting:
+		GameState.back_to_editor()
+	else:
+		GameState.to_level_select()

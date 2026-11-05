@@ -1,0 +1,154 @@
+class_name LevelBuilder
+extends RefCounted
+## Turns LevelData into nodes (for playing, the editor and thumbnails) and back again.
+
+const SPAWN_NAME: String = "Spawn"
+
+
+## Builds the level's nodes under `parent`.
+## - include_hints: add the tutorial signs (left out of thumbnails).
+## - editor_mode: add a visible spawn marker and click targets for the spawn, goal and signs.
+static func build(data: LevelData, parent: Node3D, include_hints: bool = true, editor_mode: bool = false) -> void:
+	var spawn := Marker3D.new()
+	spawn.name = SPAWN_NAME
+	spawn.position = data.spawn_position
+	spawn.rotation.y = data.spawn_yaw
+	parent.add_child(spawn)
+	if editor_mode:
+		_add_spawn_visual(spawn)
+		_add_pick_body(spawn, Vector3(0.9, 1.7, 0.9), Vector3(0, 0.85, 0))
+
+	var i := 0
+	for p in data.platforms:
+		i += 1
+		var platform := Platform.new()
+		platform.name = "Platform%d" % i
+		platform.size = p["size"]
+		platform.color = p["color"]
+		platform.position = p["position"]
+		parent.add_child(platform)
+
+	var goal := Goal.new()
+	goal.name = "Goal"
+	goal.position = data.goal_position
+	parent.add_child(goal)
+	if editor_mode:
+		_add_pick_body(goal, Vector3(1.2, 1.2, 1.2), Vector3.ZERO)
+
+	if include_hints:
+		for h in data.hints:
+			var hint := make_hint(h["text"])
+			hint.position = h["position"]
+			parent.add_child(hint)
+			if editor_mode:
+				_add_pick_body(hint, Vector3(2.5, 0.8, 0.4), Vector3.ZERO)
+
+
+## Reads the current nodes under `parent` back into LevelData (used by the editor to save).
+static func capture(parent: Node3D, level_name: String) -> LevelData:
+	var data := LevelData.new()
+	data.name = level_name
+	for child in parent.get_children():
+		if child is Platform:
+			var p := child as Platform
+			data.platforms.append({"position": p.position, "size": p.size, "color": p.color})
+		elif child is Hint:
+			var h := child as Hint
+			data.hints.append({"position": h.position, "text": h.text})
+		elif child is Goal:
+			data.goal_position = (child as Goal).position
+		elif child is Marker3D and child.name == SPAWN_NAME:
+			data.spawn_position = (child as Marker3D).position
+			data.spawn_yaw = (child as Marker3D).rotation.y
+	return data
+
+
+## Sky, ambient light and sun, matching the game scene (for the editor and thumbnails).
+static func add_environment(parent: Node) -> void:
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.32, 0.5, 0.82)
+	sky_material.sky_horizon_color = Color(0.72, 0.8, 0.9)
+	sky_material.ground_bottom_color = Color(0.2, 0.22, 0.28)
+	sky_material.ground_horizon_color = Color(0.72, 0.8, 0.9)
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.6
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var world_env := WorldEnvironment.new()
+	world_env.environment = env
+	parent.add_child(world_env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-55, -35, 0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 400.0
+	parent.add_child(sun)
+
+
+static func make_hint(text: String) -> Hint:
+	var hint := Hint.new()
+	hint.text = text
+	hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	hint.pixel_size = 0.008
+	hint.font_size = 40
+	hint.outline_size = 10
+	return hint
+
+
+## Lowest point of the level, for the "fell off the world" height.
+static func lowest_point(data: LevelData) -> float:
+	var lowest := data.spawn_position.y
+	for p in data.platforms:
+		lowest = minf(lowest, (p["position"] as Vector3).y - (p["size"] as Vector3).y * 0.5)
+	return lowest
+
+
+## Bounding box of everything in the level (for framing thumbnails and the editor camera).
+static func bounds(data: LevelData) -> AABB:
+	var box := AABB(data.spawn_position, Vector3.ZERO)
+	box = box.expand(data.goal_position)
+	for p in data.platforms:
+		var size: Vector3 = p["size"]
+		box = box.merge(AABB((p["position"] as Vector3) - size * 0.5, size))
+	return box
+
+
+static func _add_spawn_visual(spawn: Node3D) -> void:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.95, 0.45, 0.25, 0.6)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var body := MeshInstance3D.new()
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.4
+	capsule.height = 1.6
+	capsule.material = material
+	body.mesh = capsule
+	body.position.y = 0.8
+	spawn.add_child(body)
+	# A little arrow showing which way the camera starts out facing.
+	var arrow := MeshInstance3D.new()
+	var prism := PrismMesh.new()
+	prism.size = Vector3(0.6, 0.8, 0.15)
+	prism.material = material
+	arrow.mesh = prism
+	arrow.position = Vector3(0, 0.1, -0.9)
+	arrow.rotation_degrees.x = -90.0
+	spawn.add_child(arrow)
+
+
+static func _add_pick_body(node: Node3D, box_size: Vector3, offset: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.name = "EditorPick"
+	body.collision_layer = Layers.EDITOR_PICK
+	body.collision_mask = 0
+	body.set_meta("editor_target", node)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = box_size
+	shape.shape = box
+	shape.position = offset
+	body.add_child(shape)
+	node.add_child(body)

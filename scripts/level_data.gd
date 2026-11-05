@@ -1,0 +1,127 @@
+class_name LevelData
+extends RefCounted
+## One level as plain data, saved as JSON.
+##
+## Built-in levels live in res://levels/. When the game runs from the Godot editor, the level
+## editor saves straight back there (so edits become part of the project). In an exported build
+## res:// is read-only, so edits are saved to user://levels/ and override the built-in copies.
+
+const BUILTIN_DIR: String = "res://levels"
+const USER_DIR: String = "user://levels"
+
+var name: String = "Untitled"
+var spawn_position: Vector3 = Vector3(0.0, 1.0, 0.0)
+var spawn_yaw: float = 0.0
+var goal_position: Vector3 = Vector3(0.0, 1.6, -8.0)
+## Each: {"position": Vector3, "size": Vector3, "color": Color}
+var platforms: Array[Dictionary] = []
+## Each: {"position": Vector3, "text": String}
+var hints: Array[Dictionary] = []
+
+
+## A small starter level for "New level".
+static func starter() -> LevelData:
+	var data := LevelData.new()
+	data.name = "New Level"
+	data.platforms.append({"position": Vector3.ZERO, "size": Vector3(6, 1, 6), "color": Color(0.45, 0.7, 0.45)})
+	data.platforms.append({"position": Vector3(0, 0, -8), "size": Vector3(4, 1, 4), "color": Color(0.9, 0.75, 0.35)})
+	data.goal_position = Vector3(0, 1.6, -8)
+	return data
+
+
+static func load_file(path: String) -> LevelData:
+	var text := FileAccess.get_file_as_string(path)
+	var parsed: Variant = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("Could not read level file %s" % path)
+		return null
+	var d: Dictionary = parsed
+	var data := LevelData.new()
+	data.name = str(d.get("name", "Untitled"))
+	var spawn: Dictionary = d.get("spawn", {})
+	data.spawn_position = _vec(spawn.get("position", [0, 1, 0]))
+	data.spawn_yaw = deg_to_rad(float(spawn.get("yaw_degrees", 0.0)))
+	data.goal_position = _vec(d.get("goal", [0, 1.6, -8]))
+	for p: Dictionary in d.get("platforms", []):
+		data.platforms.append({
+			"position": _vec(p.get("position", [0, 0, 0])),
+			"size": _vec(p.get("size", [4, 1, 4])),
+			"color": Color.html(str(p.get("color", "#8c99b3"))),
+		})
+	for h: Dictionary in d.get("hints", []):
+		data.hints.append({"position": _vec(h.get("position", [0, 2, 0])), "text": str(h.get("text", ""))})
+	return data
+
+
+func to_dict() -> Dictionary:
+	var out_platforms: Array = []
+	for p in platforms:
+		out_platforms.append({
+			"position": _arr(p["position"]),
+			"size": _arr(p["size"]),
+			"color": "#" + (p["color"] as Color).to_html(false),
+		})
+	var out_hints: Array = []
+	for h in hints:
+		out_hints.append({"position": _arr(h["position"]), "text": h["text"]})
+	return {
+		"name": name,
+		"spawn": {"position": _arr(spawn_position), "yaw_degrees": snappedf(rad_to_deg(spawn_yaw), 0.01)},
+		"goal": _arr(goal_position),
+		"platforms": out_platforms,
+		"hints": out_hints,
+	}
+
+
+func save_file(path: String) -> Error:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(JSON.stringify(to_dict(), "\t", false))
+	return OK
+
+
+## Where saves go: the project folder when running from the Godot editor, user:// otherwise.
+static func save_dir() -> String:
+	return BUILTIN_DIR if OS.has_feature("editor") else USER_DIR
+
+
+## File names (e.g. "level_01.json") of every level, in play order.
+static func list_files() -> PackedStringArray:
+	var names: Dictionary = {}
+	for dir: String in [BUILTIN_DIR, USER_DIR]:
+		if not DirAccess.dir_exists_absolute(dir):
+			continue
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".json"):
+				names[f] = true
+	var sorted := PackedStringArray(names.keys())
+	sorted.sort()
+	return sorted
+
+
+## Full path to load a level from, preferring the saved copy that's actually in use.
+static func path_for(file_name: String) -> String:
+	var user_path := USER_DIR.path_join(file_name)
+	var builtin_path := BUILTIN_DIR.path_join(file_name)
+	if OS.has_feature("editor"):
+		return builtin_path if FileAccess.file_exists(builtin_path) else user_path
+	return user_path if FileAccess.file_exists(user_path) else builtin_path
+
+
+static func next_file_name() -> String:
+	var files := list_files()
+	var n := files.size() + 1
+	while files.has("level_%02d.json" % n):
+		n += 1
+	return "level_%02d.json" % n
+
+
+static func _vec(v: Variant) -> Vector3:
+	var a: Array = v
+	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+
+static func _arr(v: Vector3) -> Array:
+	return [snappedf(v.x, 0.001), snappedf(v.y, 0.001), snappedf(v.z, 0.001)]

@@ -1,0 +1,156 @@
+{
+	"name": "Pillars",
+	"spawn": {
+		"position": [
+			0,
+			1,
+			1
+		],
+		"yaw_degrees": 0
+	},
+	"goal": [
+		33.5,
+		4.6,
+		4
+	],
+	"platforms": [
+		{
+			"position": [
+				0,
+				0,
+				0
+			],
+			"size": [
+				6,
+				1,
+				6
+			],
+			"color": "#73b373"
+		},
+		{
+			"position": [
+				7.5,
+				0,
+				-11
+			],
+			"size": [
+				5,
+				1,
+				6
+			],
+			"color": "#6f8fd1"
+		},
+		{
+			"position": [
+				8,
+				2.5,
+				-12.5
+			],
+			"size": [
+				1,
+				4,
+				3
+			],
+			"color": "#d16666"
+		},
+		{
+			"position": [
+				12.5,
+				-2.25,
+				-24
+			],
+			"size": [
+				2,
+				7.5,
+				2
+			],
+			"color": "#9a76d1"
+		},
+		{
+			"position": [
+				15.5,
+				-1.75,
+				6
+			],
+			"size": [
+				2,
+				8.5,
+				2
+			],
+			"color": "#9a76d1"
+		},
+		{
+			"position": [
+				24,
+				3,
+				-11
+			],
+			"size": [
+				12,
+				1,
+				6
+			],
+			"color": "#6f8fd1"
+		},
+		{
+			"position": [
+				26,
+				5.5,
+				-12.5
+			],
+			"size": [
+				1,
+				4,
+				3
+			],
+			"color": "#d16666"
+		},
+		{
+			"position": [
+				33.5,
+				3,
+				4
+			],
+			"size": [
+				3,
+				1,
+				3
+			],
+			"color": "#e6bf59"
+		}
+	],
+	"hints": [
+		{
+			"position": [
+				0,
+				2.6,
+				-3
+			],
+			"text": "Flatten (F) to reach the walkway."
+		},
+		{
+			"position": [
+				6,
+				3.2,
+				-2
+			],
+			"text": "A wall again: walk around it in 3D."
+		},
+		{
+			"position": [
+				10.5,
+				3.5,
+				-8.4
+			],
+			"text": "Walls work both ways: in 2D, those distant\npillars become ledges you can climb."
+		},
+		{
+			"position": [
+				21,
+				6,
+				-8.4
+			],
+			"text": "Another wall. You know what to do."
+		}
+	]
+}

@@ -1,0 +1,300 @@
+extends SceneTree
+## Headless test: plays through every built-in level with simulated input.
+## Run: godot --headless -s res://tests/levels_test.gd
+
+var main: Node
+var player: Player
+var rig: CameraRig
+var failures: int = 0
+
+
+func _initialize() -> void:
+	_run_all()
+
+
+func _run_all() -> void:
+	await process_frame
+	for n in range(1, 11):
+		var file := "level_%02d.json" % n
+		print("\n== %s ==" % file)
+		await _load(file)
+		await call("_route_" + file.get_basename())
+		_check(main.get("_won") == true, "reached the goal (pos %s)" % _fmt(player.global_position))
+		main.queue_free()
+		await process_frame
+	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
+	quit(1 if failures > 0 else 0)
+
+
+# --- Routes ------------------------------------------------------------------------------------
+
+func _route_level_01() -> void:  # First Steps: plain 3D jumping.
+	await _hop_to(Vector2(0, -7), "Platform2")
+	await _hop_to(Vector2(0, -12), "Platform3")
+	await _hop_to(Vector2(5, -12), "Platform4")
+	await _hop_to(Vector2(10, -12), "")
+
+
+func _route_level_02() -> void:  # Flatten: one gap that only closes in 2D.
+	await _flatten(0)
+	await _run_2d(1, "", 300)
+
+
+func _route_level_03() -> void:  # Stairs.
+	await _flatten(0)
+	await _run_2d(1, "", 900)
+
+
+func _route_level_04() -> void:  # Walls.
+	await _flatten(0)
+	await _run_2d(1, "Platform2", 300)
+	await _push(1, 60)
+	_check(player.global_position.x < 7.5, "the wall blocks the way in 2D (x=%.2f)" % player.global_position.x)
+	await _unflatten()
+	await _walk_to(Vector2(9.6, -8.6))
+	await _flatten(0)
+	await _run_2d(1, "", 300)
+
+
+func _route_level_05() -> void:  # Pillars (walls + distant pillars as ledges).
+	await _flatten(0)
+	await _run_2d(1, "Platform2", 300)
+	await _push(1, 60)
+	_check(player.global_position.x < 7.5, "the wall blocks the way in 2D (x=%.2f)" % player.global_position.x)
+	await _unflatten()
+	await _walk_to(Vector2(9.6, -8.6))
+	await _flatten(0)
+	await _run_2d(1, "Platform6", 400)
+	await _push(1, 90)
+	_check(player.global_position.x < 25.5, "the second wall blocks too (x=%.2f)" % player.global_position.x)
+	await _unflatten()
+	await _walk_to(Vector2(28.5, -8.6))
+	await _flatten(0)
+	await _run_2d(1, "", 300)
+
+
+func _route_level_06() -> void:  # Pick a Side: flatten facing west, then facing north.
+	await _flatten(1)
+	await _run_2d(1, "Platform2", 300)
+	await _unflatten()
+	await _flatten(0)
+	await _run_2d(1, "", 300)
+
+
+func _route_level_07() -> void:  # Rotate.
+	await _flatten(0)
+	await _run_2d(1, "Platform2", 300)
+	await _rotate(1)
+	await _run_2d(1, "Platform3", 300)
+	await _rotate(-1)
+	await _run_2d(-1, "Platform4", 300)
+	await _rotate(1)
+	await _run_2d(-1, "Platform5", 300)
+	await _rotate(-1)
+	await _run_2d(1, "", 300)
+
+
+func _route_level_08() -> void:  # Sidestep: rotate to slip past a wall.
+	await _flatten(0)
+	await _run_2d(1, "Platform2", 300)
+	await _push(1, 60)
+	_check(player.global_position.x < 8.0, "the wall blocks the way in 2D (x=%.2f)" % player.global_position.x)
+	await _rotate(1)
+	await _run_2d(1, "Platform4", 300)
+	await _rotate(-1)
+	_check(player.global_position.x > 9.0, "rotating put us past the wall (x=%.2f)" % player.global_position.x)
+	await _run_2d(1, "", 300)
+
+
+func _route_level_09() -> void:  # Leap: flatten in mid-air.
+	await _tap("switch_dimension")
+	await _frames(20)
+	_check(not player.is_flat(), "flattening on the ground is refused")
+	await _jump_flatten(0)
+	await _run_2d(1, "", 400)
+
+
+func _route_level_10() -> void:  # Dimension Shift: everything.
+	await _tap("switch_dimension")
+	await _frames(20)
+	_check(not player.is_flat(), "flattening on the ground is refused")
+	await _jump_flatten(0)
+	await _run_2d(1, "Platform3", 500)
+	await _push(1, 60)
+	_check(player.global_position.x < 18.5, "the wall blocks the way in 2D (x=%.2f)" % player.global_position.x)
+	await _unflatten()
+	await _walk_to(Vector2(18.0, 14.8))
+	await _walk_to(Vector2(20.4, 14.8))
+	await _flatten(0)
+	await _run_2d(1, "Platform5", 300)
+	await _rotate(-1)
+	await _run_2d(1, "", 400)
+
+
+# --- Helpers -----------------------------------------------------------------------------------
+
+## Walks in 3D toward an (x, z) point, jumping at platform edges, until standing on `target`
+## (or until the level is won when `target` is empty).
+func _hop_to(point: Vector2, target: String) -> void:
+	rig.yaw = 0.0
+	var reached := false
+	for i in 600:
+		await physics_frame
+		if main.get("_won") or (target != "" and player.is_on_floor() and _floor_name() == target):
+			reached = true
+			break
+		var d := point - Vector2(player.global_position.x, player.global_position.z)
+		var dir := d.normalized()
+		_set_axis("move_right", "move_left", dir.x)
+		_set_axis("move_back", "move_forward", dir.y)
+		var plat := player.floor_platform
+		if plat != null and player.is_on_floor():
+			var dir3 := Vector3(dir.x, 0, dir.y)
+			var box := plat.get_world_aabb()
+			var exit := INF  # Distance along dir3 to the edge of the platform.
+			for axis in [0, 2]:
+				if absf(dir3[axis]) > 0.01:
+					var edge: float = box.end[axis] if dir3[axis] > 0 else box.position[axis]
+					exit = minf(exit, (edge - player.global_position[axis]) / dir3[axis])
+			if exit < 0.45:
+				Input.action_press("jump")
+		else:
+			Input.action_release("jump")
+	for a in ["move_right", "move_left", "move_back", "move_forward", "jump"]:
+		Input.action_release(a)
+	await _frames(15)
+	_check(reached, "hopped to %s (floor %s, %s)" % [target if target != "" else "the goal", _floor_name(), _fmt(player.global_position)])
+
+
+## Jumps straight up and flattens near the top of the jump.
+func _jump_flatten(turns: int) -> void:
+	rig.yaw = turns * PI * 0.5
+	Input.action_press("jump")
+	await _frames(18)
+	await _tap("switch_dimension")
+	await _frames(45)
+	Input.action_release("jump")
+	await _frames(30)
+	_check(player.is_flat() and player.is_on_floor(), "flattened in mid-air and landed (%s, floor %s)" % [_fmt(player.global_position), _floor_name()])
+
+func _load(file: String) -> void:
+	var state := root.get_node("GameState")
+	state.current_file = file
+	state.play_data = LevelData.load_file(LevelData.path_for(file))
+	main = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(main)
+	player = main.get_node("Player")
+	rig = main.get_node("CameraRig")
+	await _frames(40)
+	_check(player.is_on_floor(), "spawned on the floor")
+
+
+func _flatten(turns: int) -> void:
+	rig.yaw = turns * PI * 0.5
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_flat(), "flattened (%s)" % _fmt(player.global_position))
+
+
+func _unflatten() -> void:
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(not player.is_flat(), "back in 3D (%s)" % _fmt(player.global_position))
+
+
+func _rotate(direction: int) -> void:
+	var before := player.flat_axis
+	await _tap("rotate_left" if direction > 0 else "rotate_right")
+	await _frames(35)
+	_check(player.is_flat() and player.flat_axis != before, "rotated the 2D view (%s)" % _fmt(player.global_position))
+
+
+## Runs along the screen in 2D, jumping at platform edges, until standing on `target`
+## (or until the level is won when `target` is empty).
+func _run_2d(direction: int, target: String, max_frames: int) -> void:
+	var action := "move_right" if direction > 0 else "move_left"
+	Input.action_press(action)
+	var reached := false
+	for i in max_frames:
+		await physics_frame
+		if main.get("_won"):
+			reached = true
+			break
+		if target != "" and player.is_on_floor() and _floor_name() == target:
+			reached = true
+			break
+		var plat := player.floor_platform
+		if plat != null and player.is_on_floor():
+			var screen_right := Vector3(cos(rig.yaw), 0, -sin(rig.yaw)) * direction
+			var box := plat.get_world_aabb()
+			var edge := maxf(box.position.dot(screen_right), box.end.dot(screen_right))
+			if player.global_position.dot(screen_right) > edge - 0.45:
+				Input.action_press("jump")
+		else:
+			Input.action_release("jump")
+	Input.action_release(action)
+	Input.action_release("jump")
+	await _frames(15)
+	_check(reached, "ran to %s (floor %s, %s)" % [target if target != "" else "the goal", _floor_name(), _fmt(player.global_position)])
+
+
+## Holds a direction for a while (used to show that a wall blocks the way).
+func _push(direction: int, frames: int) -> void:
+	var action := "move_right" if direction > 0 else "move_left"
+	Input.action_press(action)
+	await _frames(frames)
+	Input.action_release(action)
+	await _frames(10)
+
+
+## Walks in 3D to an (x, z) point with the camera facing north.
+func _walk_to(target: Vector2) -> void:
+	rig.yaw = 0.0
+	for i in 600:
+		await physics_frame
+		var d := target - Vector2(player.global_position.x, player.global_position.z)
+		if d.length() < 0.15:
+			break
+		_set_axis("move_right", "move_left", clampf(d.x / 0.6, -1, 1))
+		_set_axis("move_back", "move_forward", clampf(d.y / 0.6, -1, 1))
+	for a in ["move_right", "move_left", "move_back", "move_forward"]:
+		Input.action_release(a)
+	await _frames(15)
+	var pos := Vector2(player.global_position.x, player.global_position.z)
+	_check(pos.distance_to(target) < 0.4, "walked to %s (at %s)" % [target, _fmt(player.global_position)])
+
+
+func _set_axis(positive: String, negative: String, value: float) -> void:
+	Input.action_release(positive)
+	Input.action_release(negative)
+	if value > 0.05:
+		Input.action_press(positive, value)
+	elif value < -0.05:
+		Input.action_press(negative, -value)
+
+
+func _floor_name() -> String:
+	return String(player.floor_platform.name) if player.floor_platform != null else "<none>"
+
+
+func _fmt(v: Vector3) -> String:
+	return "(%.1f, %.1f, %.1f)" % [v.x, v.y, v.z]
+
+
+func _tap(action: StringName) -> void:
+	Input.action_press(action)
+	await physics_frame
+	await physics_frame
+	Input.action_release(action)
+	await physics_frame
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+
+func _check(ok: bool, what: String) -> void:
+	print(("  ok   " if ok else "  FAIL ") + what)
+	if not ok:
+		failures += 1

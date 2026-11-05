@@ -1,0 +1,62 @@
+{
+	"name": "Flatten",
+	"spawn": {
+		"position": [
+			0,
+			1,
+			1.5
+		],
+		"yaw_degrees": 0
+	},
+	"goal": [
+		7,
+		1.6,
+		-14
+	],
+	"platforms": [
+		{
+			"position": [
+				0,
+				0,
+				0
+			],
+			"size": [
+				6,
+				1,
+				6
+			],
+			"color": "#73b373"
+		},
+		{
+			"position": [
+				7,
+				0,
+				-14
+			],
+			"size": [
+				4,
+				1,
+				4
+			],
+			"color": "#e6bf59"
+		}
+	],
+	"hints": [
+		{
+			"position": [
+				0,
+				2.6,
+				-2.6
+			],
+			"text": "That platform is much too far to jump to...\nPress F to flatten the world into 2D."
+		},
+		{
+			"position": [
+				4,
+				2.6,
+				-8
+			],
+			"text": "In 2D, depth disappears.\nIf it lines up on screen, you can reach it."
+		}
+	]
+}

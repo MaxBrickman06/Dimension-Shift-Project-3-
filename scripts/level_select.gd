@@ -1,0 +1,137 @@
+extends Control
+## Title screen and level select: a card per level showing its number, name and a live
+## thumbnail, with Play and Edit buttons, plus a card for making a new level.
+
+const COLUMNS: int = 3
+
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	theme = UiStyle.theme()
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	var bg := ColorRect.new()
+	bg.color = UiStyle.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 48)
+	margin.add_theme_constant_override("margin_top", 32)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	add_child(margin)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 6)
+	margin.add_child(column)
+
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	var title := Label.new()
+	title.text = "DIMENSION SHIFT"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 52)
+	title.add_theme_color_override("font_color", UiStyle.ACCENT)
+	header.add_child(title)
+	var new_level := Button.new()
+	new_level.text = "+  New level"
+	new_level.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	new_level.custom_minimum_size = Vector2(170, 46)
+	new_level.pressed.connect(func() -> void:
+		GameState.edit(LevelData.next_file_name(), LevelData.starter()))
+	header.add_child(new_level)
+
+	var subtitle := Label.new()
+	subtitle.text = "Flatten the world to find a way through. Pick a level to play or edit."
+	subtitle.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	column.add_child(subtitle)
+
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 18)
+	column.add_child(spacer)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+
+	var grid := GridContainer.new()
+	grid.columns = COLUMNS
+	grid.add_theme_constant_override("h_separation", 22)
+	grid.add_theme_constant_override("v_separation", 22)
+	scroll.add_child(grid)
+
+	var files := LevelData.list_files()
+	for i in files.size():
+		var data := LevelData.load_file(LevelData.path_for(files[i]))
+		if data != null:
+			grid.add_child(_level_card(i + 1, files[i], data))
+
+	if not OS.has_feature("web"):
+		var quit := Button.new()
+		quit.text = "Quit"
+		quit.size_flags_horizontal = Control.SIZE_SHRINK_END
+		quit.pressed.connect(func() -> void: get_tree().quit())
+		column.add_child(quit)
+
+
+func _level_card(number: int, file_name: String, data: LevelData) -> Control:
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiStyle.card_box(UiStyle.CARD))
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	card.add_child(box)
+
+	var thumb := LevelThumbnail.new(data, Vector2i(352, 198))
+	box.add_child(thumb)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 10)
+	box.add_child(header)
+
+	var badge := Label.new()
+	badge.text = str(number)
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.custom_minimum_size = Vector2(44, 44)
+	badge.add_theme_font_size_override("font_size", 26)
+	badge.add_theme_color_override("font_color", Color(0.1, 0.06, 0.03))
+	var badge_style := UiStyle.card_box(UiStyle.ACCENT)
+	badge_style.set_corner_radius_all(22)
+	badge_style.content_margin_left = 0
+	badge_style.content_margin_right = 0
+	badge_style.content_margin_top = 0
+	badge_style.content_margin_bottom = 0
+	badge.add_theme_stylebox_override("normal", badge_style)
+	header.add_child(badge)
+
+	var names := VBoxContainer.new()
+	names.add_theme_constant_override("separation", 0)
+	header.add_child(names)
+	var level_label := Label.new()
+	level_label.text = "LEVEL %d" % number
+	level_label.add_theme_font_size_override("font_size", 13)
+	level_label.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	names.add_child(level_label)
+	var name_label := Label.new()
+	name_label.text = data.name
+	name_label.add_theme_font_size_override("font_size", 22)
+	names.add_child(name_label)
+
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	box.add_child(buttons)
+	var play := UiStyle.accent(Button.new())
+	play.text = "Play"
+	play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	play.pressed.connect(GameState.play.bind(file_name))
+	buttons.add_child(play)
+	var edit := Button.new()
+	edit.text = "Edit"
+	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	edit.pressed.connect(GameState.edit.bind(file_name, null))
+	buttons.add_child(edit)
+	return card
+

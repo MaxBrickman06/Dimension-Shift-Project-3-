@@ -1,0 +1,824 @@
+extends Node3D
+## In-game level editor.
+##
+## Click to select a platform, sign, the spawn point or the goal, then drag it around or type
+## exact values in the inspector. The N/S and E/W buttons show the level flattened exactly as the
+## player sees it in 2D, which is the easiest way to line platforms up.
+
+const SNAP: float = 0.5
+const PALETTE: Array[Color] = [
+	Color("#6f8fd1"), Color("#7f7fd6"), Color("#9a76d1"), Color("#b86fc4"),
+	Color("#73b373"), Color("#d16666"), Color("#e6bf59"), Color("#8c99b3"),
+]
+const HELP_TEXT: String = "Left-click: select  ·  Drag: move  ·  Shift+drag: up/down  ·  " \
+	+ "Right-drag: orbit  ·  Middle-drag: pan  ·  Wheel: zoom  ·  WASD: move view\n" \
+	+ "Arrows / PgUp / PgDn: nudge  ·  Del: delete  ·  Ctrl+D: duplicate  ·  Ctrl+S: save  ·  F: focus selection"
+
+enum View { PERSPECTIVE, NORTH, WEST }
+
+var level_root: Node3D
+var selected: Node3D
+
+var _dirty: bool = false
+var _level_name: String = ""
+var _palette_index: int = 0
+
+# Camera
+var _camera: Camera3D
+var _focus: Vector3 = Vector3.ZERO
+var _yaw: float = 0.6
+var _pitch: float = -0.65
+var _distance: float = 30.0
+var _view: View = View.PERSPECTIVE
+
+# Mouse interaction
+var _pressing: bool = false
+var _dragging: bool = false
+var _press_mouse: Vector2
+var _drag_plane: Plane
+var _drag_offset: Vector3
+var _drag_start: Vector3
+var _orbiting: bool = false
+var _panning: bool = false
+
+# Visual helpers
+var _highlight: MeshInstance3D
+var _compass: Array[Label3D] = []
+var _highlight_mesh: ImmediateMesh
+
+# UI
+var _ui: Control
+var _name_edit: LineEdit
+var _view_buttons: Array[Button] = []
+var _inspector_title: Label
+var _inspector_hint: Label
+var _rows: Dictionary = {}
+var _pos_spins: Array[SpinBox] = []
+var _size_spins: Array[SpinBox] = []
+var _color_button: ColorPickerButton
+var _text_edit: TextEdit
+var _facing: OptionButton
+var _toast: Label
+var _toast_tween: Tween
+var _save_button: Button
+var _syncing: bool = false
+var _confirm_exit: ConfirmationDialog
+
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var data: LevelData = GameState.editor_data
+	if data == null:
+		data = LevelData.starter()
+		GameState.current_file = LevelData.next_file_name()
+	_level_name = data.name
+	_dirty = GameState.editor_dirty
+
+	LevelBuilder.add_environment(self)
+	level_root = Node3D.new()
+	level_root.name = "Level"
+	add_child(level_root)
+	LevelBuilder.build(data, level_root, true, true)
+	_palette_index = data.platforms.size()
+
+	_add_grid()
+	_add_highlight()
+
+	_camera = Camera3D.new()
+	_camera.far = 2000.0
+	add_child(_camera)
+	_camera.make_current()
+	var box := LevelBuilder.bounds(data)
+	_focus = box.get_center()
+	_distance = clampf(box.get_longest_axis_size() * 1.1, 12.0, 120.0)
+	if not GameState.editor_view.is_empty():
+		_focus = GameState.editor_view["focus"]
+		_yaw = GameState.editor_view["yaw"]
+		_pitch = GameState.editor_view["pitch"]
+		_distance = GameState.editor_view["distance"]
+	_update_camera()
+
+	_build_ui()
+	select_node(null)
+	_update_save_state()
+
+
+# --- Selection ---------------------------------------------------------------------------------
+
+func select_node(node: Node3D) -> void:
+	selected = node
+	_refresh_inspector()
+	_update_highlight()
+
+
+func _kind(node: Node) -> String:
+	if node is Platform:
+		return "Platform"
+	if node is Hint:
+		return "Sign"
+	if node is Goal:
+		return "Goal"
+	if node is Marker3D:
+		return "Spawn point"
+	return ""
+
+
+func _pick(mouse: Vector2) -> Dictionary:
+	var from := _camera.project_ray_origin(mouse)
+	var dir := _camera.project_ray_normal(mouse)
+	var query := PhysicsRayQueryParameters3D.create(from, from + dir * 3000.0, Layers.SOLID | Layers.EDITOR_PICK)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return {}
+	var collider := hit["collider"] as Node
+	var target: Node3D = null
+	if collider.has_meta("editor_target"):
+		target = collider.get_meta("editor_target")
+	elif collider.get_parent() is Platform:
+		target = collider.get_parent()
+	return {"node": target, "point": hit["position"]} if target != null else {}
+
+
+# --- Editing -----------------------------------------------------------------------------------
+
+func _add_platform() -> void:
+	var platform := Platform.new()
+	platform.size = Vector3(4, 1, 4)
+	platform.color = PALETTE[_palette_index % PALETTE.size()]
+	_palette_index += 1
+	platform.position = Vector3(snappedf(_focus.x, SNAP), 0.0, snappedf(_focus.z, SNAP))
+	level_root.add_child(platform)
+	_mark_dirty()
+	select_node(platform)
+
+
+func _add_sign() -> void:
+	var hint := LevelBuilder.make_hint("New sign.\nDouble-check the text in the inspector.")
+	hint.position = Vector3(snappedf(_focus.x, SNAP), snappedf(_focus.y, SNAP) + 2.5, snappedf(_focus.z, SNAP))
+	level_root.add_child(hint)
+	_add_pick_to(hint)
+	_mark_dirty()
+	select_node(hint)
+
+
+func _duplicate_selected() -> void:
+	if selected is Platform:
+		var src := selected as Platform
+		var copy := Platform.new()
+		copy.size = src.size
+		copy.color = src.color
+		copy.position = src.position + Vector3(src.size.x + 1.0, 0, 0)
+		level_root.add_child(copy)
+		_mark_dirty()
+		select_node(copy)
+	elif selected is Hint:
+		var hint := LevelBuilder.make_hint((selected as Hint).text)
+		hint.position = selected.position + Vector3(3, 0, 0)
+		level_root.add_child(hint)
+		_add_pick_to(hint)
+		_mark_dirty()
+		select_node(hint)
+	elif selected != null:
+		_show_toast("There can only be one %s." % _kind(selected).to_lower())
+
+
+func _delete_selected() -> void:
+	if selected == null:
+		return
+	if selected is Goal or selected is Marker3D:
+		_show_toast("Every level needs its %s, so it can't be deleted." % _kind(selected).to_lower())
+		return
+	selected.queue_free()
+	_mark_dirty()
+	select_node(null)
+
+
+func _nudge(delta: Vector3) -> void:
+	if selected == null:
+		return
+	selected.position += delta
+	_after_move()
+
+
+func _after_move() -> void:
+	_mark_dirty()
+	_sync_inspector_values()
+	_update_highlight()
+
+
+func _add_pick_to(hint: Hint) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = Layers.EDITOR_PICK
+	body.collision_mask = 0
+	body.set_meta("editor_target", hint)
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.5, 0.8, 0.4)
+	shape.shape = box
+	body.add_child(shape)
+	hint.add_child(body)
+
+
+func _capture() -> LevelData:
+	return LevelBuilder.capture(level_root, _level_name)
+
+
+func _save() -> bool:
+	var data := _capture()
+	var path := LevelData.save_dir().path_join(GameState.current_file)
+	var err := data.save_file(path)
+	if err != OK:
+		_show_toast("Couldn't save (%s)" % error_string(err))
+		return false
+	GameState.editor_data = data
+	_dirty = false
+	_update_save_state()
+	_show_toast("Saved as Level %d" % GameState.level_number(GameState.current_file))
+	return true
+
+
+func _playtest() -> void:
+	_remember_view()
+	GameState.playtest(_capture(), _dirty)
+
+
+func _back() -> void:
+	if _dirty:
+		_confirm_exit.popup_centered()
+	else:
+		GameState.to_level_select()
+
+
+func _mark_dirty() -> void:
+	_dirty = true
+	_update_save_state()
+
+
+func _update_save_state() -> void:
+	if _save_button != null:
+		_save_button.text = "Save*" if _dirty else "Saved"
+		_save_button.disabled = not _dirty
+
+
+func _remember_view() -> void:
+	GameState.editor_view = {"focus": _focus, "yaw": _yaw, "pitch": _pitch, "distance": _distance}
+
+
+# --- Input -------------------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		_on_mouse_button(event as InputEventMouseButton)
+	elif event is InputEventMouseMotion:
+		_on_mouse_motion(event as InputEventMouseMotion)
+	elif event is InputEventKey and event.pressed:
+		_on_key(event as InputEventKey)
+
+
+func _on_mouse_button(event: InputEventMouseButton) -> void:
+	match event.button_index:
+		MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				get_viewport().gui_release_focus()
+				var hit := _pick(event.position)
+				select_node(hit.get("node"))
+				_pressing = selected != null
+				_dragging = false
+				if _pressing:
+					_begin_drag(event.position, hit["point"])
+			else:
+				_pressing = false
+				_dragging = false
+		MOUSE_BUTTON_RIGHT:
+			_orbiting = event.pressed
+			if event.pressed and _view != View.PERSPECTIVE:
+				_set_view(View.PERSPECTIVE)
+		MOUSE_BUTTON_MIDDLE:
+			_panning = event.pressed
+		MOUSE_BUTTON_WHEEL_UP:
+			if event.pressed:
+				_distance = maxf(_distance * 0.88, 3.0)
+				_update_camera()
+		MOUSE_BUTTON_WHEEL_DOWN:
+			if event.pressed:
+				_distance = minf(_distance * 1.12, 400.0)
+				_update_camera()
+
+
+func _begin_drag(mouse: Vector2, point: Vector3) -> void:
+	_press_mouse = mouse
+	_drag_start = selected.position
+	var normal := Vector3.UP
+	if _view != View.PERSPECTIVE:
+		normal = _camera.global_basis.z
+	elif Input.is_key_pressed(KEY_SHIFT):
+		var back := _camera.global_basis.z
+		normal = Vector3(back.x, 0, back.z).normalized()
+	_drag_plane = Plane(normal, point)
+	_drag_offset = selected.position - point
+
+
+func _on_mouse_motion(event: InputEventMouseMotion) -> void:
+	if _orbiting:
+		_yaw -= event.relative.x * 0.006
+		_pitch = clampf(_pitch - event.relative.y * 0.006, -1.5, 0.2)
+		_update_camera()
+	elif _panning:
+		var k := _distance * 0.0016 if _view == View.PERSPECTIVE else _camera.size / get_viewport().get_visible_rect().size.y
+		_focus += (-_camera.global_basis.x * event.relative.x + _camera.global_basis.y * event.relative.y) * k
+		_update_camera()
+	elif _pressing and selected != null:
+		if not _dragging and event.position.distance_to(_press_mouse) < 4.0:
+			return
+		_dragging = true
+		var from := _camera.project_ray_origin(event.position)
+		var dir := _camera.project_ray_normal(event.position)
+		var hit: Variant = _drag_plane.intersects_ray(from, dir)
+		if hit == null:
+			return
+		var target: Vector3 = (hit as Vector3) + _drag_offset
+		var vertical_only := _view == View.PERSPECTIVE and Input.is_key_pressed(KEY_SHIFT)
+		if _view == View.PERSPECTIVE and not vertical_only:
+			target.y = _drag_start.y
+		if vertical_only:
+			target.x = _drag_start.x
+			target.z = _drag_start.z
+		if _view == View.NORTH:
+			target.z = _drag_start.z
+		elif _view == View.WEST:
+			target.x = _drag_start.x
+		selected.position = target.snapped(Vector3(SNAP, SNAP, SNAP))
+		_after_move()
+
+
+func _on_key(event: InputEventKey) -> void:
+	var ctrl := event.ctrl_pressed or event.meta_pressed
+	var step := SNAP
+	var right := _flat_dir(_camera.global_basis.x)
+	var forward := _flat_dir(-_camera.global_basis.z)
+	match event.keycode:
+		KEY_DELETE, KEY_BACKSPACE:
+			_delete_selected()
+		KEY_D when ctrl:
+			_duplicate_selected()
+		KEY_S when ctrl:
+			_save()
+		KEY_F:
+			if selected != null:
+				_focus = selected.global_position
+				_update_camera()
+		KEY_ESCAPE:
+			select_node(null)
+		KEY_LEFT:
+			_nudge(-right * step)
+		KEY_RIGHT:
+			_nudge(right * step)
+		KEY_UP:
+			_nudge(forward * step)
+		KEY_DOWN:
+			_nudge(-forward * step)
+		KEY_PAGEUP:
+			_nudge(Vector3.UP * step)
+		KEY_PAGEDOWN:
+			_nudge(Vector3.DOWN * step)
+
+
+## The world axis (X or Z, either sign) closest to a direction, so nudges stay on the grid.
+func _flat_dir(v: Vector3) -> Vector3:
+	var flat := Vector3(v.x, 0, v.z)
+	if absf(flat.x) >= absf(flat.z):
+		return Vector3(signf(flat.x), 0, 0)
+	return Vector3(0, 0, signf(flat.z))
+
+
+func _process(delta: float) -> void:
+	# WASD flies the view around (only when not typing in a text field).
+	if get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit \
+			or get_viewport().gui_get_focus_owner() is SpinBox:
+		return
+	if Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META):
+		return
+	var move := Vector3.ZERO
+	var right := _camera.global_basis.x
+	var forward := Vector3(-_camera.global_basis.z.x, 0, -_camera.global_basis.z.z).normalized()
+	if _view != View.PERSPECTIVE:
+		forward = Vector3.UP
+	if Input.is_key_pressed(KEY_W):
+		move += forward
+	if Input.is_key_pressed(KEY_S):
+		move -= forward
+	if Input.is_key_pressed(KEY_D):
+		move += right
+	if Input.is_key_pressed(KEY_A):
+		move -= right
+	if Input.is_key_pressed(KEY_E):
+		move += Vector3.UP
+	if Input.is_key_pressed(KEY_Q):
+		move -= Vector3.UP
+	if move != Vector3.ZERO:
+		_focus += move.normalized() * _distance * 0.9 * delta
+		_update_camera()
+
+
+# --- Camera ------------------------------------------------------------------------------------
+
+func _set_view(view: View) -> void:
+	_view = view
+	for i in _view_buttons.size():
+		_view_buttons[i].button_pressed = i == int(view)
+	for label in _compass:
+		label.visible = view == View.PERSPECTIVE  # They'd float in front of the level in 2D.
+	if view != View.PERSPECTIVE:
+		# Fit the whole level on screen, leaving room for the inspector on the right.
+		var box := LevelBuilder.bounds(_capture())
+		_focus = box.get_center() + Vector3.UP * 1.0
+		var across := box.size.x if view == View.NORTH else box.size.z
+		var aspect := get_viewport().get_visible_rect().size.aspect()
+		_distance = maxf((box.size.y + 6.0) / 0.9, (across + 4.0) / (0.9 * aspect * 0.72))
+		var shift := across * 0.14  # Nudge the level left, away from the inspector panel.
+		_focus += (Vector3.RIGHT if view == View.NORTH else Vector3.FORWARD) * shift
+	_update_camera()
+
+
+func _update_camera() -> void:
+	if _view == View.PERSPECTIVE:
+		_camera.projection = Camera3D.PROJECTION_PERSPECTIVE
+		_camera.fov = 60.0
+		var b := Basis.from_euler(Vector3(_pitch, _yaw, 0.0))
+		_camera.transform = Transform3D(b, _focus + b.z * _distance)
+	else:
+		var view_yaw := 0.0 if _view == View.NORTH else PI * 0.5
+		var b := Basis.from_euler(Vector3(0.0, view_yaw, 0.0))
+		_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		_camera.size = _distance * 0.9
+		_camera.transform = Transform3D(b, _focus + b.z * 500.0)
+
+
+# --- Scene helpers -----------------------------------------------------------------------------
+
+func _add_grid() -> void:
+	var mesh := ImmediateMesh.new()
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.vertex_color_use_as_albedo = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES, material)
+	const EXTENT: int = 60
+	const Y: float = -0.5
+	for i in range(-EXTENT, EXTENT + 1):
+		var c := Color(1, 1, 1, 0.22 if i % 5 == 0 else 0.08)
+		var cx := Color(0.95, 0.4, 0.4, 0.7) if i == 0 else c
+		var cz := Color(0.4, 0.6, 1.0, 0.7) if i == 0 else c
+		mesh.surface_set_color(cx)
+		mesh.surface_add_vertex(Vector3(-EXTENT, Y, i))
+		mesh.surface_add_vertex(Vector3(EXTENT, Y, i))
+		mesh.surface_set_color(cz)
+		mesh.surface_add_vertex(Vector3(i, Y, -EXTENT))
+		mesh.surface_add_vertex(Vector3(i, Y, EXTENT))
+	mesh.surface_end()
+	var grid := MeshInstance3D.new()
+	grid.mesh = mesh
+	grid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(grid)
+
+	# Compass letters, since the 2D views are "looking north" and "looking west".
+	var letters := {"N": Vector3(0, 0, -EXTENT - 2), "S": Vector3(0, 0, EXTENT + 2),
+		"E": Vector3(EXTENT + 2, 0, 0), "W": Vector3(-EXTENT - 2, 0, 0)}
+	for letter: String in letters:
+		var label := Label3D.new()
+		label.text = letter
+		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		label.font_size = 160
+		label.pixel_size = 0.03
+		label.modulate = Color(1, 1, 1, 0.5)
+		label.position = letters[letter]
+		add_child(label)
+		_compass.append(label)
+
+
+func _add_highlight() -> void:
+	_highlight_mesh = ImmediateMesh.new()
+	_highlight = MeshInstance3D.new()
+	_highlight.mesh = _highlight_mesh
+	_highlight.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = UiStyle.ACCENT
+	material.no_depth_test = true
+	_highlight.material_override = material
+	add_child(_highlight)
+
+
+func _update_highlight() -> void:
+	_highlight_mesh.clear_surfaces()
+	if selected == null or not is_instance_valid(selected):
+		return
+	var box := _local_box(selected).grow(0.06)
+	_highlight.global_position = selected.global_position
+	_highlight_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	for edge in [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]]:
+		_highlight_mesh.surface_add_vertex(box.get_endpoint(edge[0]))
+		_highlight_mesh.surface_add_vertex(box.get_endpoint(edge[1]))
+	_highlight_mesh.surface_end()
+
+
+func _local_box(node: Node3D) -> AABB:
+	if node is Platform:
+		var s := (node as Platform).size
+		return AABB(-s * 0.5, s)
+	if node is Goal:
+		return AABB(Vector3(-0.6, -0.6, -0.6), Vector3(1.2, 1.2, 1.2))
+	if node is Hint:
+		return AABB(Vector3(-1.25, -0.4, -0.2), Vector3(2.5, 0.8, 0.4))
+	return AABB(Vector3(-0.45, 0, -0.45), Vector3(0.9, 1.7, 0.9))
+
+
+# --- UI ----------------------------------------------------------------------------------------
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_ui = Control.new()
+	_ui.theme = UiStyle.theme()
+	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_ui)
+
+	_build_toolbar()
+	_build_inspector()
+
+	var help := Label.new()
+	help.text = HELP_TEXT
+	help.add_theme_font_size_override("font_size", 13)
+	help.add_theme_color_override("font_color", Color(1, 1, 1, 0.8))
+	help.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	help.add_theme_constant_override("outline_size", 5)
+	help.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	help.position = Vector2(16, -48)
+	help.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_ui.add_child(help)
+
+	_toast = Label.new()
+	_toast.add_theme_font_size_override("font_size", 20)
+	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_toast.add_theme_constant_override("outline_size", 6)
+	_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_toast.position.y = 80
+	_toast.modulate.a = 0.0
+	_ui.add_child(_toast)
+
+	_confirm_exit = ConfirmationDialog.new()
+	_confirm_exit.title = "Unsaved changes"
+	_confirm_exit.dialog_text = "This level has changes that aren't saved yet."
+	_confirm_exit.ok_button_text = "Save and exit"
+	_confirm_exit.cancel_button_text = "Keep editing"
+	_confirm_exit.add_button("Discard changes", true, "discard")
+	_confirm_exit.confirmed.connect(func() -> void:
+		if _save():
+			GameState.to_level_select())
+	_confirm_exit.custom_action.connect(func(action: StringName) -> void:
+		if action == &"discard":
+			GameState.to_level_select())
+	_ui.add_child(_confirm_exit)
+
+
+func _build_toolbar() -> void:
+	var bar := PanelContainer.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	var style := UiStyle.card_box(Color(0.09, 0.1, 0.15, 0.95))
+	style.set_corner_radius_all(0)
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	bar.add_theme_stylebox_override("panel", style)
+	_ui.add_child(bar)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	bar.theme = UiStyle.theme()
+	bar.theme.default_font_size = 15
+	bar.add_child(row)
+
+	_button(row, "←", _back).tooltip_text = "Back to level select"
+
+	var badge := Label.new()
+	badge.text = "  LEVEL %d  " % GameState.level_number(GameState.current_file)
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_theme_color_override("font_color", Color(0.1, 0.06, 0.03))
+	var badge_style := UiStyle.card_box(UiStyle.ACCENT)
+	badge_style.content_margin_top = 4
+	badge_style.content_margin_bottom = 4
+	badge_style.set_corner_radius_all(8)
+	badge.add_theme_stylebox_override("normal", badge_style)
+	row.add_child(badge)
+
+	_name_edit = LineEdit.new()
+	_name_edit.text = _level_name
+	_name_edit.placeholder_text = "Level name"
+	_name_edit.custom_minimum_size = Vector2(150, 0)
+	_name_edit.text_changed.connect(func(t: String) -> void:
+		_level_name = t
+		_mark_dirty())
+	row.add_child(_name_edit)
+
+	row.add_child(VSeparator.new())
+	_button(row, "+ Platform", _add_platform)
+	_button(row, "+ Sign", _add_sign)
+	_button(row, "Copy", _duplicate_selected).tooltip_text = "Duplicate (Ctrl+D)"
+	_button(row, "Delete", _delete_selected)
+	row.add_child(VSeparator.new())
+
+	var group := ButtonGroup.new()
+	for entry in [["3D", View.PERSPECTIVE], ["2D N/S", View.NORTH], ["2D E/W", View.WEST]]:
+		var b := Button.new()
+		b.text = entry[0]
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = entry[1] == View.PERSPECTIVE
+		b.tooltip_text = "Preview the level flattened, exactly as the player sees it in 2D." if entry[1] != View.PERSPECTIVE else "Free 3D view."
+		var view_value: View = entry[1]
+		b.pressed.connect(func() -> void: _set_view(view_value))
+		row.add_child(b)
+		_view_buttons.append(b)
+
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(spacer)
+	_button(row, "▶ Play", _playtest).tooltip_text = "Playtest (unsaved changes included)"
+	_save_button = UiStyle.accent(_button(row, "Save", func() -> void: _save()))
+
+
+func _build_inspector() -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiStyle.card_box(Color(0.09, 0.1, 0.15, 0.95)))
+	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	panel.position = Vector2(-292, 70)
+	panel.custom_minimum_size = Vector2(276, 0)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_ui.add_child(panel)
+	# Keep it pinned to the right edge whatever the window size.
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.offset_left = -292
+	panel.offset_right = -16
+	panel.offset_top = 70
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+
+	_inspector_title = Label.new()
+	_inspector_title.add_theme_font_size_override("font_size", 22)
+	box.add_child(_inspector_title)
+
+	_inspector_hint = Label.new()
+	_inspector_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_inspector_hint.custom_minimum_size = Vector2(250, 0)
+	_inspector_hint.add_theme_font_size_override("font_size", 14)
+	_inspector_hint.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	box.add_child(_inspector_hint)
+
+	_rows["position"] = _vector_row(box, "Position", _pos_spins, -500.0, func() -> void:
+		selected.position = Vector3(_pos_spins[0].value, _pos_spins[1].value, _pos_spins[2].value))
+	_rows["size"] = _vector_row(box, "Size", _size_spins, SNAP, func() -> void:
+		(selected as Platform).size = Vector3(_size_spins[0].value, _size_spins[1].value, _size_spins[2].value))
+
+	var color_row := _row(box, "Color")
+	_color_button = ColorPickerButton.new()
+	_color_button.custom_minimum_size = Vector2(0, 32)
+	_color_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_color_button.edit_alpha = false
+	_color_button.color_changed.connect(func(c: Color) -> void:
+		if _syncing or not selected is Platform:
+			return
+		(selected as Platform).color = c
+		_mark_dirty())
+	color_row.add_child(_color_button)
+	_rows["color"] = color_row
+
+	var text_row := VBoxContainer.new()
+	var text_label := Label.new()
+	text_label.text = "Text"
+	text_label.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	text_row.add_child(text_label)
+	_text_edit = TextEdit.new()
+	_text_edit.custom_minimum_size = Vector2(0, 90)
+	_text_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_text_edit.text_changed.connect(func() -> void:
+		if _syncing or not selected is Hint:
+			return
+		(selected as Hint).text = _text_edit.text
+		_mark_dirty())
+	text_row.add_child(_text_edit)
+	box.add_child(text_row)
+	_rows["text"] = text_row
+
+	var facing_row := _row(box, "Camera faces")
+	_facing = OptionButton.new()
+	_facing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for dir_name in ["North", "West", "South", "East"]:
+		_facing.add_item(dir_name)
+	_facing.item_selected.connect(func(index: int) -> void:
+		if _syncing or not selected is Marker3D:
+			return
+		selected.rotation.y = index * PI * 0.5
+		_mark_dirty())
+	facing_row.add_child(_facing)
+	_rows["facing"] = facing_row
+
+
+func _refresh_inspector() -> void:
+	var kind := _kind(selected) if selected != null else ""
+	_inspector_title.text = kind if kind != "" else "Nothing selected"
+	match kind:
+		"Platform":
+			_inspector_hint.text = "In 2D, a platform's collision stretches forever along the view direction."
+		"Sign":
+			_inspector_hint.text = "Signs appear when the player is within 7 units (real 3D distance)."
+		"Goal":
+			_inspector_hint.text = "Touching this ends the level. In 2D it only has to line up on screen."
+		"Spawn point":
+			_inspector_hint.text = "Where the player starts, and which way the camera faces at first."
+		_:
+			_inspector_hint.text = "Click something to edit it, or add a platform.\n\n" \
+				+ "Tip: use the 2D N/S and 2D E/W views to see what lines up when the world is flattened."
+	_rows["position"].visible = selected != null
+	_rows["size"].visible = kind == "Platform"
+	_rows["color"].visible = kind == "Platform"
+	_rows["text"].visible = kind == "Sign"
+	_rows["facing"].visible = kind == "Spawn point"
+	_sync_inspector_values()
+
+
+func _sync_inspector_values() -> void:
+	if selected == null:
+		return
+	_syncing = true
+	for i in 3:
+		_pos_spins[i].set_value_no_signal(selected.position[i])
+	if selected is Platform:
+		var p := selected as Platform
+		for i in 3:
+			_size_spins[i].set_value_no_signal(p.size[i])
+		_color_button.color = p.color
+	if selected is Hint and _text_edit.text != (selected as Hint).text:
+		_text_edit.text = (selected as Hint).text
+	if selected is Marker3D:
+		_facing.select(posmod(roundi(selected.rotation.y / (PI * 0.5)), 4))
+	_syncing = false
+
+
+func _vector_row(parent: Control, label: String, spins: Array[SpinBox], min_value: float, apply: Callable) -> Control:
+	var row := _row(parent, label)
+	for axis in ["X", "Y", "Z"]:
+		var spin := SpinBox.new()
+		spin.step = SNAP
+		spin.min_value = min_value
+		spin.max_value = 500.0
+		spin.allow_greater = true
+		spin.allow_lesser = min_value < 0.0
+		spin.prefix = axis
+		spin.custom_minimum_size = Vector2(70, 0)
+		spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spin.value_changed.connect(func(_v: float) -> void:
+			if _syncing or selected == null:
+				return
+			apply.call()
+			_mark_dirty()
+			_update_highlight())
+		row.add_child(spin)
+		spins.append(spin)
+	return row
+
+
+func _row(parent: Control, label: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	var l := Label.new()
+	l.text = label
+	l.custom_minimum_size = Vector2(66, 0)
+	l.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+	l.add_theme_font_size_override("font_size", 14)
+	row.add_child(l)
+	parent.add_child(row)
+	return row
+
+
+func _button(parent: Control, text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+
+func _show_toast(text: String) -> void:
+	_toast.text = text
+	_toast.reset_size()
+	_toast.position.x = (get_viewport().get_visible_rect().size.x - _toast.size.x) * 0.5
+	if _toast_tween != null:
+		_toast_tween.kill()
+	_toast.modulate.a = 1.0
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(1.6)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.5)

@@ -1,1 +1,106 @@
-# Dimension-Shift-Project-3-
+# Dimension Shift
+
+A platformer where you flatten the world between 3D and 2D to get across gaps.
+Built in **Godot 4.7**. Open `project.godot`, then press F5: the game starts at the level select.
+
+## Levels
+
+Each level introduces one idea, and later levels build on earlier ones.
+
+| # | Name | Teaches |
+|---|---|---|
+| 1 | First Steps | Moving, jumping and the camera, all in plain 3D |
+| 2 | Flatten | F flattens the world: a gap far too wide in 3D closes in 2D |
+| 3 | Stairs | Platforms scattered in depth line up into a staircase; F again returns to 3D |
+| 4 | Walls | In 2D a wall blocks you across all of depth, so step back into 3D and walk around it |
+| 5 | Pillars | Walls work both ways: distant pillars become ledges in 2D (plus two walls to get around) |
+| 6 | Pick a Side | The 2D view faces wherever the camera faces: turn first, then flatten |
+| 7 | Rotate | Q / E rotate the view while staying in 2D, crossing gaps that close from different sides |
+| 8 | Sidestep | Rotating to look from the side slips you past a wall without leaving 2D |
+| 9 | Leap | You can't flatten into something, so jump and flatten in mid-air to land on top of it |
+| 10 | Dimension Shift | Everything at once: mid-air flatten, a wall, rotating, and stairs |
+
+`tests/levels_test.gd` plays through all ten with simulated input, so every level is known to be solvable.
+
+## Controls
+
+| Action | Keyboard / mouse | Gamepad |
+|---|---|---|
+| Move | WASD / arrow keys | Left stick |
+| Jump | Space | A |
+| Switch 2D ⇄ 3D | F, Tab or right-click | Y |
+| Rotate the 2D view | Q / E | LB / RB |
+| Orbit camera (3D) | Mouse | Right stick |
+| Restart | R | Back |
+| Next level (after finishing) | Enter | Start |
+| Pause menu | Esc | |
+
+## Level select and editor
+
+The level select shows a card for each level with its number, name and a live 3D thumbnail.
+**Play** starts it; **Edit** opens it in the in-game level editor; **+ New level** starts a fresh one.
+
+In the editor:
+
+- **Select and move:** click a platform, sign, the spawn point (orange ghost) or the goal, then
+  drag it. Shift+drag moves it up and down; arrow keys and PgUp/PgDn nudge it.
+- **Exact values:** set position, size, color, sign text and starting camera direction in the
+  inspector on the right. Everything snaps to a 0.5-unit grid.
+- **Views:** **2D N/S** and **2D E/W** show the level flattened exactly as the player sees it.
+  This is the easiest way to line up gaps and stairs.
+- **Camera:** right-drag to orbit, middle-drag to pan, wheel to zoom, WASD to move.
+- **▶ Play** playtests the level, unsaved changes included. Leaving the playtest returns to the
+  editor.
+- **Saving:** when you run the game from the Godot editor, saving writes straight into
+  `levels/`, so your edits become part of the project. In an exported build, saves go to the
+  user data folder and override the built-in copy.
+
+## How the dimension switch works
+
+- **It's always a 3D world.** "2D" is the same level seen through an orthographic camera
+  looking straight along one axis (north/east/south/west).
+- **In 2D, depth doesn't exist.** Every platform has an extra collision box stretched endlessly
+  along each depth axis, so anything that lines up on screen can be stood on, and any wall that
+  lines up on screen blocks you.
+- **Flattening snaps to the nearest side.** It's refused if you'd end up inside something.
+- **Coming back to 3D** moves you onto the platform you were standing on. In mid-air, you keep
+  your depth unless that would put you inside something, in which case you're moved to the
+  nearest free spot.
+
+## Project layout
+
+```
+levels/level_XX.json        The levels (platforms, spawn, goal, signs), in play order by file name
+scenes/level_select.tscn    Title + level select (main scene)
+scenes/main.tscn            The game: player, camera, HUD, pause menu; builds the chosen level
+scenes/level_editor.tscn    The in-game level editor
+scenes/player.tscn          Player body and capsule visual
+scripts/main.gd             The rules of switching, respawning, winning, next level
+scripts/player.gd           Movement, jumping, 2D depth lock, overlap checks
+scripts/camera_rig.gd       Follow camera and the 3D/2D transition animations
+scripts/level_data.gd       Level format: load/save JSON, list levels, where saves go
+scripts/level_builder.gd    Builds a level's nodes from data (game, editor, thumbnails) and back
+scripts/level_select.gd     Level cards with thumbnails
+scripts/level_thumbnail.gd  Live miniature render of a level
+scripts/level_editor.gd     The editor
+scripts/game_state.gd       Remembers the current level and moves between screens (autoload)
+scripts/platform.gd         Box platform with 3D + flat collision
+scripts/goal.gd             Level exit
+scripts/hint.gd             Tutorial sign that appears when you're nearby
+scripts/hud.gd, pause_menu.gd, ui_style.gd   On-screen UI
+scripts/layers.gd           Physics layer constants
+scripts/game_input.gd       All input bindings (autoload)
+tests/                      Automated tests (see below)
+```
+
+## Testing
+
+```
+godot --headless -s res://tests/levels_test.gd   # plays through every level
+godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest
+godot -s res://tests/editor_test.gd              # editor: click, drag, resize, save (needs a window)
+godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)
+```
+
+For an exported build, add `*.json` to the export preset's "Filters to export non-resource
+files" so the levels are included.
