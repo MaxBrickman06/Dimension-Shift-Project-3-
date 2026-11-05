@@ -31,8 +31,8 @@ func _run() -> void:
 	editor.queue_free()
 
 	# The round-wall level in the editor, with the wall selected.
-	state.current_file = "level_12.json"
-	state.editor_data = LevelData.load_file(LevelData.path_for("level_12.json"))
+	state.current_file = "level_11.json"
+	state.editor_data = LevelData.load_file(LevelData.path_for("level_11.json"))
 	editor = (load("res://scenes/level_editor.tscn") as PackedScene).instantiate()
 	root.add_child(editor)
 	await _frames(20)
@@ -42,7 +42,7 @@ func _run() -> void:
 	editor.queue_free()
 
 	# Wrapped onto the round wall, partway around.
-	state.play_data = LevelData.load_file(LevelData.path_for("level_12.json"))
+	state.play_data = LevelData.load_file(LevelData.path_for("level_11.json"))
 	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	root.add_child(game)
 	await _frames(10)
@@ -75,8 +75,8 @@ func _run() -> void:
 	await _frames(2)
 
 	# The moving-platform level in the editor, with the shuttle selected (shows its ghost).
-	state.current_file = "level_13.json"
-	state.editor_data = LevelData.load_file(LevelData.path_for("level_13.json"))
+	state.current_file = "level_12.json"
+	state.editor_data = LevelData.load_file(LevelData.path_for("level_12.json"))
 	editor = (load("res://scenes/level_editor.tscn") as PackedScene).instantiate()
 	root.add_child(editor)
 	await _frames(20)
@@ -100,7 +100,7 @@ func _run() -> void:
 	game.queue_free()
 	await _frames(2)
 
-	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15]:
+	for n in range(1, 15):
 		var file := "level_%02d.json" % n
 		state.current_file = file
 		state.play_data = LevelData.load_file(LevelData.path_for(file))

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Tests the round-wall mechanic: wrapping onto a wall, the orbiting camera, leaving onto the
 ## right thing, popping off the top or bottom, round walls in the normal 2D view, and that
-## level 12 can't be skipped with the normal flatten.
+## level 11 can't be skipped with the normal flatten.
 ## Run: godot --headless -s res://tests/round_wall_test.gd
 
 var main: Node
@@ -25,10 +25,10 @@ func _run() -> void:
 	quit(1 if failures > 0 else 0)
 
 
-## Level 12: the camera orbits with the player, and leaving lands on the real block.
+## Level 11: the camera orbits with the player, and leaving lands on the real block.
 func _test_camera_and_landing() -> void:
 	print("\n== camera follows the wall, leaving lands on the real block ==")
-	await _load_file("level_12.json")
+	await _load_file("level_11.json")
 	player.teleport(Vector3(0, 0.5, 4.4), true)
 	await _frames(10)
 	await _tap("rotate_left")
@@ -146,17 +146,17 @@ func _test_flat_view_and_top() -> void:
 	_unload()
 
 
-## Level 12 can only be solved by wrapping: the normal flatten, in every direction and from every
+## Level 11 can only be solved by wrapping: the normal flatten, in every direction and from every
 ## part of the start platform, never reaches the goal.
 func _test_no_shortcuts() -> void:
-	print("\n== level 12 has no normal-2D shortcut ==")
+	print("\n== level 11 has no normal-2D shortcut ==")
 	var wins := 0
 	var tries := 0
 	for x in [-2.5, 2.5]:
 		for z in [8.5, 6.0]:
 			for turns in 4:
 				for dir in [-1, 1]:
-					await _load_file("level_12.json")
+					await _load_file("level_11.json")
 					player.teleport(Vector3(x, 0.5, z), true)
 					await _frames(5)
 					rig.yaw = turns * PI * 0.5

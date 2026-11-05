@@ -21,7 +21,7 @@ func _run_all() -> void:
 		if _record and player != null and is_instance_valid(player):
 			_path.append(player.global_position))
 	await process_frame
-	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15]:
+	for n in range(1, 15):
 		var file := "level_%02d.json" % n
 		print("\n== %s ==" % file)
 		await _load(file)
@@ -145,7 +145,7 @@ func _route_level_10() -> void:  # Dimension Shift: everything.
 	await _run_2d(1, "", 400)
 
 
-func _route_level_12() -> void:  # Round Wall: wrap onto a tower and climb blocks lined up with it.
+func _route_level_11() -> void:  # Round Wall: wrap onto a tower and climb blocks lined up with it.
 	await _walk_to(Vector2(0.0, 4.4))
 	await _tap("switch_dimension")
 	await _frames(45)
@@ -156,7 +156,7 @@ func _route_level_12() -> void:  # Round Wall: wrap onto a tower and climb block
 	await _run_wrap("", 300)
 
 
-func _route_level_13() -> void:  # On the Move: ride a shuttle across a gap, then a lift up.
+func _route_level_12() -> void:  # On the Move: ride a shuttle across a gap, then a lift up.
 	var shuttle := _platform("Platform2")
 	var lift := _platform("Platform4")
 	await _wait_for(func() -> bool: return shuttle.global_position.x < 4.8, "the shuttle comes to the start")
@@ -171,13 +171,13 @@ func _route_level_13() -> void:  # On the Move: ride a shuttle across a gap, the
 	await _hop_to(Vector2(24.5, 0.0), "")
 
 
-func _route_level_14() -> void:  # Thin Ice: brake early on an ice bridge, then turn and jump.
+func _route_level_13() -> void:  # Thin Ice: brake early on an ice bridge, then turn and jump.
 	await _slide_to(Vector2(0.0, -14.0))
 	_check(player.floor_platform != null and player.floor_platform.surface == Platform.ICE, "stopped at the corner without sliding off")
 	await _hop_to(Vector2(12.0, -14.0), "")
 
 
-func _route_level_15() -> void:  # Honey Trap: skip the honey by flattening onto distant blocks.
+func _route_level_14() -> void:  # Honey Trap: skip the honey by flattening onto distant blocks.
 	await _flatten(0)
 	await _run_2d(1, "Platform4", 200, true)
 	await _run_2d(1, "", 500, true)

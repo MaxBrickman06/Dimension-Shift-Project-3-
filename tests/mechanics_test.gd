@@ -186,8 +186,8 @@ func _test_ice() -> void:
 	_check(flat_ice > 3.0, "ice is just as slippery in 2D (%.2f units)" % flat_ice)
 	_unload()
 
-	# Level 14: running straight at the corner and letting go just before it slides you off.
-	var data := LevelData.load_file(LevelData.path_for("level_14.json"))
+	# Level 13: running straight at the corner and letting go just before it slides you off.
+	var data := LevelData.load_file(LevelData.path_for("level_13.json"))
 	await _load(data)
 	rig.yaw = 0.0
 	Input.action_press("move_forward")
@@ -197,7 +197,7 @@ func _test_ice() -> void:
 			break
 	Input.action_release("move_forward")
 	await _frames(90)
-	_check(player.global_position.y < -1.0, "on level 14, letting go late slides you off the bridge (z=%.1f)" % player.global_position.z)
+	_check(player.global_position.y < -1.0, "on level 13, letting go late slides you off the bridge (z=%.1f)" % player.global_position.z)
 	_unload()
 
 	var save := _surface_level(Platform.ICE)
@@ -260,8 +260,8 @@ func _test_honey() -> void:
 	_check(absf(flat_jump - honey_jump) < 0.05, "honey works the same in 2D (%.2f)" % flat_jump)
 	_unload()
 
-	# Level 15: crossing the honey in 3D and jumping at the step never gets you up it.
-	await _load(LevelData.load_file(LevelData.path_for("level_15.json")))
+	# Level 14: crossing the honey in 3D and jumping at the step never gets you up it.
+	await _load(LevelData.load_file(LevelData.path_for("level_14.json")))
 	rig.yaw = 0.0
 	Input.action_press("move_right")
 	for i in 600:
@@ -276,7 +276,7 @@ func _test_honey() -> void:
 	Input.action_release("jump")
 	await _frames(10)
 	_check(player.global_position.y < 1.4 and player.floor_platform != null and player.floor_platform.surface == Platform.HONEY,
-		"on level 15, the step can't be jumped from the honey (stuck at %s)" % _fmt(player.global_position))
+		"on level 14, the step can't be jumped from the honey (stuck at %s)" % _fmt(player.global_position))
 	_unload()
 
 
