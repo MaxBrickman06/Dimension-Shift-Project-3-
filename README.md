@@ -42,6 +42,9 @@ Each level introduces one idea, and later levels build on earlier ones.
 The level select shows a card for each level with its number, name and a live 3D thumbnail.
 **Play** starts it; **Edit** opens it in the in-game level editor; **+ New level** starts a fresh one.
 **Fullscreen** (bottom right) switches to borderless fullscreen; the choice is remembered.
+Fullscreen only works when the game has its own window. If you run it from the Godot editor with
+the Game tab's **Embed Game on Next Play** option on, the game is a panel inside the editor, so a
+notice explains how to switch that off instead.
 
 In the editor:
 
@@ -126,6 +129,7 @@ godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
+godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)
 ```
 

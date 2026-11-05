@@ -31,10 +31,19 @@ i want you to make me a set of 10 levels each teaching mechanic or building upon
 (Project instructions: Name all design decisions you make, and provide a short description of
 everything added/changed. Add all prompts into a .txt file called "Prompts" and update it with
 every code push. Always push new code to the repository
-https://github.com/MaxBrickman06/Dimension-Shift-Project-3-)
+https://github.com/MaxBrickman06/Dimension-Shift-Project-3-
+I also want you to do a new push every time you carry out something i ask. If a prompt has
+multiple tasks, each task should get its own commit, named appropriately)
 
 I want you to add a new mechanic. I want there to be a new kind of 2d section that happens on
 rounded walls. when a player is flattened into 2d mode around a round wall, I want the camera to
 remain between the player and the wall, and rotate around it, similar to mario odyssey. I also
 want you to add fullscreen functionality to the game, as well as an easy "delete level" button
 in the level editor
+
+
+[2026-11-05] Fullscreen fix
+---------------------------
+when I try to fullscreen I get this message in the terminal and nothing happens
+
+Embedded window only supports Windowed mode.
