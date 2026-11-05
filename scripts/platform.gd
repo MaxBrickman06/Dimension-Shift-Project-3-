@@ -26,8 +26,8 @@ const ICE: String = "ice"
 const HONEY: String = "honey"
 ## Every surface type, in the order the editor lists them.
 const SURFACES: Array[String] = [NORMAL, ICE, HONEY]
-const ICE_COLOR: Color = Color(0.78, 0.92, 1.0)
-const HONEY_COLOR: Color = Color(0.93, 0.62, 0.12)
+const ICE_COLOR: Color = Color(0.55, 0.8, 1.0)
+const HONEY_COLOR: Color = Color(0.78, 0.42, 0.04)
 
 @export var size: Vector3 = Vector3(4.0, 1.0, 4.0):
 	set(value):
@@ -167,22 +167,23 @@ func _surface_material() -> StandardMaterial3D:
 	match surface:
 		ICE:
 			# Glassy and shiny, with a cold blue glow so it reads as ice even in shadow.
-			material.roughness = 0.05
-			material.metallic_specular = 1.0
+			material.roughness = 0.2
+			material.metallic_specular = 0.6
 			material.clearcoat_enabled = true
-			material.clearcoat = 1.0
+			material.clearcoat = 0.5
+			material.clearcoat_roughness = 0.1
 			material.emission_enabled = true
-			material.emission = Color(0.35, 0.6, 0.85)
-			material.emission_energy_multiplier = 0.25
+			material.emission = Color(0.2, 0.45, 0.8)
+			material.emission_energy_multiplier = 0.12
 		HONEY:
 			# Thick, wet-looking amber with a warm glow, like light coming through honey.
-			material.roughness = 0.2
-			material.metallic_specular = 0.8
+			material.roughness = 0.35
+			material.metallic_specular = 0.4
 			material.clearcoat_enabled = true
-			material.clearcoat = 0.6
+			material.clearcoat = 0.3
 			material.emission_enabled = true
-			material.emission = Color(0.85, 0.45, 0.05)
-			material.emission_energy_multiplier = 0.35
+			material.emission = Color(0.6, 0.25, 0.0)
+			material.emission_energy_multiplier = 0.15
 	return material
 
 
