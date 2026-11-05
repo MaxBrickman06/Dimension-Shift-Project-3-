@@ -35,10 +35,21 @@ and checks that its route picks up every coin.
   level with no coins).
 - **When you finish**, the level-complete screen shows `Coins: collected / total`.
 - **Falling** and respawning keeps the coins you have; **restarting** (R) starts the count over.
-- **In the editor**, **+ Coin** adds one; move, copy and delete it like anything else.
+- **In the editor**, **+ Add ▸ Coin** adds one; move, copy and delete it like anything else.
 - The built-in levels' coins were placed along each level's tested route (a quarter, half and
   three quarters of the way), so every coin is known to be reachable. To redo that after changing
   a level: `godot --headless -s res://tests/levels_test.gd -- --record-coins`.
+
+## Double jump power-up
+
+- **A glowing cyan orb with two up-arrows.** Touch it to pick it up; like coins, in 2D it only
+  has to line up with you on screen.
+- **For the rest of the level** you can press jump once more in mid-air. The extra jump is full
+  strength (honey doesn't weaken it) and comes back each time you land. A cyan ring puffs out
+  under you when you use it, and the HUD shows a **Double jump** badge under the coin counter.
+- **Falling** and respawning keeps it; **restarting** (R) or being squished takes it away.
+- **In the editor**, **+ Add ▸ Double jump power-up** adds it. A level can have at most one
+  (adding another selects the existing one), and it's optional.
 
 ## Controls
 
@@ -65,8 +76,10 @@ notice explains how to switch that off instead.
 
 In the editor:
 
-- **Coins:** **+ Coin** adds a collectable coin.
-- **Round walls:** **+ Round wall** adds a tower. Set its radius (R) and height (H) in the
+- **Adding things:** everything is in the **+ Add ▾** menu: platforms, round walls, coins, the
+  double jump power-up and signs.
+- **Coins:** **+ Add ▸ Coin** adds a collectable coin.
+- **Round walls:** **+ Add ▸ Round wall** adds a tower. Set its radius (R) and height (H) in the
   inspector.
 - **Delete level:** the red **Delete level** button removes the level's file after asking. (In an
   exported build, built-in levels can only be deleted from the Godot project.)
@@ -157,6 +170,7 @@ scripts/wrap_space.gd       Wrapped collision used while flattened onto a round 
 scripts/settings.gd         Saved settings: fullscreen, F11 / Alt+Enter (autoload)
 scripts/goal.gd             Level exit
 scripts/coin.gd             Collectable coin
+scripts/double_jump_pickup.gd  Double jump power-up
 scripts/hint.gd             Tutorial sign that appears when you're nearby
 scripts/hud.gd, pause_menu.gd, ui_style.gd   On-screen UI
 scripts/layers.gd           Physics layer constants
@@ -170,7 +184,7 @@ tests/                      Automated tests (see below)
 godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, squish restart, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
-godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins
+godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)

@@ -63,6 +63,8 @@ func _ready() -> void:
 		coins_total += 1
 		coin.collected.connect(_on_coin_collected)
 	hud.show_coins(0, coins_total)
+	for power: DoubleJumpPickup in level.find_children("*", "DoubleJumpPickup", false, false):
+		power.collected.connect(_on_double_jump_collected)
 
 	var title := "Playtest" if GameState.playtesting \
 		else "Level %d" % GameState.level_number(GameState.current_file)
@@ -409,6 +411,12 @@ func _restart() -> void:
 func _on_coin_collected() -> void:
 	coins_collected += 1
 	hud.show_coins(coins_collected, coins_total)
+
+
+func _on_double_jump_collected() -> void:
+	player.has_double_jump = true
+	hud.show_double_jump(true)
+	hud.flash("Double jump! Press %s again in mid-air" % GameInput.binding_text("jump"))
 
 
 ## The coin tally shown when the level is finished, e.g. "Coins: 2 / 3".

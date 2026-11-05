@@ -22,6 +22,7 @@ func _run() -> void:
 	await _test_ice()
 	await _test_honey()
 	await _test_coins()
+	await _test_double_jump()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -422,6 +423,87 @@ func _test_coins() -> void:
 	var loaded := LevelData.load_file(path)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(loaded.coins.size() == 1 and loaded.coins[0].is_equal_approx(Vector3(1, 2, 3)), "coins survive a save and reload")
+
+
+# --- Double jump ---------------------------------------------------------------------------------
+
+## Jumps from the floor, presses jump again `second_after` frames later, and returns the peak height.
+func _jump_peak(second_after: int) -> float:
+	var floor_y := player.global_position.y
+	Input.action_press("jump")
+	await _frames(second_after)
+	Input.action_release("jump")
+	await physics_frame
+	Input.action_press("jump")
+	var peak := floor_y
+	for i in 120:
+		await physics_frame
+		peak = maxf(peak, player.global_position.y)
+		if i > 5 and player.is_on_floor():
+			break
+	Input.action_release("jump")
+	await _frames(5)
+	return peak - floor_y
+
+
+func _test_double_jump() -> void:
+	print("\n== double jump power-up ==")
+	var data := LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 0)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(0, 0, 0), "size": Vector3(20, 1, 6), "color": Color.GRAY})
+	data.has_double_jump = true
+	data.double_jump_position = Vector3(5, 1.3, -10)  # Far back in depth: only lines up in 2D.
+	await _load(data)
+	var single := await _jump_peak(18)
+	_check(single < 1.6 and not player.has_double_jump, "without the power-up, a second press in mid-air does nothing (peak %.2f)" % single)
+	await _frames(20)
+	player.teleport(Vector3(5, 0.5, 0), true)
+	await _frames(5)
+	_check(not player.has_double_jump, "in 3D, a power-up far away in depth isn't picked up")
+	rig.yaw = 0.0
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.has_double_jump, "in 2D it only has to line up on screen")
+	var badge: Label = main.get_node("HUD").get("_double_jump_label")
+	_check(badge.visible, "the HUD shows the double jump badge")
+	await _tap("switch_dimension")
+	await _frames(45)
+	var double := await _jump_peak(18)
+	_check(double > single + 1.0, "with it, a second jump in mid-air goes much higher (peak %.2f vs %.2f)" % [double, single])
+	# Only one extra jump per trip through the air.
+	var floor_y := player.global_position.y
+	Input.action_press("jump")
+	await _frames(12)
+	for k in 3:
+		Input.action_release("jump")
+		await physics_frame
+		Input.action_press("jump")
+		await _frames(8)
+	var peak := floor_y
+	for i in 120:
+		await physics_frame
+		peak = maxf(peak, player.global_position.y)
+		if i > 5 and player.is_on_floor():
+			break
+	Input.action_release("jump")
+	_check(peak - floor_y < double + 0.3, "mashing jump gives only one extra jump (peak %.2f)" % (peak - floor_y))
+	await _frames(10)
+	_check(not player.air_jump_used, "landing gives the mid-air jump back")
+	player.teleport(Vector3(0, -40, 0), true)
+	await _frames(10)
+	_check(player.has_double_jump, "falling and respawning keeps the power-up")
+	_unload()
+
+	var path := "user://zz_mechanics_test.json"
+	data.save_file(path)
+	var loaded := LevelData.load_file(path)
+	_check(loaded.has_double_jump and loaded.double_jump_position.is_equal_approx(Vector3(5, 1.3, -10)), "the power-up survives a save and reload")
+	data.has_double_jump = false
+	data.save_file(path)
+	loaded = LevelData.load_file(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(not loaded.has_double_jump, "and a level without one saves without one")
 
 
 # --- Helpers -----------------------------------------------------------------------------------

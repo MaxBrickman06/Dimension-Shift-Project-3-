@@ -68,6 +68,8 @@ var _save_button: Button
 var _syncing: bool = false
 var _confirm_exit: ConfirmationDialog
 var _confirm_delete: ConfirmationDialog
+var _add_menu: MenuButton
+var _add_items: Array[Callable] = []
 
 
 func _ready() -> void:
@@ -123,6 +125,8 @@ func _kind(node: Node) -> String:
 		return "Round wall"
 	if node is Coin:
 		return "Coin"
+	if node is DoubleJumpPickup:
+		return "Double jump"
 	if node is Hint:
 		return "Sign"
 	if node is Goal:
@@ -193,6 +197,29 @@ func _add_coin_pick(coin: Coin) -> void:
 	shape.shape = box
 	body.add_child(shape)
 	coin.add_child(body)
+
+
+## Adds the level's double jump power-up, or selects it if there already is one.
+func _add_double_jump() -> void:
+	var existing := _double_jump()
+	if existing != null:
+		select_node(existing)
+		_show_toast("A level can only have one double jump power-up.")
+		return
+	var power := DoubleJumpPickup.new()
+	power.name = "DoubleJump"
+	power.position = Vector3(snappedf(_focus.x, SNAP), snappedf(_focus.y, SNAP) + 1.5, snappedf(_focus.z, SNAP))
+	level_root.add_child(power)
+	LevelBuilder.add_pick_body(power, Vector3(1.0, 1.0, 1.0), Vector3.ZERO)
+	_mark_dirty()
+	select_node(power)
+
+
+func _double_jump() -> DoubleJumpPickup:
+	for child in level_root.get_children():
+		if child is DoubleJumpPickup and not child.is_queued_for_deletion():
+			return child
+	return null
 
 
 func _add_sign() -> void:
@@ -614,6 +641,8 @@ func _local_box(node: Node3D) -> AABB:
 		return AABB(Vector3(-1.25, -0.4, -0.2), Vector3(2.5, 0.8, 0.4))
 	if node is Coin:
 		return AABB(Vector3(-0.4, -0.4, -0.4), Vector3(0.8, 0.8, 0.8))
+	if node is DoubleJumpPickup:
+		return AABB(Vector3(-0.5, -0.5, -0.5), Vector3(1.0, 1.0, 1.0))
 	if node is RoundWall:
 		var w := node as RoundWall
 		return AABB(Vector3(-w.radius, -w.height * 0.5, -w.radius), Vector3(w.radius * 2.0, w.height, w.radius * 2.0))
@@ -720,11 +749,21 @@ func _build_toolbar() -> void:
 	row.add_child(_name_edit)
 
 	row.add_child(VSeparator.new())
-	_button(row, "+ Platform", _add_platform)
-	_button(row, "+ Round wall", _add_round_wall).tooltip_text = \
-		"A round tower. Next to it, F flattens the player onto its curved surface."
-	_button(row, "+ Coin", _add_coin)
-	_button(row, "+ Sign", _add_sign)
+	# Everything that can be added lives in one menu, so the toolbar fits in a 1280-wide window.
+	_add_menu = MenuButton.new()
+	_add_menu.text = "+ Add  ▾"
+	_add_menu.flat = false
+	_add_menu.tooltip_text = "Add something to the level"
+	for state: String in ["normal", "hover", "pressed"]:
+		_add_menu.add_theme_stylebox_override(state, bar.theme.get_stylebox(state, "Button"))
+	row.add_child(_add_menu)
+	_add_items.clear()
+	_add_menu_item("Platform", _add_platform)
+	_add_menu_item("Round wall  (F next to it wraps onto its surface)", _add_round_wall)
+	_add_menu_item("Coin", _add_coin)
+	_add_menu_item("Double jump power-up  (one per level)", _add_double_jump)
+	_add_menu_item("Sign", _add_sign)
+	_add_menu.get_popup().id_pressed.connect(func(id: int) -> void: _add_items[id].call())
 	_button(row, "Copy", _duplicate_selected).tooltip_text = "Duplicate (Ctrl+D)"
 	_button(row, "Delete", _delete_selected)
 	row.add_child(VSeparator.new())
@@ -882,6 +921,9 @@ func _refresh_inspector() -> void:
 		"Coin":
 			_inspector_hint.text = "Touch it to collect it. Like the goal, in 2D it only has to line up on " \
 				+ "screen. The level-complete screen shows how many coins were found."
+		"Double jump":
+			_inspector_hint.text = "Picking this up lets the player jump once more in mid-air for the rest " \
+				+ "of the level. A level can have at most one, and doesn't need one."
 		"Sign":
 			_inspector_hint.text = "Signs appear when the player is within 7 units (real 3D distance)."
 		"Goal":
@@ -965,6 +1007,11 @@ func _row(parent: Control, label: String) -> HBoxContainer:
 	row.add_child(l)
 	parent.add_child(row)
 	return row
+
+
+func _add_menu_item(text: String, action: Callable) -> void:
+	_add_menu.get_popup().add_item(text, _add_items.size())
+	_add_items.append(action)
 
 
 func _button(parent: Control, text: String, action: Callable) -> Button:

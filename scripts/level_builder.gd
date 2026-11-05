@@ -16,7 +16,7 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 	parent.add_child(spawn)
 	if editor_mode:
 		_add_spawn_visual(spawn)
-		_add_pick_body(spawn, Vector3(0.9, 1.7, 0.9), Vector3(0, 0.85, 0))
+		add_pick_body(spawn, Vector3(0.9, 1.7, 0.9), Vector3(0, 0.85, 0))
 
 	var i := 0
 	for p in data.platforms:
@@ -51,14 +51,22 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 		coin.position = c
 		parent.add_child(coin)
 		if editor_mode:
-			_add_pick_body(coin, Vector3(0.8, 0.8, 0.8), Vector3.ZERO)
+			add_pick_body(coin, Vector3(0.8, 0.8, 0.8), Vector3.ZERO)
+
+	if data.has_double_jump:
+		var power := DoubleJumpPickup.new()
+		power.name = "DoubleJump"
+		power.position = data.double_jump_position
+		parent.add_child(power)
+		if editor_mode:
+			add_pick_body(power, Vector3(1.0, 1.0, 1.0), Vector3.ZERO)
 
 	var goal := Goal.new()
 	goal.name = "Goal"
 	goal.position = data.goal_position
 	parent.add_child(goal)
 	if editor_mode:
-		_add_pick_body(goal, Vector3(1.2, 1.2, 1.2), Vector3.ZERO)
+		add_pick_body(goal, Vector3(1.2, 1.2, 1.2), Vector3.ZERO)
 
 	if include_hints:
 		for h in data.hints:
@@ -66,7 +74,7 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 			hint.position = h["position"]
 			parent.add_child(hint)
 			if editor_mode:
-				_add_pick_body(hint, Vector3(2.5, 0.8, 0.4), Vector3.ZERO)
+				add_pick_body(hint, Vector3(2.5, 0.8, 0.4), Vector3.ZERO)
 
 
 ## Reads the current nodes under `parent` back into LevelData (used by the editor to save).
@@ -83,6 +91,9 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 			data.round_walls.append({"position": w.position, "radius": w.radius, "height": w.height, "color": w.color})
 		elif child is Coin:
 			data.coins.append((child as Coin).position)
+		elif child is DoubleJumpPickup and not child.is_queued_for_deletion():
+			data.has_double_jump = true
+			data.double_jump_position = (child as DoubleJumpPickup).position
 		elif child is Hint:
 			var h := child as Hint
 			data.hints.append({"position": h.position, "text": h.text})
@@ -144,6 +155,8 @@ static func lowest_point(data: LevelData) -> float:
 static func bounds(data: LevelData) -> AABB:
 	var box := AABB(data.spawn_position, Vector3.ZERO)
 	box = box.expand(data.goal_position)
+	if data.has_double_jump:
+		box = box.expand(data.double_jump_position)
 	for p in data.platforms:
 		for part in platform_boxes(p):
 			box = box.merge(part)
@@ -192,7 +205,8 @@ static func _add_spawn_visual(spawn: Node3D) -> void:
 	spawn.add_child(arrow)
 
 
-static func _add_pick_body(node: Node3D, box_size: Vector3, offset: Vector3) -> void:
+## A click target for the level editor on something that has no collision of its own.
+static func add_pick_body(node: Node3D, box_size: Vector3, offset: Vector3) -> void:
 	var body := StaticBody3D.new()
 	body.name = "EditorPick"
 	body.collision_layer = Layers.EDITOR_PICK

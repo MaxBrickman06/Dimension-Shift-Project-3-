@@ -120,6 +120,21 @@ func _run() -> void:
 	await _frames(2)
 	_check(_coins(level).size() == coins_before + 1, "Delete removes it")
 
+	# Double jump power-up: at most one per level.
+	editor.call("_add_double_jump")
+	await _frames(2)
+	var power := editor.get("selected") as DoubleJumpPickup
+	_check(power != null, "+ Add > Double jump adds one and selects it")
+	power.position = Vector3(2, 3, 1)
+	editor.call("_add_double_jump")
+	await _frames(2)
+	var powers := level.get_children().filter(func(n: Node) -> bool: return n is DoubleJumpPickup)
+	_check(powers.size() == 1 and editor.get("selected") == power, "adding a second one just selects the first")
+	editor.call("_duplicate_selected")
+	await _frames(2)
+	powers = level.get_children().filter(func(n: Node) -> bool: return n is DoubleJumpPickup)
+	_check(powers.size() == 1, "and it can't be copied")
+
 	# 2D preview views.
 	editor.call("_set_view", 1)
 	await _frames(2)
@@ -147,6 +162,7 @@ func _run() -> void:
 		"the round wall was saved (%d)" % reloaded.round_walls.size())
 	_check(reloaded.coins.size() == coins_before + 1 and reloaded.coins.any(func(c: Vector3) -> bool: return c.is_equal_approx(Vector3(3, 2, 4))),
 		"the coin was saved")
+	_check(reloaded.has_double_jump and reloaded.double_jump_position.is_equal_approx(Vector3(2, 3, 1)), "the double jump was saved")
 
 	# Playtest hand-off keeps the editor's version.
 	editor.call("_add_platform")

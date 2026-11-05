@@ -10,6 +10,7 @@ var _help_label: Label
 var _message_label: Label
 var _banner_label: Label
 var _coin_label: Label
+var _double_jump_label: Label
 var _message_tween: Tween
 
 
@@ -63,6 +64,16 @@ func _ready() -> void:
 	_coin_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 	_coin_label.visible = false
 
+	_double_jump_label = _make_label(20)
+	_double_jump_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_double_jump_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_double_jump_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_double_jump_label.offset_right = -24
+	_double_jump_label.offset_top = 52
+	_double_jump_label.text = "Double jump"
+	_double_jump_label.add_theme_color_override("font_color", DoubleJumpPickup.COLOR)
+	_double_jump_label.visible = false
+
 	show_3d()
 
 
@@ -82,6 +93,11 @@ func show_flat(view_turns: int) -> void:
 func show_coins(collected: int, total: int) -> void:
 	_coin_label.visible = total > 0
 	_coin_label.text = "Coins  %d / %d" % [collected, total]
+
+
+## Shows or hides the "Double jump" badge under the coin counter.
+func show_double_jump(on: bool) -> void:
+	_double_jump_label.visible = on
 
 
 func show_wrap() -> void:

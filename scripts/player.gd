@@ -21,6 +21,10 @@ const HEIGHT: float = 1.6
 ## Jumping from honey launches at this fraction of the normal jump speed
 ## (height goes with its square: 0.7 gives about half the height).
 @export var honey_jump: float = 0.7
+## The mid-air jump from the double jump power-up launches at this fraction of a normal jump.
+@export var double_jump_strength: float = 0.95
+
+signal double_jumped
 
 ## Axis the camera looks along in 2D (Vector3.AXIS_X or AXIS_Z), or -1 while in 3D.
 var flat_axis: int = -1
@@ -41,6 +45,10 @@ var wrap_wall: RoundWall = null
 var wrap_radius: float = 0.0
 ## While wrapped, the real platform (or round wall) whose wrapped copy the player stands on.
 var wrap_floor_source: Node3D = null
+## True once the double jump power-up has been picked up (for the rest of the level).
+var has_double_jump: bool = false
+## True after the mid-air jump has been used; landing gives it back.
+var air_jump_used: bool = false
 
 var _coyote: float = 0.0
 ## Surface of the last thing stood on, so a coyote-time jump just off honey is still weak.
@@ -82,12 +90,21 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		_coyote = coyote_time
 		_last_floor_surface = floor_surface()
+		air_jump_used = false
 	else:
 		_coyote -= delta
 
 	_jump_buffer -= delta
 	if Input.is_action_just_pressed("jump"):
-		_jump_buffer = jump_buffer_time
+		if _coyote <= 0.0 and has_double_jump and not air_jump_used:
+			# Double jump: a fresh, full-strength jump in mid-air (honey doesn't weaken it).
+			velocity.y = jump_velocity * double_jump_strength
+			air_jump_used = true
+			_jump_buffer = 0.0
+			_double_jump_puff()
+			double_jumped.emit()
+		else:
+			_jump_buffer = jump_buffer_time
 	if _jump_buffer > 0.0 and _coyote > 0.0:
 		velocity.y = jump_velocity * (honey_jump if _last_floor_surface == Platform.HONEY else 1.0)
 		_jump_buffer = 0.0
@@ -209,6 +226,40 @@ func _ride_wrapped_platform() -> void:
 ## While wrapped: the direction along the wall that is "right" on screen.
 func wrap_tangent() -> Vector3:
 	return Vector3.UP.cross(wrap_wall.radial(global_position))
+
+
+## The gap from the middle of the player's body to `point`, ignoring depth the way the current
+## view does: in 2D the depth axis doesn't count, and on a round wall only the angle around the
+## wall and the height count. Pickups, the goal and fields use it to decide "touching".
+func screen_offset(point: Vector3) -> Vector3:
+	var offset := global_position + Vector3.UP * (HEIGHT * 0.5) - point
+	if is_flat():
+		offset[flat_axis] = 0.0
+	elif is_wrapped():
+		var out := wrap_wall.radial(global_position)
+		offset -= out * offset.dot(out)
+	return offset
+
+
+## A ring of air that bursts out under the player's feet on a double jump.
+func _double_jump_puff() -> void:
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.35
+	torus.outer_radius = 0.45
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(DoubleJumpPickup.COLOR, 0.8)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	torus.material = material
+	ring.mesh = torus
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(ring)
+	ring.global_position = global_position + Vector3.UP * 0.1
+	var tween := ring.create_tween().set_parallel()
+	tween.tween_property(ring, "scale", Vector3(2.5, 1.0, 2.5), 0.35)
+	tween.tween_property(material, "albedo_color:a", 0.0, 0.35)
+	tween.chain().tween_callback(ring.queue_free)
 
 
 ## Moves the player without physics. Keeps velocity unless told otherwise.

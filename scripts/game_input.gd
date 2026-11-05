@@ -71,3 +71,40 @@ func _axis(action: StringName, axis: JoyAxis, direction: float) -> void:
 	ev.axis = axis
 	ev.axis_value = direction
 	InputMap.action_add_event(action, ev)
+
+
+## The keyboard / mouse bindings of `action` as readable text, e.g. "Space" or "F / Tab".
+func binding_text(action: StringName, limit: int = 2) -> String:
+	var names: PackedStringArray = []
+	if InputMap.has_action(action):
+		for ev in InputMap.action_get_events(action):
+			var text := event_text(ev)
+			if text != "" and names.size() < limit:
+				names.append(text)
+	return " / ".join(names) if not names.is_empty() else "(unbound)"
+
+
+## A keyboard key or mouse button as readable text ("" for gamepad events).
+static func event_text(ev: InputEvent) -> String:
+	if ev is InputEventKey:
+		var key := ev as InputEventKey
+		var code := key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+		var text := OS.get_keycode_string(code)
+		if key.alt_pressed:
+			text = "Alt+" + text
+		if key.shift_pressed:
+			text = "Shift+" + text
+		if key.ctrl_pressed:
+			text = "Ctrl+" + text
+		return text
+	if ev is InputEventMouseButton:
+		match (ev as InputEventMouseButton).button_index:
+			MOUSE_BUTTON_LEFT:
+				return "Left-click"
+			MOUSE_BUTTON_RIGHT:
+				return "Right-click"
+			MOUSE_BUTTON_MIDDLE:
+				return "Middle-click"
+			var other:
+				return "Mouse %d" % other
+	return ""
