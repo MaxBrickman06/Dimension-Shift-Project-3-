@@ -19,7 +19,6 @@ Each level introduces one idea, and later levels build on earlier ones.
 | 8 | Sidestep | Rotating to look from the side slips you past a wall without leaving 2D |
 | 9 | Leap | You can't flatten into something, so jump and flatten in mid-air to land on top of it |
 | 10 | Dimension Shift | Everything at once: mid-air flatten, a wall, rotating, and stairs |
-| 11 | New Level | An empty level made in the editor (yours to keep, edit or delete) |
 | 12 | Round Wall | F next to a round wall wraps you onto its curved surface; floating blocks line up into stairs around it |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable.
