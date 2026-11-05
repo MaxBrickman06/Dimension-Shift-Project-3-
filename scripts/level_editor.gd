@@ -58,6 +58,7 @@ var _size_spins: Array[SpinBox] = []
 var _wall_spins: Array[SpinBox] = []
 var _move_spins: Array[SpinBox] = []
 var _time_spin: SpinBox
+var _surface: OptionButton
 var _color_button: ColorPickerButton
 var _text_edit: TextEdit
 var _facing: OptionButton
@@ -185,6 +186,7 @@ func _duplicate_selected() -> void:
 		var copy := Platform.new()
 		copy.size = src.size
 		copy.color = src.color
+		copy.surface = src.surface
 		copy.move_offset = src.move_offset
 		copy.move_time = src.move_time
 		copy.position = src.position + Vector3(src.size.x + 1.0, 0, 0)
@@ -752,6 +754,19 @@ func _build_inspector() -> void:
 		selected.position = Vector3(_pos_spins[0].value, _pos_spins[1].value, _pos_spins[2].value))
 	_rows["size"] = _vector_row(box, "Size", _size_spins, SNAP, func() -> void:
 		(selected as Platform).size = Vector3(_size_spins[0].value, _size_spins[1].value, _size_spins[2].value))
+	var surface_row := _row(box, "Surface")
+	_surface = OptionButton.new()
+	_surface.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for surface_name in Platform.SURFACES:
+		_surface.add_item(surface_name.capitalize())
+	_surface.item_selected.connect(func(index: int) -> void:
+		if _syncing or not selected is Platform:
+			return
+		(selected as Platform).surface = Platform.SURFACES[index]
+		_rows["color"].visible = Platform.SURFACES[index] == Platform.NORMAL
+		_mark_dirty())
+	surface_row.add_child(_surface)
+	_rows["surface"] = surface_row
 	_rows["move"] = _vector_row(box, "Moves by", _move_spins, -500.0, func() -> void:
 		(selected as Platform).move_offset = Vector3(_move_spins[0].value, _move_spins[1].value, _move_spins[2].value)
 		_rows["time"].visible = (selected as Platform).is_moving())
@@ -826,7 +841,7 @@ func _refresh_inspector() -> void:
 	match kind:
 		"Platform":
 			_inspector_hint.text = "In 2D, a platform's collision stretches forever along the view direction. " \
-				+ "Set \"Moves by\" to make it a moving platform."
+				+ "Set \"Moves by\" to make it a moving platform. Ice is slippery."
 		"Round wall":
 			_inspector_hint.text = "Next to it, F flattens the player onto its curved surface and the camera " \
 				+ "orbits with them. Anything lined up with the wall from the camera counts as a ledge."
@@ -842,9 +857,11 @@ func _refresh_inspector() -> void:
 	_rows["position"].visible = selected != null
 	_rows["size"].visible = kind == "Platform"
 	_rows["move"].visible = kind == "Platform"
+	_rows["surface"].visible = kind == "Platform"
 	_rows["time"].visible = kind == "Platform" and (selected as Platform).is_moving()
 	_rows["wall"].visible = kind == "Round wall"
-	_rows["color"].visible = kind == "Platform" or kind == "Round wall"
+	_rows["color"].visible = kind == "Round wall" \
+		or (kind == "Platform" and (selected as Platform).surface == Platform.NORMAL)
 	_rows["text"].visible = kind == "Sign"
 	_rows["facing"].visible = kind == "Spawn point"
 	_sync_inspector_values()
@@ -862,6 +879,7 @@ func _sync_inspector_values() -> void:
 			_size_spins[i].set_value_no_signal(p.size[i])
 			_move_spins[i].set_value_no_signal(p.move_offset[i])
 		_time_spin.set_value_no_signal(p.move_time)
+		_surface.select(maxi(Platform.SURFACES.find(p.surface), 0))
 		_color_button.color = p.color
 	if selected is RoundWall:
 		var w := selected as RoundWall

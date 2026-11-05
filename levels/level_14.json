@@ -1,0 +1,90 @@
+{
+	"name": "Thin Ice",
+	"spawn": {
+		"position": [
+			0,
+			1,
+			1.5
+		],
+		"yaw_degrees": 0
+	},
+	"goal": [
+		12,
+		1.6,
+		-14
+	],
+	"platforms": [
+		{
+			"position": [
+				0,
+				0,
+				0
+			],
+			"size": [
+				6,
+				1,
+				6
+			],
+			"color": "#73b373"
+		},
+		{
+			"position": [
+				0,
+				0,
+				-9
+			],
+			"size": [
+				2,
+				1,
+				12
+			],
+			"color": "#8c99b3",
+			"surface": "ice"
+		},
+		{
+			"position": [
+				5,
+				0,
+				-14
+			],
+			"size": [
+				8,
+				1,
+				2
+			],
+			"color": "#8c99b3",
+			"surface": "ice"
+		},
+		{
+			"position": [
+				12,
+				0,
+				-14
+			],
+			"size": [
+				4,
+				1,
+				4
+			],
+			"color": "#e6bf59"
+		}
+	],
+	"hints": [
+		{
+			"position": [
+				0,
+				2.6,
+				-2.4
+			],
+			"text": "Ice! Once you're moving, you keep sliding.\nEase off early and stop before the corner."
+		},
+		{
+			"position": [
+				2.5,
+				2.6,
+				-12.2
+			],
+			"text": "Now head right,\nand jump the gap at the end."
+		}
+	]
+}

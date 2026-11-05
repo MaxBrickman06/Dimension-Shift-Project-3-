@@ -12,9 +12,19 @@ extends Node3D
 ## in and out at the ends. Its collision bodies are then AnimatableBody3Ds, so the physics engine
 ## carries a player standing on it (in 3D and in the flat 2D view). In the level editor and in
 ## thumbnails it stays put and shows a see-through "ghost" at the far end of its path instead.
+##
+## `surface` changes how the platform feels to stand on (see Player). Surfaces other than
+## NORMAL have a fixed, recognizable look so players can read them at a glance.
 
 ## How far the 2D collision is stretched along the depth axis. Large enough to cover any level.
 const FLAT_EXTENT: float = 1000.0
+
+const NORMAL: String = "normal"
+## Slippery: very little grip, so you keep sliding.
+const ICE: String = "ice"
+## Every surface type, in the order the editor lists them.
+const SURFACES: Array[String] = [NORMAL, ICE]
+const ICE_COLOR: Color = Color(0.78, 0.92, 1.0)
 
 @export var size: Vector3 = Vector3(4.0, 1.0, 4.0):
 	set(value):
@@ -26,6 +36,13 @@ const FLAT_EXTENT: float = 1000.0
 @export var color: Color = Color(0.55, 0.6, 0.7):
 	set(value):
 		color = value
+		_rebuild_mesh()
+		_rebuild_ghost()
+
+## What the platform is made of: one of SURFACES.
+@export var surface: String = NORMAL:
+	set(value):
+		surface = value if SURFACES.has(value) else NORMAL
 		_rebuild_mesh()
 		_rebuild_ghost()
 
@@ -126,11 +143,33 @@ func _rebuild_mesh() -> void:
 		add_child(_mesh_instance)
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.85
-	mesh.material = material
+	mesh.material = _surface_material()
 	_mesh_instance.mesh = mesh
+
+
+## The color the platform actually shows: its own, unless the surface has a fixed look.
+func display_color() -> Color:
+	match surface:
+		ICE:
+			return ICE_COLOR
+	return color
+
+
+func _surface_material() -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.albedo_color = display_color()
+	material.roughness = 0.85
+	match surface:
+		ICE:
+			# Glassy and shiny, with a cold blue glow so it reads as ice even in shadow.
+			material.roughness = 0.05
+			material.metallic_specular = 1.0
+			material.clearcoat_enabled = true
+			material.clearcoat = 1.0
+			material.emission_enabled = true
+			material.emission = Color(0.35, 0.6, 0.85)
+			material.emission_energy_multiplier = 0.25
+	return material
 
 
 ## The see-through copy at the far end of a moving platform's path, with a line along the path.
@@ -146,7 +185,7 @@ func _rebuild_ghost() -> void:
 	var box := BoxMesh.new()
 	box.size = size
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(color, 0.35)
+	material.albedo_color = Color(display_color(), 0.35)
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	box.material = material

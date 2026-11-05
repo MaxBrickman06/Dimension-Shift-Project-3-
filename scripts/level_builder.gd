@@ -26,6 +26,7 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 		platform.animate = not editor_mode
 		platform.size = p["size"]
 		platform.color = p["color"]
+		platform.surface = p.get("surface", Platform.NORMAL)
 		platform.move_offset = p.get("move_offset", Vector3.ZERO)
 		platform.move_time = p.get("move_time", 3.0)
 		platform.position = p["position"]
@@ -66,7 +67,7 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 		if child is Platform:
 			var p := child as Platform
 			data.platforms.append({"position": p.position, "size": p.size, "color": p.color,
-				"move_offset": p.move_offset, "move_time": p.move_time})
+				"move_offset": p.move_offset, "move_time": p.move_time, "surface": p.surface})
 		elif child is RoundWall:
 			var w := child as RoundWall
 			data.round_walls.append({"position": w.position, "radius": w.radius, "height": w.height, "color": w.color})

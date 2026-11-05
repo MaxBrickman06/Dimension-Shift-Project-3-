@@ -21,6 +21,7 @@ Each level introduces one idea, and later levels build on earlier ones.
 | 10 | Dimension Shift | Everything at once: mid-air flatten, a wall, rotating, and stairs |
 | 12 | Round Wall | F next to a round wall wraps you onto its curved surface; floating blocks line up into stairs around it |
 | 13 | On the Move | Moving platforms: ride a shuttle across a gap far too wide to jump, then a lift up to the goal |
+| 14 | Thin Ice | Ice keeps you sliding: ease off early on an L-shaped ice bridge, then jump the gap at the end |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable.
 
@@ -87,6 +88,14 @@ In the editor:
   but leaving 2D puts you onto it wherever it has got to.
 - **In the editor** they stay put and show a see-through copy at the far end of their path.
 
+## Surfaces
+
+Pick a platform's **Surface** in the editor. Special surfaces have a fixed look so they're easy to
+spot, and they work the same in 3D, in 2D and on round walls.
+
+- **Ice** (pale blue, glossy): almost no grip. Speeding up and slowing down take about 12 times
+  as long, so you keep sliding after you let go. Control in mid-air is normal.
+
 ## Round walls (2D on a curved surface)
 
 - **F right next to a round wall** (within 1.3 units of its surface) flattens you onto it instead
@@ -138,7 +147,7 @@ tests/                      Automated tests (see below)
 godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
-godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving)
+godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving), ice
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)

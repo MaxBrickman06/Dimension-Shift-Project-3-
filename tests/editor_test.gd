@@ -61,6 +61,13 @@ func _run() -> void:
 		"\"Moves by\" and time make it a moving platform")
 	_check(rows["time"].visible and target.get_node_or_null("MoveGhost") != null, "its time shows, and a ghost marks where it ends up")
 
+	# Surface: pick Ice from the dropdown.
+	var surface: OptionButton = editor.get("_surface")
+	surface.select(Platform.SURFACES.find(Platform.ICE))
+	surface.item_selected.emit(Platform.SURFACES.find(Platform.ICE))
+	_check(target.surface == Platform.ICE, "the Surface dropdown makes it ice")
+	_check(not rows["color"].visible, "and hides the color picker (ice has a fixed look)")
+
 	# Add, copy, delete.
 	editor.call("_add_platform")
 	await _frames(2)
@@ -120,6 +127,7 @@ func _run() -> void:
 	_check((first["position"] as Vector3).is_equal_approx(moved), "the dragged position was saved")
 	_check(is_equal_approx((first["size"] as Vector3).x, 9.0), "the new size was saved")
 	_check((first["move_offset"] as Vector3).is_equal_approx(Vector3(0, 3, 0)), "the movement was saved")
+	_check(first["surface"] == Platform.ICE, "the surface was saved")
 	_check(LevelData.list_files().has(TEST_FILE), "the new level shows up in the level list")
 	_check(reloaded.round_walls.size() == 1 and is_equal_approx(reloaded.round_walls[0]["radius"], 4.0),
 		"the round wall was saved (%d)" % reloaded.round_walls.size())

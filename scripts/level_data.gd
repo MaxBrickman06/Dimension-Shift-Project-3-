@@ -14,7 +14,8 @@ var spawn_position: Vector3 = Vector3(0.0, 1.0, 0.0)
 var spawn_yaw: float = 0.0
 var goal_position: Vector3 = Vector3(0.0, 1.6, -8.0)
 ## Each: {"position": Vector3, "size": Vector3, "color": Color,
-##        "move_offset": Vector3 (zero = doesn't move), "move_time": float (seconds one way)}
+##        "move_offset": Vector3 (zero = doesn't move), "move_time": float (seconds one way),
+##        "surface": String (one of Platform.SURFACES)}
 var platforms: Array[Dictionary] = []
 ## Each: {"position": Vector3, "text": String}
 var hints: Array[Dictionary] = []
@@ -52,6 +53,7 @@ static func load_file(path: String) -> LevelData:
 			"color": Color.html(str(p.get("color", "#8c99b3"))),
 			"move_offset": _vec(p.get("move", {}).get("offset", [0, 0, 0])),
 			"move_time": float(p.get("move", {}).get("time", 3.0)),
+			"surface": str(p.get("surface", Platform.NORMAL)),
 		})
 	for h: Dictionary in d.get("hints", []):
 		data.hints.append({"position": _vec(h.get("position", [0, 2, 0])), "text": str(h.get("text", ""))})
@@ -75,6 +77,8 @@ func to_dict() -> Dictionary:
 		}
 		# Optional keys are only written when used, so older levels keep their short format.
 		var offset: Vector3 = p.get("move_offset", Vector3.ZERO)
+		if p.get("surface", Platform.NORMAL) != Platform.NORMAL:
+			out_p["surface"] = p["surface"]
 		if offset.length_squared() > 0.0001:
 			out_p["move"] = {"offset": _arr(offset), "time": snappedf(p.get("move_time", 3.0), 0.01)}
 		out_platforms.append(out_p)

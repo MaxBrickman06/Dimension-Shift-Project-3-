@@ -18,6 +18,7 @@ func _run() -> void:
 	await _test_moving_2d()
 	await _test_moving_round_wall()
 	_test_moving_data()
+	await _test_ice()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -131,6 +132,82 @@ func _test_moving_data() -> void:
 	_check(not editor_plat.is_physics_processing() and editor_plat.get_node_or_null("MoveGhost") != null,
 		"in the editor it stays put and shows a ghost where it ends up")
 	holder.free()
+
+
+# --- Ice ---------------------------------------------------------------------------------------
+
+## A wide floor: normal on the left (x < 0), the given surface on the right (x > 0).
+func _surface_level(surface: String) -> LevelData:
+	var data := LevelData.new()
+	data.spawn_position = Vector3(-20, 0.6, 0)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(-15, 0, 0), "size": Vector3(30, 1, 10), "color": Color.GRAY})
+	data.platforms.append({"position": Vector3(15, 0, 0), "size": Vector3(30, 1, 10), "color": Color.GRAY, "surface": surface})
+	return data
+
+
+## Runs right at full speed starting at x = `from_x`, lets go at x = `release_x`, and returns how
+## far the player slides after letting go.
+func _slide_distance(from_x: float, release_x: float) -> float:
+	player.teleport(Vector3(from_x, 0.6, 0), true)
+	await _frames(10)
+	Input.action_press("move_right")
+	for i in 300:
+		await physics_frame
+		if player.global_position.x >= release_x:
+			break
+	Input.action_release("move_right")
+	var released := player.global_position.x
+	await _frames(150)
+	return player.global_position.x - released
+
+
+func _test_ice() -> void:
+	print("\n== ice ==")
+	await _load(_surface_level(Platform.ICE))
+	rig.yaw = 0.0
+	var normal := await _slide_distance(-25.0, -12.0)
+	var ice := await _slide_distance(2.0, 10.0)
+	_check(normal < 0.8, "on normal ground you stop almost at once (%.2f units)" % normal)
+	_check(ice > 3.0, "on ice you keep sliding (%.2f units)" % ice)
+	player.teleport(Vector3(4, 0.6, 0), true)
+	await _frames(10)
+	Input.action_press("move_right")
+	await _frames(12)
+	Input.action_release("move_right")
+	var speed_on_ice := player.velocity.length()
+	_check(speed_on_ice < 2.0, "and it takes a while to get going on ice (%.1f of %.0f speed after 0.2 s)" % [speed_on_ice, player.move_speed])
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_flat(), "flattened on ice")
+	var flat_ice := await _slide_distance(4.0, 12.0)
+	_check(flat_ice > 3.0, "ice is just as slippery in 2D (%.2f units)" % flat_ice)
+	_unload()
+
+	# Level 14: running straight at the corner and letting go just before it slides you off.
+	var data := LevelData.load_file(LevelData.path_for("level_14.json"))
+	await _load(data)
+	rig.yaw = 0.0
+	Input.action_press("move_forward")
+	for i in 300:
+		await physics_frame
+		if player.global_position.z < -12.0:
+			break
+	Input.action_release("move_forward")
+	await _frames(90)
+	_check(player.global_position.y < -1.0, "on level 14, letting go late slides you off the bridge (z=%.1f)" % player.global_position.z)
+	_unload()
+
+	var save := _surface_level(Platform.ICE)
+	var dict := save.to_dict()
+	_check(dict["platforms"][1].get("surface") == "ice" and not dict["platforms"][0].has("surface"),
+		"only non-normal surfaces are written to the level file")
+	var path := "user://zz_mechanics_test.json"
+	save.save_file(path)
+	var loaded := LevelData.load_file(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_check(loaded.platforms[1]["surface"] == Platform.ICE and loaded.platforms[0]["surface"] == Platform.NORMAL,
+		"surfaces survive a save and reload")
 
 
 # --- Helpers -----------------------------------------------------------------------------------

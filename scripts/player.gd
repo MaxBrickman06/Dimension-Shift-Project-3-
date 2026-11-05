@@ -14,6 +14,8 @@ const HEIGHT: float = 1.6
 @export var coyote_time: float = 0.1
 ## A jump pressed this long before landing still happens on landing.
 @export var jump_buffer_time: float = 0.12
+## On ice, speeding up and slowing down happen this many times as fast as normal.
+@export var ice_grip: float = 0.08
 
 ## Axis the camera looks along in 2D (Vector3.AXIS_X or AXIS_Z), or -1 while in 3D.
 var flat_axis: int = -1
@@ -91,16 +93,17 @@ func _physics_process(delta: float) -> void:
 		wish = right * input_dir.x - forward * input_dir.y
 	wish = wish.limit_length(1.0)
 
+	var accel := acceleration * surface_grip()
 	if is_wrapped():
 		# Only speed along the wall matters; its direction is re-aimed every frame so the
 		# player follows the curve instead of flying off along a straight line.
 		var tangent := wrap_tangent()
 		var speed := Vector3(velocity.x, 0.0, velocity.z).dot(tangent)
-		speed = move_toward(speed, input_dir.x * move_speed, acceleration * delta)
+		speed = move_toward(speed, input_dir.x * move_speed, accel * delta)
 		velocity = tangent * speed + Vector3.UP * velocity.y
 	else:
 		var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-		horizontal = horizontal.move_toward(wish * move_speed, acceleration * delta)
+		horizontal = horizontal.move_toward(wish * move_speed, accel * delta)
 		var v := Vector3(horizontal.x, velocity.y, horizontal.z)
 		if is_flat():
 			v[flat_axis] = 0.0
@@ -117,6 +120,22 @@ func _physics_process(delta: float) -> void:
 
 	_update_floor_platform()
 	_face(wish)
+
+
+## The surface of whatever the player is standing on (Platform.NORMAL when not on a platform),
+## or "" in mid-air. In 2D and on round walls this is the platform whose copy is underfoot.
+func floor_surface() -> String:
+	if not is_on_floor():
+		return ""
+	var source: Node = wrap_floor_source if is_wrapped() else floor_platform
+	if not is_instance_valid(source):  # Freed when the level is being unloaded.
+		return Platform.NORMAL
+	return (source as Platform).surface if source is Platform else Platform.NORMAL
+
+
+## How much grip the current surface gives (1 = normal). Mid-air control is normal.
+func surface_grip() -> float:
+	return ice_grip if floor_surface() == Platform.ICE else 1.0
 
 
 func is_flat() -> bool:

@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 func _run_all() -> void:
 	await process_frame
-	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13]:
+	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14]:
 		var file := "level_%02d.json" % n
 		print("\n== %s ==" % file)
 		await _load(file)
@@ -155,6 +155,12 @@ func _route_level_13() -> void:  # On the Move: ride a shuttle across a gap, the
 	await _wait_for(func() -> bool: return lift.global_position.y > 3.8, "the lift reaches the top")
 	_check(player.floor_platform == lift and player.global_position.y > 4.0, "rode the lift up (%s)" % _fmt(player.global_position))
 	await _hop_to(Vector2(24.5, 0.0), "")
+
+
+func _route_level_14() -> void:  # Thin Ice: brake early on an ice bridge, then turn and jump.
+	await _slide_to(Vector2(0.0, -14.0))
+	_check(player.floor_platform != null and player.floor_platform.surface == Platform.ICE, "stopped at the corner without sliding off")
+	await _hop_to(Vector2(12.0, -14.0), "")
 
 
 # --- Helpers -----------------------------------------------------------------------------------
@@ -318,6 +324,28 @@ func _walk_onto(platform: Platform) -> void:
 		Input.action_release(a)
 	await _frames(5)
 	_check(player.floor_platform == platform, "stepped onto %s (%s)" % [platform.name, _fmt(player.global_position)])
+
+
+## Moves in 3D to an (x, z) point on a slippery floor, easing off early enough to stop there.
+## Aims for the speed from which the player can still stop in time with ice grip.
+func _slide_to(target: Vector2) -> void:
+	rig.yaw = 0.0
+	var brake := player.acceleration * player.ice_grip
+	for i in 900:
+		await physics_frame
+		var d := target - Vector2(player.global_position.x, player.global_position.z)
+		var v := Vector2(player.velocity.x, player.velocity.z)
+		if d.length() < 0.25 and v.length() < 0.3:
+			break
+		var speed := minf(player.move_speed, sqrt(2.0 * brake * d.length()) * 0.8)
+		var want := d.normalized() * speed / player.move_speed
+		_set_axis("move_right", "move_left", want.x)
+		_set_axis("move_back", "move_forward", want.y)
+	for a in ["move_right", "move_left", "move_back", "move_forward"]:
+		Input.action_release(a)
+	await _frames(20)
+	var pos := Vector2(player.global_position.x, player.global_position.z)
+	_check(pos.distance_to(target) < 0.6, "slid to %s and stopped (at %s)" % [target, _fmt(player.global_position)])
 
 
 ## Holds a direction for a while (used to show that a wall blocks the way).
