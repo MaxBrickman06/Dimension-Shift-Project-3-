@@ -905,7 +905,7 @@ func _build_inspector() -> void:
 		if _syncing or not selected is Platform:
 			return
 		(selected as Platform).surface = Platform.SURFACES[index]
-		_rows["color"].visible = Platform.SURFACES[index] == Platform.NORMAL
+		_rows["color"].visible = Platform.SURFACES[index] in [Platform.NORMAL, Platform.ONE_WAY]
 		_mark_dirty())
 	surface_row.add_child(_surface)
 	_rows["surface"] = surface_row
@@ -983,7 +983,7 @@ func _refresh_inspector() -> void:
 	match kind:
 		"Platform":
 			_inspector_hint.text = "In 2D, a platform's collision stretches forever along the view direction. " \
-				+ "Set \"Moves by\" to make it a moving platform. Ice is slippery; honey is slow and weakens jumps."
+				+ "Set \"Moves by\" to make it a moving platform. Ice is slippery; honey is slow and weakens jumps; one way can be jumped through from below."
 		"Round wall":
 			_inspector_hint.text = "Next to it, F flattens the player onto its curved surface and the camera " \
 				+ "orbits with them. Anything lined up with the wall from the camera counts as a ledge."
@@ -1016,7 +1016,7 @@ func _refresh_inspector() -> void:
 	_rows["time"].visible = kind == "Platform" and (selected as Platform).is_moving()
 	_rows["wall"].visible = kind == "Round wall"
 	_rows["color"].visible = kind == "Round wall" \
-		or (kind == "Platform" and (selected as Platform).surface == Platform.NORMAL)
+		or (kind == "Platform" and (selected as Platform).surface in [Platform.NORMAL, Platform.ONE_WAY])
 	_rows["text"].visible = kind == "Sign"
 	_rows["facing"].visible = kind == "Spawn point"
 	_sync_inspector_values()

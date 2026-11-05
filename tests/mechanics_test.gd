@@ -26,6 +26,7 @@ func _run() -> void:
 	await _test_compass()
 	await _test_camera_lock()
 	await _test_spikes()
+	await _test_one_way()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -717,6 +718,94 @@ func _test_spikes() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(loaded.spikes.size() == 1 and loaded.spikes[0]["direction"] == Spikes.UP
 		and (loaded.spikes[0]["size"] as Vector3).is_equal_approx(Vector3(1, 0.5, 1)), "spikes survive a save and reload")
+
+
+# --- One-way platforms -----------------------------------------------------------------------------
+
+## Holds jump until the player has gone up and come back down onto something; returns its height.
+func _jump_and_land() -> float:
+	Input.action_press("jump")
+	await _frames(3)
+	for i in 120:
+		await physics_frame
+		if i > 5 and player.is_on_floor():
+			break
+	Input.action_release("jump")
+	await _frames(5)
+	return player.global_position.y
+
+
+func _test_one_way() -> void:
+	print("\n== one-way platforms ==")
+	var data := LevelData.new()
+	data.spawn_position = Vector3(5, 0.6, 0)  # Right under the one-way platform.
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(4, 0, 0), "size": Vector3(30, 1, 8), "color": Color.GRAY})
+	data.platforms.append({"position": Vector3(5, 1.25, 0), "size": Vector3(4, 0.5, 4), "color": Color.GRAY, "surface": Platform.ONE_WAY})
+	data.platforms.append({"position": Vector3(5, 1.25, -12), "size": Vector3(4, 0.5, 2), "color": Color.GRAY, "surface": Platform.ONE_WAY})
+	await _load(data)
+	var one_way := _platform("Platform2")
+	_check(one_way.is_one_way() and one_way.is_in_group("one_way"), "a platform with the one-way surface")
+	_check(not player.is_on_floor() or player.floor_platform != one_way, "standing under it (overlapping it) is fine")
+	var landed := await _jump_and_land()
+	_check(player.floor_platform == one_way and absf(landed - 1.5) < 0.05, "jumping up through it from below lands on top (y %.2f)" % landed)
+	await _frames(60)
+	_check(player.floor_platform == one_way and absf(player.global_position.y - 1.5) < 0.05, "and the top stays solid")
+	# Its sides don't block you either.
+	player.teleport(Vector3(0, 0.5, 0), true)
+	rig.yaw = 0.0
+	await _frames(5)
+	Input.action_press("move_right")
+	await _frames(120)
+	Input.action_release("move_right")
+	_check(player.global_position.x > 8.0 and player.global_position.y < 0.6, "walking into its side passes through (x %.1f)" % player.global_position.x)
+	# 2D: a one-way platform far back in depth works the same once it lines up.
+	player.teleport(Vector3(5, 0.5, 2.5), true)
+	await _frames(5)
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_flat(), "flattening while overlapping a one-way platform is allowed")
+	landed = await _jump_and_land()
+	_check(absf(landed - 1.5) < 0.05 and player.is_on_floor(), "in 2D you jump up through it and land on top too (y %.2f)" % landed)
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(not player.is_flat() and absf(player.global_position.y - 1.5) < 0.1 and player.floor_platform != null and player.floor_platform.is_one_way(),
+		"back in 3D you're on top of a one-way platform")
+	_unload()
+
+	# A moving one: riding it never drops you, and it passing down through you never squishes.
+	data = LevelData.new()
+	data.spawn_position = Vector3(0, 2.1, 0)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(0, 0, 0), "size": Vector3(14, 1, 6), "color": Color.GRAY})
+	data.platforms.append({"position": Vector3(0, 1.75, 0), "size": Vector3(3, 0.5, 3), "color": Color.GRAY, "surface": Platform.ONE_WAY,
+		"move_offset": Vector3(0, 3, 0), "move_time": 1.0})
+	await _load(data)
+	var lift := _platform("Platform2")
+	var gaps: Array[float] = []
+	for i in 6:
+		await _frames(20)
+		gaps.append(absf(player.global_position.y - lift.get_world_aabb().end.y))
+	_check(gaps.max() < 0.15 and player.floor_platform == lift, "riding a moving one-way platform up and down keeps you on it")
+	player.teleport(Vector3(0, 0.5, 0), true)  # Underneath it now.
+	await _frames(130)
+	_check(not main.get("dead"), "a one-way platform moving down through you doesn't squish you")
+	_unload()
+
+	# On a round wall: jump up through its band and land on it.
+	data = LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 4.4)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(0, 0, 6), "size": Vector3(6, 1, 6), "color": Color.GRAY})
+	data.platforms.append({"position": Vector3(0, 1.25, 14), "size": Vector3(2, 0.5, 2), "color": Color.GRAY, "surface": Platform.ONE_WAY})
+	data.round_walls.append({"position": Vector3(0, 4, 0), "radius": 3.5, "height": 10.0, "color": Color.GRAY})
+	await _load(data)
+	await _tap("switch_dimension")
+	await _frames(45)
+	landed = await _jump_and_land()
+	_check(player.is_wrapped() and absf(landed - 1.5) < 0.05 and player.wrap_floor_source == _platform("Platform2"),
+		"wrapped onto a round wall, you jump up through a lined-up one-way platform and land on it (y %.2f)" % landed)
+	_unload()
 
 
 # --- Helpers -----------------------------------------------------------------------------------

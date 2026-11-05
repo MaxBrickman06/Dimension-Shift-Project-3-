@@ -24,6 +24,8 @@ var radius: float
 
 ## [source Platform, band body] for every moving platform, refreshed each physics frame.
 var _moving: Array[Array] = []
+## source node -> its band body.
+var _bands: Dictionary = {}
 
 
 ## Builds the wrapped copy of everything in `sources` (the level's nodes) for `wall`, with the
@@ -31,6 +33,7 @@ var _moving: Array[Array] = []
 static func create(round_wall: RoundWall, sources: Array[Node], circle_radius: float) -> WrapSpace:
 	var space := WrapSpace.new()
 	space.name = "WrapSpace"
+	space.add_to_group("wrap_space")
 	space.wall = round_wall
 	space.radius = circle_radius
 	for node in sources:
@@ -108,8 +111,14 @@ func _add_band(source: Node3D, span: Vector2, heights: Vector2) -> StaticBody3D:
 	body.set_meta("wrap_source", source)
 	body.set_meta("wrap_span", span)
 	add_child(body)
+	_bands[source] = body
 	_fill_band(body, span, heights)
 	return body
+
+
+## The band built for `source` (a platform or round wall), or null.
+func band_for(source: Node3D) -> StaticBody3D:
+	return _bands.get(source)
 
 
 ## Adds the convex pieces that make up a band spanning `span` (angles) and `heights`.

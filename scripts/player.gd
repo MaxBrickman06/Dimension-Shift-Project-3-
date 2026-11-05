@@ -21,6 +21,10 @@ const HEIGHT: float = 1.6
 ## Jumping from honey launches at this fraction of the normal jump speed
 ## (height goes with its square: 0.7 gives about half the height).
 @export var honey_jump: float = 0.7
+## A one-way platform is solid only while the player's feet are no more than this far below
+## its top (so standing on one that's rising doesn't drop you through it).
+const ONE_WAY_TOLERANCE: float = 0.12
+
 ## The mid-air jump from the double jump power-up launches at this fraction of a normal jump.
 @export var double_jump_strength: float = 0.95
 
@@ -141,6 +145,7 @@ func _physics_process(delta: float) -> void:
 			v[flat_axis] = 0.0
 		velocity = v
 
+	_update_one_way(global_position.y)
 	move_and_slide()
 
 	if is_flat():
@@ -286,6 +291,9 @@ func is_crushed() -> bool:
 			continue
 		var source: Variant = body.get_meta("wrap_source") if body.has_meta("wrap_source") else body.get_parent()
 		if source is Platform and is_instance_valid(source) and (source as Platform).is_moving():
+			# A moving one-way platform passes through you unless you're on top of it.
+			if (source as Platform).is_one_way() and not one_way_solid(source as Platform, global_position.y):
+				continue
 			return true
 	return false
 
@@ -318,13 +326,62 @@ func _touching_wrapped_spikes() -> bool:
 	return false
 
 
+## One-way platforms: each is solid only while the player's feet (at height `feet`) are at or
+## above its top. Otherwise the player passes through it, from below or from the side, by
+## ignoring its collision bodies (its 3D box, its flat copies and its band on a round wall).
+func _update_one_way(feet: float) -> void:
+	for node in get_tree().get_nodes_in_group("one_way"):
+		var platform := node as Platform
+		var solid := one_way_solid(platform, feet)
+		for body in _one_way_bodies(platform):
+			if solid:
+				remove_collision_exception_with(body)
+			else:
+				add_collision_exception_with(body)
+
+
+## True if a one-way platform holds up feet at height `feet`. On the way up it only catches
+## you once your feet are clear of its top; standing or falling, a little below still counts, so
+## riding one that moves up never drops you through it.
+func one_way_solid(platform: Platform, feet: float) -> bool:
+	var top := platform.get_world_aabb().end.y
+	if velocity.y > 0.5 and not is_on_floor():
+		return feet >= top - 0.02
+	return feet >= top - ONE_WAY_TOLERANCE - absf(platform.last_delta.y)
+
+
+## A one-way platform's collision bodies, including its band on the round wall the player is on.
+func _one_way_bodies(platform: Platform) -> Array[PhysicsBody3D]:
+	var out: Array[PhysicsBody3D] = platform.bodies.duplicate()
+	var space := get_tree().get_first_node_in_group("wrap_space") as WrapSpace
+	if space != null and not space.is_queued_for_deletion():
+		var band := space.band_for(platform)
+		if band != null:
+			out.append(band)
+	return out
+
+
+## RIDs of the one-way platforms a body with its feet at `feet` would pass through.
+func _passable_rids(feet: float) -> Array[RID]:
+	var out: Array[RID] = []
+	for node in get_tree().get_nodes_in_group("one_way"):
+		var platform := node as Platform
+		if not one_way_solid(platform, feet):
+			for body in _one_way_bodies(platform):
+				out.append(body.get_rid())
+	return out
+
+
 ## True if the player's body, placed at `pos`, would be inside anything on `mask`.
+## One-way platforms the player would pass through there don't count.
 func overlaps_at(pos: Vector3, mask: int) -> bool:
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = _probe_shape
 	params.transform = Transform3D(Basis.IDENTITY, pos + Vector3.UP * (HEIGHT * 0.5))
 	params.collision_mask = mask
-	params.exclude = [get_rid()]
+	var exclude: Array[RID] = [get_rid()]
+	exclude.append_array(_passable_rids(pos.y))
+	params.exclude = exclude
 	return not get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty()
 
 

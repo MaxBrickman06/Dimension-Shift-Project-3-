@@ -24,8 +24,12 @@ const NORMAL: String = "normal"
 const ICE: String = "ice"
 ## Sticky: slow to walk on, and jumps from it are much lower.
 const HONEY: String = "honey"
+## Semi-solid: you can jump up through it from below (or walk through its sides); only its top
+## is solid, and only once your feet are above it. See Player._update_one_way().
+const ONE_WAY: String = "one_way"
 ## Every surface type, in the order the editor lists them.
-const SURFACES: Array[String] = [NORMAL, ICE, HONEY]
+const SURFACES: Array[String] = [NORMAL, ICE, HONEY, ONE_WAY]
+const ONE_WAY_SHADER: Shader = preload("res://shaders/one_way.gdshader")
 const ICE_COLOR: Color = Color(0.55, 0.8, 1.0)
 const HONEY_COLOR: Color = Color(0.78, 0.42, 0.04)
 
@@ -73,6 +77,8 @@ var _ghost: MeshInstance3D
 var _solid_shape: BoxShape3D
 var _flat_z_shape: BoxShape3D
 var _flat_x_shape: BoxShape3D
+## The collision bodies (3D, flat Z, flat X), so one-way platforms can be passed through.
+var bodies: Array[PhysicsBody3D] = []
 
 
 func _ready() -> void:
@@ -86,6 +92,12 @@ func _ready() -> void:
 	_flat_z_shape = _add_body("FlatZ", Layers.FLAT_Z)
 	_flat_x_shape = _add_body("FlatX", Layers.FLAT_X)
 	_update_shapes()
+	if surface == ONE_WAY:
+		add_to_group("one_way")
+
+
+func is_one_way() -> bool:
+	return surface == ONE_WAY
 
 
 func is_moving() -> bool:
@@ -129,6 +141,7 @@ func _add_body(body_name: String, layer: int) -> BoxShape3D:
 	shape.shape = box
 	body.add_child(shape)
 	add_child(body)
+	bodies.append(body)
 	return box
 
 
@@ -160,7 +173,14 @@ func display_color() -> Color:
 	return color
 
 
-func _surface_material() -> StandardMaterial3D:
+func _surface_material() -> Material:
+	if surface == ONE_WAY:
+		# Diagonal stripes with gaps between them, like Minecraft's world border.
+		var striped := ShaderMaterial.new()
+		striped.shader = ONE_WAY_SHADER
+		striped.set_shader_parameter("stripe_color", color)
+		striped.set_shader_parameter("box_size", size)
+		return striped
 	var material := StandardMaterial3D.new()
 	material.albedo_color = display_color()
 	material.roughness = 0.85

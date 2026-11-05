@@ -170,6 +170,13 @@ spot, and they work the same in 3D, in 2D and on round walls.
   which is about half the height (roughly 0.65 instead of 1.3 units), so you can't climb a
   1-unit step from it. A jump just after stepping off honey is still weak.
 
+- **One way** (diagonal stripes of the platform's own color with empty gaps between them, like
+  Minecraft's world border, with a solid frame around each face): you can jump up through it from
+  below, and walk through its sides; only its top is solid, and only once your feet are above it.
+  Works the same in 3D, in 2D (lined up on screen) and on round walls. Standing on a moving one
+  never drops you through it, and one moving down through you never squishes you. Unlike ice and
+  honey, its color can still be picked.
+
 ## Round walls (2D on a curved surface)
 
 - **F right next to a round wall** (within 1.3 units of its surface) flattens you onto it instead
@@ -204,6 +211,7 @@ scripts/level_thumbnail.gd  Live miniature render of a level
 scripts/level_editor.gd     The editor
 scripts/game_state.gd       Remembers the current level and moves between screens (autoload)
 scripts/platform.gd         Box platform with 3D + flat collision
+shaders/one_way.gdshader    The striped look of one-way platforms
 scripts/round_wall.gd       Round wall (cylinder) with 3D + flat collision and circle math
 scripts/wrap_space.gd       Wrapped collision used while flattened onto a round wall
 scripts/settings.gd         Saved settings: fullscreen, F11 / Alt+Enter (autoload)
@@ -226,7 +234,7 @@ tests/                      Automated tests (see below)
 godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, squish restart, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
-godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes
+godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes, one-way
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)
