@@ -841,7 +841,7 @@ func _refresh_inspector() -> void:
 	match kind:
 		"Platform":
 			_inspector_hint.text = "In 2D, a platform's collision stretches forever along the view direction. " \
-				+ "Set \"Moves by\" to make it a moving platform. Ice is slippery."
+				+ "Set \"Moves by\" to make it a moving platform. Ice is slippery; honey is slow and weakens jumps."
 		"Round wall":
 			_inspector_hint.text = "Next to it, F flattens the player onto its curved surface and the camera " \
 				+ "orbits with them. Anything lined up with the wall from the camera counts as a ledge."

@@ -22,9 +22,12 @@ const FLAT_EXTENT: float = 1000.0
 const NORMAL: String = "normal"
 ## Slippery: very little grip, so you keep sliding.
 const ICE: String = "ice"
+## Sticky: slow to walk on, and jumps from it are much lower.
+const HONEY: String = "honey"
 ## Every surface type, in the order the editor lists them.
-const SURFACES: Array[String] = [NORMAL, ICE]
+const SURFACES: Array[String] = [NORMAL, ICE, HONEY]
 const ICE_COLOR: Color = Color(0.78, 0.92, 1.0)
+const HONEY_COLOR: Color = Color(0.93, 0.62, 0.12)
 
 @export var size: Vector3 = Vector3(4.0, 1.0, 4.0):
 	set(value):
@@ -152,6 +155,8 @@ func display_color() -> Color:
 	match surface:
 		ICE:
 			return ICE_COLOR
+		HONEY:
+			return HONEY_COLOR
 	return color
 
 
@@ -169,6 +174,15 @@ func _surface_material() -> StandardMaterial3D:
 			material.emission_enabled = true
 			material.emission = Color(0.35, 0.6, 0.85)
 			material.emission_energy_multiplier = 0.25
+		HONEY:
+			# Thick, wet-looking amber with a warm glow, like light coming through honey.
+			material.roughness = 0.2
+			material.metallic_specular = 0.8
+			material.clearcoat_enabled = true
+			material.clearcoat = 0.6
+			material.emission_enabled = true
+			material.emission = Color(0.85, 0.45, 0.05)
+			material.emission_energy_multiplier = 0.35
 	return material
 
 

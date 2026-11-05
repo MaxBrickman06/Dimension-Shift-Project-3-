@@ -1,0 +1,102 @@
+{
+	"name": "Honey Trap",
+	"spawn": {
+		"position": [
+			0,
+			1,
+			1.5
+		],
+		"yaw_degrees": 0
+	},
+	"goal": [
+		15,
+		2.6,
+		0
+	],
+	"platforms": [
+		{
+			"position": [
+				0,
+				0,
+				0
+			],
+			"size": [
+				6,
+				1,
+				6
+			],
+			"color": "#73b373"
+		},
+		{
+			"position": [
+				7,
+				0,
+				0
+			],
+			"size": [
+				8,
+				1,
+				6
+			],
+			"color": "#8c99b3",
+			"surface": "honey"
+		},
+		{
+			"position": [
+				14,
+				1,
+				0
+			],
+			"size": [
+				5,
+				1,
+				6
+			],
+			"color": "#e6bf59"
+		},
+		{
+			"position": [
+				6,
+				1,
+				-12
+			],
+			"size": [
+				2,
+				1,
+				2
+			],
+			"color": "#6f8fd1"
+		},
+		{
+			"position": [
+				10,
+				1,
+				-12
+			],
+			"size": [
+				3,
+				1,
+				2
+			],
+			"color": "#7f7fd6"
+		}
+	],
+	"hints": [
+		{
+			"position": [
+				0,
+				2.6,
+				-2.4
+			],
+			"text": "Honey is sticky: you crawl along it,\nand you can't jump very high off it."
+		},
+		{
+			"position": [
+				9.5,
+				2.8,
+				2.4
+			],
+			"text": "Too sticky to jump up there!\nGo back to the green start and flatten (F)."
+		}
+	]
+}

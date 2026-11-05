@@ -19,6 +19,7 @@ func _run() -> void:
 	await _test_moving_round_wall()
 	_test_moving_data()
 	await _test_ice()
+	await _test_honey()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -208,6 +209,74 @@ func _test_ice() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	_check(loaded.platforms[1]["surface"] == Platform.ICE and loaded.platforms[0]["surface"] == Platform.NORMAL,
 		"surfaces survive a save and reload")
+
+
+# --- Honey -------------------------------------------------------------------------------------
+
+## Top running speed starting from x = `from_x`.
+func _top_speed(from_x: float) -> float:
+	player.teleport(Vector3(from_x, 0.6, 0), true)
+	await _frames(10)
+	Input.action_press("move_right")
+	await _frames(40)
+	var speed := Vector2(player.velocity.x, player.velocity.z).length()
+	Input.action_release("move_right")
+	await _frames(20)
+	return speed
+
+
+## Height of a full (held) jump from x = `at_x`.
+func _jump_height(at_x: float) -> float:
+	player.teleport(Vector3(at_x, 0.6, 0), true)
+	await _frames(15)
+	var ground := player.global_position.y
+	var peak := ground
+	Input.action_press("jump")
+	for i in 60:
+		await physics_frame
+		peak = maxf(peak, player.global_position.y)
+	Input.action_release("jump")
+	await _frames(20)
+	return peak - ground
+
+
+func _test_honey() -> void:
+	print("\n== honey ==")
+	await _load(_surface_level(Platform.HONEY))
+	rig.yaw = 0.0
+	var normal_speed := await _top_speed(-25.0)
+	var honey_speed := await _top_speed(5.0)
+	_check(is_equal_approx(normal_speed, player.move_speed), "normal top speed is %.1f" % normal_speed)
+	_check(absf(honey_speed - player.move_speed * player.honey_speed) < 0.1, "on honey it's only %.1f" % honey_speed)
+	var normal_jump := await _jump_height(-20.0)
+	var honey_jump := await _jump_height(10.0)
+	_check(normal_jump > 1.1, "a normal jump clears a 1-unit step (%.2f high)" % normal_jump)
+	_check(honey_jump < 0.75 and honey_jump > 0.4, "a jump from honey is about half as high (%.2f)" % honey_jump)
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_flat(), "flattened on honey")
+	var flat_jump := await _jump_height(12.0)
+	_check(absf(flat_jump - honey_jump) < 0.05, "honey works the same in 2D (%.2f)" % flat_jump)
+	_unload()
+
+	# Level 15: crossing the honey in 3D and jumping at the step never gets you up it.
+	await _load(LevelData.load_file(LevelData.path_for("level_15.json")))
+	rig.yaw = 0.0
+	Input.action_press("move_right")
+	for i in 600:
+		await physics_frame
+		if player.is_on_floor() and player.global_position.x > 10.5:
+			Input.action_press("jump")
+		elif player.is_on_floor():
+			Input.action_release("jump")
+		if player.global_position.y > 1.4:
+			break
+	Input.action_release("move_right")
+	Input.action_release("jump")
+	await _frames(10)
+	_check(player.global_position.y < 1.4 and player.floor_platform != null and player.floor_platform.surface == Platform.HONEY,
+		"on level 15, the step can't be jumped from the honey (stuck at %s)" % _fmt(player.global_position))
+	_unload()
 
 
 # --- Helpers -----------------------------------------------------------------------------------

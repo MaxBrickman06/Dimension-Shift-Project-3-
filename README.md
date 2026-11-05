@@ -22,6 +22,7 @@ Each level introduces one idea, and later levels build on earlier ones.
 | 12 | Round Wall | F next to a round wall wraps you onto its curved surface; floating blocks line up into stairs around it |
 | 13 | On the Move | Moving platforms: ride a shuttle across a gap far too wide to jump, then a lift up to the goal |
 | 14 | Thin Ice | Ice keeps you sliding: ease off early on an L-shaped ice bridge, then jump the gap at the end |
+| 15 | Honey Trap | Honey is too sticky to jump up the step at its end, so flatten and hop across distant blocks instead |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable.
 
@@ -95,6 +96,9 @@ spot, and they work the same in 3D, in 2D and on round walls.
 
 - **Ice** (pale blue, glossy): almost no grip. Speeding up and slowing down take about 12 times
   as long, so you keep sliding after you let go. Control in mid-air is normal.
+- **Honey** (glowing amber): sticky. Top speed drops to 45%, and jumps launch at 70% strength,
+  which is about half the height (roughly 0.65 instead of 1.3 units), so you can't climb a
+  1-unit step from it. A jump just after stepping off honey is still weak.
 
 ## Round walls (2D on a curved surface)
 
@@ -147,7 +151,7 @@ tests/                      Automated tests (see below)
 godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
-godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving), ice
+godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving), ice, honey
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)

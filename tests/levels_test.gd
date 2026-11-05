@@ -14,7 +14,7 @@ func _initialize() -> void:
 
 func _run_all() -> void:
 	await process_frame
-	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14]:
+	for n in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15]:
 		var file := "level_%02d.json" % n
 		print("\n== %s ==" % file)
 		await _load(file)
@@ -163,6 +163,12 @@ func _route_level_14() -> void:  # Thin Ice: brake early on an ice bridge, then 
 	await _hop_to(Vector2(12.0, -14.0), "")
 
 
+func _route_level_15() -> void:  # Honey Trap: skip the honey by flattening onto distant blocks.
+	await _flatten(0)
+	await _run_2d(1, "Platform4", 200, true)
+	await _run_2d(1, "", 500, true)
+
+
 # --- Helpers -----------------------------------------------------------------------------------
 
 ## Walks in 3D toward an (x, z) point, jumping at platform edges, until standing on `target`
@@ -243,7 +249,8 @@ func _rotate(direction: int) -> void:
 
 ## Runs along the screen in 2D, jumping at platform edges, until standing on `target`
 ## (or until the level is won when `target` is empty).
-func _run_2d(direction: int, target: String, max_frames: int) -> void:
+## With `full_jumps`, jump is held until the top of each jump instead of tapped.
+func _run_2d(direction: int, target: String, max_frames: int, full_jumps: bool = false) -> void:
 	var action := "move_right" if direction > 0 else "move_left"
 	Input.action_press(action)
 	var reached := false
@@ -262,7 +269,7 @@ func _run_2d(direction: int, target: String, max_frames: int) -> void:
 			var edge := maxf(box.position.dot(screen_right), box.end.dot(screen_right))
 			if player.global_position.dot(screen_right) > edge - 0.45:
 				Input.action_press("jump")
-		else:
+		elif not full_jumps or player.velocity.y < 0.0:
 			Input.action_release("jump")
 	Input.action_release(action)
 	Input.action_release("jump")

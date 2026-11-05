@@ -16,6 +16,11 @@ const HEIGHT: float = 1.6
 @export var jump_buffer_time: float = 0.12
 ## On ice, speeding up and slowing down happen this many times as fast as normal.
 @export var ice_grip: float = 0.08
+## On honey, top speed is this fraction of normal.
+@export var honey_speed: float = 0.45
+## Jumping from honey launches at this fraction of the normal jump speed
+## (height goes with its square: 0.7 gives about half the height).
+@export var honey_jump: float = 0.7
 
 ## Axis the camera looks along in 2D (Vector3.AXIS_X or AXIS_Z), or -1 while in 3D.
 var flat_axis: int = -1
@@ -38,6 +43,8 @@ var wrap_radius: float = 0.0
 var wrap_floor_source: Node3D = null
 
 var _coyote: float = 0.0
+## Surface of the last thing stood on, so a coyote-time jump just off honey is still weak.
+var _last_floor_surface: String = Platform.NORMAL
 var _jump_buffer: float = 0.0
 var _probe_shape: CapsuleShape3D
 
@@ -68,6 +75,7 @@ func _physics_process(delta: float) -> void:
 	velocity.y -= gravity * delta
 	if is_on_floor():
 		_coyote = coyote_time
+		_last_floor_surface = floor_surface()
 	else:
 		_coyote -= delta
 
@@ -75,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("jump"):
 		_jump_buffer = jump_buffer_time
 	if _jump_buffer > 0.0 and _coyote > 0.0:
-		velocity.y = jump_velocity
+		velocity.y = jump_velocity * (honey_jump if _last_floor_surface == Platform.HONEY else 1.0)
 		_jump_buffer = 0.0
 		_coyote = 0.0
 	if Input.is_action_just_released("jump") and velocity.y > 0.0:
@@ -94,16 +102,17 @@ func _physics_process(delta: float) -> void:
 	wish = wish.limit_length(1.0)
 
 	var accel := acceleration * surface_grip()
+	var top_speed := move_speed * (honey_speed if floor_surface() == Platform.HONEY else 1.0)
 	if is_wrapped():
 		# Only speed along the wall matters; its direction is re-aimed every frame so the
 		# player follows the curve instead of flying off along a straight line.
 		var tangent := wrap_tangent()
 		var speed := Vector3(velocity.x, 0.0, velocity.z).dot(tangent)
-		speed = move_toward(speed, input_dir.x * move_speed, accel * delta)
+		speed = move_toward(speed, input_dir.x * top_speed, accel * delta)
 		velocity = tangent * speed + Vector3.UP * velocity.y
 	else:
 		var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-		horizontal = horizontal.move_toward(wish * move_speed, accel * delta)
+		horizontal = horizontal.move_toward(wish * top_speed, accel * delta)
 		var v := Vector3(horizontal.x, velocity.y, horizontal.z)
 		if is_flat():
 			v[flat_axis] = 0.0
