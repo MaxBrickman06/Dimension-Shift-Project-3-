@@ -140,6 +140,8 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 	var data := LevelData.new()
 	data.name = level_name
 	for child in parent.get_children():
+		if child.is_queued_for_deletion():
+			continue  # Just deleted in the editor (freed at the end of the frame).
 		if child is Platform:
 			var p := child as Platform
 			data.platforms.append({"position": p.position, "size": p.size, "color": p.color,
@@ -155,7 +157,7 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 		elif child is CameraLockField:
 			var f := child as CameraLockField
 			data.camera_locks.append({"position": f.position, "size": f.size})
-		elif child is DoubleJumpPickup and not child.is_queued_for_deletion():
+		elif child is DoubleJumpPickup:
 			data.has_double_jump = true
 			data.double_jump_position = (child as DoubleJumpPickup).position
 		elif child is Hint:

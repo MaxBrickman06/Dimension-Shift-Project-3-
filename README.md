@@ -161,6 +161,10 @@ In the editor:
   down, depth in the 2D views; for a line seen end-on, move the mouse up to push it away), and
   **Shift** to keep only the axis that has moved the most. Both work mid-drag. A toast shows
   the axes being moved. Arrow keys and PgUp/PgDn nudge it.
+- **Undo / redo:** **Ctrl+Z** undoes the last change (adding, deleting, moving, any inspector
+  edit, the level name); **Ctrl+Y** or **Ctrl+Shift+Z** redoes it. A whole drag, or several quick
+  edits to the same box, is one step. The history survives a playtest, and undoing back to the
+  saved version shows "Saved" again.
 - **Exact values:** set position, size, color, sign text and starting camera direction in the
   inspector on the right. Everything snaps to a 0.5-unit grid.
 - **Views:** **2D N/S** and **2D E/W** show the level flattened exactly as the player sees it.

@@ -17,6 +17,9 @@ var editor_data: LevelData
 var editor_dirty: bool = false
 ## The editor's camera, kept across a playtest so you come back to the same view.
 var editor_view: Dictionary = {}
+## The editor's undo and redo history (see level_editor.gd), kept across a playtest too.
+var editor_undo: Array[Dictionary] = []
+var editor_redo: Array[Dictionary] = []
 
 
 func level_number(file_name: String) -> int:
@@ -52,6 +55,8 @@ func edit(file_name: String, data: LevelData = null) -> void:
 	editor_data = data if data != null else LevelData.load_file(LevelData.path_for(file_name))
 	editor_dirty = data != null
 	editor_view = {}
+	editor_undo.clear()
+	editor_redo.clear()
 	playtesting = false
 	_go(EDITOR_SCENE)
 
@@ -64,12 +69,16 @@ func back_to_editor() -> void:
 func to_level_select() -> void:
 	playtesting = false
 	editor_data = null
+	editor_undo.clear()
+	editor_redo.clear()
 	_go(LEVEL_SELECT_SCENE)
 
 
 func to_main_menu() -> void:
 	playtesting = false
 	editor_data = null
+	editor_undo.clear()
+	editor_redo.clear()
 	_go(MAIN_MENU_SCENE)
 
 

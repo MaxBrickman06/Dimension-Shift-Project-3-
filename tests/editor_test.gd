@@ -199,6 +199,8 @@ func _run() -> void:
 	_check(reloaded.camera_locks.size() == 1 and is_equal_approx((reloaded.camera_locks[0]["size"] as Vector3).y, 4.0), "the camera lock field was saved")
 	_check(reloaded.has_double_jump and reloaded.double_jump_position.is_equal_approx(Vector3(2, 3, 1)), "the double jump was saved")
 
+	await _test_undo(level, camera)
+
 	# Playtest hand-off keeps the editor's version.
 	editor.call("_add_platform")
 	var captured: LevelData = editor.call("_capture")
@@ -305,6 +307,55 @@ func _test_drag_axes(target: Platform, camera: Camera3D) -> void:
 	await _frames(2)
 
 
+## Ctrl+Z / Ctrl+Y: adding, deleting, dragging and inspector edits all undo and redo, typing in a
+## box is one step, the selection follows, and undoing back to the saved level shows "Saved".
+func _test_undo(level: Node3D, camera: Camera3D) -> void:
+	_check(editor.get("_dirty") == false, "(undo test starts from the just-saved level)")
+	var count := _platforms(level).size()
+	editor.call("_add_platform")
+	_check(_platforms(level).size() == count + 1, "a platform was added")
+	await _shortcut(KEY_Z)
+	_check(_platforms(level).size() == count, "Ctrl+Z removes it again (%d)" % _platforms(level).size())
+	_check(editor.get("_dirty") == false, "and the level is back to its saved state")
+	await _shortcut(KEY_Y)
+	_check(_platforms(level).size() == count + 1, "Ctrl+Y adds it back")
+	await _shortcut(KEY_Z)
+
+	# Delete, then undo.
+	var coins := _coins(level).size()
+	editor.call("select_node", _coins(level)[0])
+	editor.call("_delete_selected")
+	await _frames(1)
+	_check(_coins(level).size() == coins - 1, "a coin was deleted")
+	await _shortcut(KEY_Z)
+	_check(_coins(level).size() == coins, "Ctrl+Z brings the coin back")
+	_check(editor.get("selected") is Coin, "and selects it")
+
+	# A drag is one step, and undo puts it back and selects it.
+	var target: Platform = level.get_node("Platform1")
+	var before := target.position
+	var screen := camera.unproject_position(target.global_position + Vector3.UP * 0.5)
+	await _drag(screen, screen + Vector2(-100, 30))
+	_check(target.position != before, "dragged a platform")
+	await _shortcut(KEY_Z)
+	var again: Node3D = editor.get("selected")
+	_check(again is Platform and again.position.is_equal_approx(before), "one Ctrl+Z puts the whole drag back (%s)" % again.position)
+
+	# Several quick edits to one inspector box undo together.
+	var pos_spins: Array = editor.get("_pos_spins")
+	var x := again.position.x
+	for v in [x + 1.0, x + 2.0, x + 3.0]:
+		(pos_spins[0] as SpinBox).value = v
+	_check(is_equal_approx(again.position.x, x + 3.0), "typed a new X three times")
+	await _shortcut(KEY_Z)
+	var after: Node3D = editor.get("selected")
+	_check(is_equal_approx(after.position.x, x), "one Ctrl+Z undoes all three (x %.1f)" % after.position.x)
+	await _shortcut(KEY_Z, true)
+	_check(is_equal_approx((editor.get("selected") as Node3D).position.x, x + 3.0), "Ctrl+Shift+Z redoes it")
+	await _shortcut(KEY_Z)
+	_check(editor.get("_dirty") == false, "undoing everything since saving shows the level as saved")
+
+
 func _platforms(level: Node) -> Array:
 	return level.get_children().filter(func(n: Node) -> bool: return n is Platform and not n.is_queued_for_deletion())
 
@@ -357,6 +408,22 @@ func _move_mouse(from: Vector2, to: Vector2) -> void:
 		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
 		root.push_input(motion)
 		await _frames(1)
+
+
+## Presses Ctrl (+ Shift) + `keycode` as one shortcut.
+func _shortcut(keycode: Key, shift: bool = false) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = keycode
+	ev.physical_keycode = keycode
+	ev.pressed = true
+	ev.ctrl_pressed = true
+	ev.shift_pressed = shift
+	root.push_input(ev)
+	await _frames(2)
+	ev = ev.duplicate()
+	ev.pressed = false
+	root.push_input(ev)
+	await _frames(1)
 
 
 ## Presses or releases a key through Input, so Input.is_key_pressed sees it too.

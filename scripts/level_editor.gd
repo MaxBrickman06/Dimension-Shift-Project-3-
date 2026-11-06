@@ -17,11 +17,16 @@ const DRAG_STEEP: float = 0.5
 ## Ctrl-dragging along an axis that points almost straight into the screen follows the mouse's
 ## up/down movement instead (the cursor can't slide along a line seen end-on).
 const DRAG_END_ON: float = 0.9
+## How many steps Ctrl+Z can go back.
+const UNDO_LIMIT: int = 200
+## Changes to the same field of the same thing closer together than this (ms) are one undo
+## step, so typing "12" in a box or holding an arrow key isn't undone a character at a time.
+const MERGE_MS: int = 1000
 const AXIS_NAMES: Array[String] = ["X", "Y", "Z"]
 const HELP_TEXT: String = "Left-click: select  ·  Drag: move  ·  Ctrl+drag: toward/away from camera  ·  " \
 	+ "Shift+drag: one axis only\n" \
 	+ "Right-drag: orbit  ·  Middle-drag: pan  ·  Wheel: zoom  ·  WASD: move view  ·  " \
-	+ "Arrows / PgUp / PgDn: nudge  ·  Del: delete  ·  Ctrl+D: duplicate  ·  Ctrl+S: save  ·  F: focus selection  ·  F11: fullscreen"
+	+ "Arrows / PgUp / PgDn: nudge  ·  Del: delete  ·  Ctrl+Z / Ctrl+Y: undo / redo  ·  Ctrl+D: duplicate  ·  Ctrl+S: save  ·  F: focus selection  ·  F11: fullscreen"
 
 enum View { PERSPECTIVE, NORTH, WEST }
 
@@ -59,6 +64,18 @@ var _drag_hit0: Vector3
 var _drag_mouse0: Vector2
 var _last_mouse: Vector2
 var _drag_announced: String = ""
+var _drag_count: int = 0
+
+# Undo (Ctrl+Z) and redo (Ctrl+Y / Ctrl+Shift+Z). Every change records a snapshot of the whole
+# level (LevelData), and undoing rebuilds the level from the one before. The stacks live in
+# GameState so they survive a playtest.
+## The level as it is now (after the latest change): {"data", "name", "select"}.
+var _snapshot: Dictionary
+var _last_merge: String = ""
+var _last_change_ms: int = 0
+## The level as saved on disk, as JSON, so undoing back to it shows "Saved" again.
+var _saved_json: String = ""
+var _restoring: bool = false
 var _orbiting: bool = false
 var _panning: bool = false
 
@@ -129,6 +146,8 @@ func _ready() -> void:
 
 	_build_ui()
 	select_node(null)
+	_snapshot = _make_snapshot()
+	_saved_json = _disk_json()
 	_update_save_state()
 
 
@@ -363,11 +382,11 @@ func _nudge(delta: Vector3) -> void:
 	if selected == null:
 		return
 	selected.position += delta
-	_after_move()
+	_after_move("nudge")
 
 
-func _after_move() -> void:
-	_mark_dirty()
+func _after_move(merge: String = "") -> void:
+	_mark_dirty(merge)
 	_sync_inspector_values()
 	_update_highlight()
 
@@ -397,6 +416,7 @@ func _save() -> bool:
 		_show_toast("Couldn't save (%s)" % error_string(err))
 		return false
 	GameState.editor_data = data
+	_saved_json = JSON.stringify(data.to_dict())
 	_dirty = false
 	_update_save_state()
 	_show_toast("Saved as Level %d" % GameState.level_number(GameState.current_file))
@@ -434,9 +454,110 @@ func _back() -> void:
 		GameState.to_level_select()
 
 
-func _mark_dirty() -> void:
+## Call after every change to the level. Changes with the same non-empty `merge` key, made to the
+## same thing within MERGE_MS of each other (or during one drag), are undone together.
+func _mark_dirty(merge: String = "") -> void:
+	_record_change(merge)
 	_dirty = true
 	_update_save_state()
+
+
+# --- Undo / redo -------------------------------------------------------------------------------
+
+func _record_change(merge: String) -> void:
+	if _restoring:
+		return
+	if merge != "" and selected != null:
+		merge += ":%d" % selected.get_instance_id()
+	var now := Time.get_ticks_msec()
+	var merging := merge != "" and merge == _last_merge \
+		and (merge.begins_with("drag") or now - _last_change_ms < MERGE_MS)
+	if not merging:
+		var entry := _snapshot.duplicate()
+		entry["select"] = _node_ref(selected)  # Undoing selects what was changed.
+		GameState.editor_undo.append(entry)
+		if GameState.editor_undo.size() > UNDO_LIMIT:
+			GameState.editor_undo.pop_front()
+		GameState.editor_redo.clear()
+	_snapshot = _make_snapshot()
+	_last_merge = merge
+	_last_change_ms = now
+
+
+func _undo() -> void:
+	if GameState.editor_undo.is_empty():
+		_show_toast("Nothing to undo")
+		return
+	GameState.editor_redo.append(_make_snapshot())
+	_restore(GameState.editor_undo.pop_back())
+	_show_toast("Undo")
+
+
+func _redo() -> void:
+	if GameState.editor_redo.is_empty():
+		_show_toast("Nothing to redo")
+		return
+	GameState.editor_undo.append(_make_snapshot())
+	_restore(GameState.editor_redo.pop_back())
+	_show_toast("Redo")
+
+
+func _make_snapshot() -> Dictionary:
+	return {"data": _capture(), "name": _level_name, "select": _node_ref(selected)}
+
+
+## Rebuilds the level from a snapshot and selects what it names.
+func _restore(entry: Dictionary) -> void:
+	_restoring = true
+	_pressing = false
+	_dragging = false
+	for child in level_root.get_children():
+		level_root.remove_child(child)
+		child.queue_free()
+	LevelBuilder.build(entry["data"], level_root, true, true)
+	_level_name = entry["name"]
+	_name_edit.text = _level_name
+	_snapshot = entry
+	_last_merge = ""
+	select_node(_node_from_ref(entry["select"]))
+	_dirty = JSON.stringify(_capture().to_dict()) != _saved_json
+	_update_save_state()
+	_restoring = false
+
+
+## Names a level object in a way that survives a rebuild: its kind and its index among things of
+## that kind (the builder recreates them in the same order).
+func _node_ref(node: Node3D) -> Array:
+	if node == null or not is_instance_valid(node) or node.get_parent() != level_root:
+		return []
+	var kind := _kind(node)
+	var index := 0
+	for child in level_root.get_children():
+		if child == node:
+			return [kind, index]
+		if _kind(child) == kind and not child.is_queued_for_deletion():
+			index += 1
+	return []
+
+
+func _node_from_ref(ref: Array) -> Node3D:
+	if ref.is_empty():
+		return null
+	var index := 0
+	for child in level_root.get_children():
+		if _kind(child) == ref[0]:
+			if index == ref[1]:
+				return child as Node3D
+			index += 1
+	return null
+
+
+func _disk_json() -> String:
+	var path := LevelData.path_for(GameState.current_file)
+	if GameState.current_file == "" or not FileAccess.file_exists(path):
+		return ""
+	var data := LevelData.load_file(path)
+	return JSON.stringify(data.to_dict()) if data != null else ""
 
 
 func _update_save_state() -> void:
@@ -500,6 +621,7 @@ func _begin_drag(mouse: Vector2, point: Vector3) -> void:
 	_drag_offset = selected.position - point
 	_drag_normal = _view_normal()
 	_drag_announced = ""
+	_drag_count += 1
 	_start_drag_segment(mouse)
 
 
@@ -584,7 +706,7 @@ func _update_drag(mouse: Vector2) -> void:
 	var target := (_drag_start + delta).snapped(Vector3(SNAP, SNAP, SNAP))
 	if not target.is_equal_approx(selected.position):
 		selected.position = target
-		_after_move()
+		_after_move("drag%d" % _drag_count)  # A whole drag is one undo step.
 
 
 ## Says which axes the drag is moving along, once per change, so the modifiers are discoverable.
@@ -634,6 +756,12 @@ func _on_key(event: InputEventKey) -> void:
 	match event.keycode:
 		KEY_DELETE, KEY_BACKSPACE:
 			_delete_selected()
+		KEY_Z when ctrl and event.shift_pressed:
+			_redo()
+		KEY_Z when ctrl:
+			_undo()
+		KEY_Y when ctrl:
+			_redo()
 		KEY_D when ctrl:
 			_duplicate_selected()
 		KEY_S when ctrl:
@@ -911,7 +1039,7 @@ func _build_toolbar() -> void:
 	_name_edit.custom_minimum_size = Vector2(150, 0)
 	_name_edit.text_changed.connect(func(t: String) -> void:
 		_level_name = t
-		_mark_dirty())
+		_mark_dirty("name"))
 	row.add_child(_name_edit)
 
 	row.add_child(VSeparator.new())
@@ -1036,7 +1164,7 @@ func _build_inspector() -> void:
 		if _syncing or not selected is Platform:
 			return
 		(selected as Platform).move_time = v
-		_mark_dirty())
+		_mark_dirty("time"))
 	time_row.add_child(_time_spin)
 	_rows["time"] = time_row
 	_rows["wall"] = _vector_row(box, "Shape", _wall_spins, SNAP, func() -> void:
@@ -1053,7 +1181,7 @@ func _build_inspector() -> void:
 		if _syncing or not (selected is Platform or selected is RoundWall):
 			return
 		selected.set("color", c)
-		_mark_dirty())
+		_mark_dirty("color"))
 	color_row.add_child(_color_button)
 	_rows["color"] = color_row
 
@@ -1069,7 +1197,7 @@ func _build_inspector() -> void:
 		if _syncing or not selected is Hint:
 			return
 		(selected as Hint).text = _text_edit.text
-		_mark_dirty())
+		_mark_dirty("text"))
 	text_row.add_child(_text_edit)
 	box.add_child(text_row)
 	_rows["text"] = text_row
@@ -1181,7 +1309,7 @@ func _vector_row(parent: Control, label: String, spins: Array[SpinBox], min_valu
 			if _syncing or selected == null:
 				return
 			apply.call()
-			_mark_dirty()
+			_mark_dirty("spin:" + label)
 			_update_highlight())
 		row.add_child(spin)
 		spins.append(spin)
