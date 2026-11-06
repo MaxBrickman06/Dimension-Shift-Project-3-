@@ -26,6 +26,7 @@ locks and the double jump) with the 2D tricks from the first ten.
 | 13 | Thin Ice | Ice keeps you sliding: ease off early on an L-shaped ice bridge, then jump the gap at the end |
 | 14 | Honey Trap | Honey is too sticky to jump up the step at its end, so flatten and hop across distant blocks instead |
 | 15 | Spike Garden | Spikes + 2D + one-way planks: cross a spike bed on distant stones (in 2D, spikes anywhere in line hurt too), then jump up through one-way planks |
+| 16 | Lockdown | Camera locks + moving platforms: flatten before the red lock box, ride a shuttle far back in depth across in 2D, then step back into 3D to get round a wall |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
 and checks that its route picks up every coin.

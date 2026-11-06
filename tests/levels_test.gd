@@ -200,6 +200,26 @@ func _route_level_15() -> void:  # Spike Garden: 2D over spikes on distant stone
 
 
 
+func _route_level_16() -> void:  # Lockdown: flatten before the lock, ride a distant shuttle, walk round a wall.
+	var shuttle := _platform("Platform3")
+	await _walk_to(Vector2(4.5, 1.5))
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(not player.is_flat() and main.call("camera_locked"), "inside the red box F does nothing")
+	await _walk_to(Vector2(0.0, 1.5))
+	await _flatten(0)
+	await _run_2d(1, "Platform2", 200)
+	await _wait_for(func() -> bool: return shuttle.global_position.x < 10.7, "the shuttle comes to the bridge")
+	await _walk_2d_onto(shuttle)
+	await _wait_for(func() -> bool: return shuttle.global_position.x > 15.3, "the shuttle reaches the far side")
+	_check(player.floor_platform == shuttle, "rode the shuttle across in 2D (%s)" % _fmt(player.global_position))
+	await _run_2d(1, "Platform4", 100)
+	await _push(1, 60)
+	_check(player.global_position.x < 22.0, "the wall blocks the way in 2D (x=%.2f)" % player.global_position.x)
+	await _unflatten()
+	await _hop_to(Vector2(28.0, 0.0), "")
+
+
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
 ## the distance travelled), at the middle of the player's body, as coin positions.
 func _print_coin_spots(file: String) -> void:
@@ -406,6 +426,21 @@ func _slide_to(target: Vector2) -> void:
 	await _frames(20)
 	var pos := Vector2(player.global_position.x, player.global_position.z)
 	_check(pos.distance_to(target) < 0.6, "slid to %s and stopped (at %s)" % [target, _fmt(player.global_position)])
+
+
+## In 2D, walks (no jumping) onto a platform, possibly a moving one, until near its middle.
+func _walk_2d_onto(platform: Platform) -> void:
+	var right := Vector3(cos(rig.yaw), 0, -sin(rig.yaw))
+	for i in 300:
+		await physics_frame
+		var d := (platform.global_position - player.global_position).dot(right)
+		if player.is_on_floor() and player.floor_platform == platform and absf(d) < 0.4:
+			break
+		_set_axis("move_right", "move_left", clampf(d / 0.6, -1, 1))
+	for a in ["move_right", "move_left"]:
+		Input.action_release(a)
+	await _frames(5)
+	_check(player.floor_platform == platform, "stepped onto %s in 2D (%s)" % [platform.name, _fmt(player.global_position)])
 
 
 ## Holds a direction for a while (used to show that a wall blocks the way).
