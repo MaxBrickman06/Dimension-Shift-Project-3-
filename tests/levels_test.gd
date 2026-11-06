@@ -253,6 +253,19 @@ func _route_level_19() -> void:  # Going Up: ride a lift up through a one-way pl
 	await _run_2d(1, "", 500)
 
 
+
+func _route_level_20() -> void:  # Turning Point: slide to a stop on ice between two locks, then turn.
+	await _flatten(0)
+	await _run_2d(1, "Platform3", 200)
+	await _tap("rotate_left")
+	await _frames(35)
+	_check(player.flat_axis == Vector3.AXIS_Z, "can't turn at the start of the ice (locked)")
+	await _slide_2d_to(10.5)
+	_check(not main.call("camera_locked"), "stopped in the gap between the locks (x=%.2f)" % player.global_position.x)
+	await _rotate(1)
+	await _run_2d(1, "", 400)
+
+
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
 ## the distance travelled), at the middle of the player's body, as coin positions.
 func _print_coin_spots(file: String) -> void:
@@ -478,6 +491,23 @@ func _walk_2d_onto(platform: Platform) -> void:
 		Input.action_release(a)
 	await _frames(5)
 	_check(player.floor_platform == platform, "stepped onto %s in 2D (%s)" % [platform.name, _fmt(player.global_position)])
+
+
+## In 2D (looking north), slides along x on a slippery floor to `x`, easing off early enough to
+## stop there.
+func _slide_2d_to(x: float) -> void:
+	var brake := player.acceleration * player.ice_grip
+	for i in 900:
+		await physics_frame
+		var d := x - player.global_position.x
+		if absf(d) < 0.25 and absf(player.velocity.x) < 0.3:
+			break
+		var speed := minf(player.move_speed, sqrt(2.0 * brake * absf(d)) * 0.8)
+		_set_axis("move_right", "move_left", signf(d) * speed / player.move_speed)
+	for a in ["move_right", "move_left"]:
+		Input.action_release(a)
+	await _frames(20)
+	_check(absf(player.global_position.x - x) < 0.6, "slid to x=%.1f and stopped (at %s)" % [x, _fmt(player.global_position)])
 
 
 ## Holds a direction for a while (used to show that a wall blocks the way).
