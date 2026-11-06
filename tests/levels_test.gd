@@ -220,6 +220,15 @@ func _route_level_16() -> void:  # Lockdown: flatten before the lock, ride a dis
 	await _hop_to(Vector2(28.0, 0.0), "")
 
 
+
+func _route_level_17() -> void:  # Second Wind: grab the double jump in 2D, then double jump off honey.
+	_check(not player.has_double_jump, "no double jump at the start")
+	await _flatten(0)
+	await _run_2d(1, "Platform3", 600, true, true)
+	_check(player.has_double_jump, "picked up the double jump in 2D")
+	await _run_2d(1, "", 300, true, true)
+
+
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
 ## the distance travelled), at the middle of the player's body, as coin positions.
 func _print_coin_spots(file: String) -> void:
@@ -323,7 +332,8 @@ func _rotate(direction: int) -> void:
 ## Runs along the screen in 2D, jumping at platform edges, until standing on `target`
 ## (or until the level is won when `target` is empty).
 ## With `full_jumps`, jump is held until the top of each jump instead of tapped.
-func _run_2d(direction: int, target: String, max_frames: int, full_jumps: bool = false) -> void:
+## With `double_jump`, it also jumps again in mid-air as it starts to fall (if it can).
+func _run_2d(direction: int, target: String, max_frames: int, full_jumps: bool = false, double_jump: bool = false) -> void:
 	var action := "move_right" if direction > 0 else "move_left"
 	Input.action_press(action)
 	var reached := false
@@ -342,6 +352,9 @@ func _run_2d(direction: int, target: String, max_frames: int, full_jumps: bool =
 			var edge := maxf(box.position.dot(screen_right), box.end.dot(screen_right))
 			if player.global_position.dot(screen_right) > edge - 0.45:
 				Input.action_press("jump")
+		elif double_jump and player.has_double_jump and not player.air_jump_used \
+				and player.velocity.y < 0.0 and not Input.is_action_pressed("jump"):
+			Input.action_press("jump")
 		elif not full_jumps or player.velocity.y < 0.0:
 			Input.action_release("jump")
 	Input.action_release(action)
