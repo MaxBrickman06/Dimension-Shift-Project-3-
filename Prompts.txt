@@ -112,3 +112,14 @@ I want you to start implementing the mechanics I've briefly outlined in the atta
   For now, I also want there to be an on/off toggle for the compass feature that defaults to
   being on. The player should be able to view all of the controls of the game and also rebind
   any input keys in this menu.
+
+
+[2026-11-06] Round-wall goal bug, editor Y dragging and axis keys, undo
+-----------------------------------------------------------------------
+I found a bug. when i was messing with the revolving cylinder, i was able to complete the level
+by collecting the goal through the cylinder. this should not be allowed, when revolving i must be
+on the same side as the goal to collect it. i also wasnt able to drag platforms along the y axis
+at all in the editor, so there should be a way to do that if the camera is positioned properly.
+you should also be able to press control to move along the axis perpendicular to the camera at
+any time, and shift to lock it to whichever axis has the greatest change when being dragged. i
+also want you to implement control z into the level editor, allowing you to undo chamges

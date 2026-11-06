@@ -236,13 +236,17 @@ func wrap_tangent() -> Vector3:
 ## The gap from the middle of the player's body to `point`, ignoring depth the way the current
 ## view does: in 2D the depth axis doesn't count, and on a round wall only the angle around the
 ## wall and the height count. Pickups, the goal and fields use it to decide "touching".
+##
+## On a round wall the sideways part is the distance *around* the wall (angle difference times
+## the player's circle), not a straight line: something on the far side of the cylinder is half a
+## lap away, so it can't be reached through the wall.
 func screen_offset(point: Vector3) -> Vector3:
 	var offset := global_position + Vector3.UP * (HEIGHT * 0.5) - point
 	if is_flat():
 		offset[flat_axis] = 0.0
 	elif is_wrapped():
-		var out := wrap_wall.radial(global_position)
-		offset -= out * offset.dot(out)
+		var turn := wrapf(wrap_wall.angle_of(global_position) - wrap_wall.angle_of(point), -PI, PI)
+		offset = wrap_tangent() * (turn * wrap_radius) + Vector3.UP * offset.y
 	return offset
 
 

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Tests the round-wall mechanic: wrapping onto a wall, the orbiting camera, leaving onto the
-## right thing, popping off the top or bottom, round walls in the normal 2D view, and that
-## level 11 can't be skipped with the normal flatten.
+## right thing, popping off the top or bottom, round walls in the normal 2D view, that
+## level 11 can't be skipped with the normal flatten, and that the goal can't be reached through
+## the wall.
 ## Run: godot --headless -s res://tests/round_wall_test.gd
 
 var main: Node
@@ -21,6 +22,7 @@ func _run() -> void:
 	await _test_fall_off_bottom()
 	await _test_flat_view_and_top()
 	await _test_no_shortcuts()
+	await _test_goal_not_through_wall()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -173,6 +175,29 @@ func _test_no_shortcuts() -> void:
 
 
 # --- Helpers -----------------------------------------------------------------------------------
+
+## On a round wall the goal must be on the player's side: lining up with it through the wall (same
+## height, opposite side) doesn't count, because it's half a lap away around the wall.
+func _test_goal_not_through_wall() -> void:
+	print("\n== the goal can't be collected through the wall ==")
+	var data := LevelData.new()
+	data.spawn_position = Vector3(0, 0.5, 4.2)
+	data.goal_position = Vector3(0, 1.4, -4.2)  # Directly behind the wall, at the player's height.
+	data.platforms.append({"position": Vector3(0, 0, 6), "size": Vector3(6, 1, 6), "color": Color.GRAY})
+	data.round_walls.append({"position": Vector3(0, 3, 0), "radius": 3.5, "height": 6.0, "color": Color.GRAY})
+	await _load_data(data)
+	var goal := root.get_tree().get_first_node_in_group("goal") as Goal
+	var reached := [false]
+	goal.reached.connect(func() -> void: reached[0] = true)
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_wrapped(), "wrapped onto the wall")
+	_check(not reached[0], "the goal on the far side of the wall wasn't collected")
+	goal.global_position = Vector3(0, 1.4, 4.6)  # Now on the player's side.
+	await _frames(5)
+	_check(reached[0], "the goal on the player's side is collected")
+	_unload()
+
 
 func _load_file(file: String) -> void:
 	await _load_data(LevelData.load_file(LevelData.path_for(file)), file)
