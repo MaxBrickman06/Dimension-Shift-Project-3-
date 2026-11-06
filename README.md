@@ -154,7 +154,13 @@ In the editor:
 - **Delete level:** the red **Delete level** button removes the level's file after asking. (In an
   exported build, built-in levels can only be deleted from the Godot project.)
 - **Select and move:** click a platform, round wall, sign, the spawn point (orange ghost) or the goal, then
-  drag it. Shift+drag moves it up and down; arrow keys and PgUp/PgDn nudge it.
+  drag it. Which way a plain drag goes depends on the camera: looking down at the level it
+  slides across the floor (X/Z); with the camera level (looking across, less than 30° down) it
+  moves up/down and sideways (Y plus X or Z), and in the 2D views it moves in the view's plane.
+  Hold **Ctrl** to move along the axis pointing at the camera instead (up/down when looking
+  down, depth in the 2D views; for a line seen end-on, move the mouse up to push it away), and
+  **Shift** to keep only the axis that has moved the most. Both work mid-drag. A toast shows
+  the axes being moved. Arrow keys and PgUp/PgDn nudge it.
 - **Exact values:** set position, size, color, sign text and starting camera direction in the
   inspector on the right. Everything snaps to a 0.5-unit grid.
 - **Views:** **2D N/S** and **2D E/W** show the level flattened exactly as the player sees it.

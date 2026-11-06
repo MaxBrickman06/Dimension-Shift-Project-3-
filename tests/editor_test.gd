@@ -43,6 +43,8 @@ func _run() -> void:
 	_check(is_equal_approx(moved.y, before.y), "a plain drag keeps its height")
 	_check(_on_grid(moved), "it snaps to the grid (%s)" % moved)
 
+	await _test_drag_axes(level.get_node("Platform2"), camera)
+
 	# Inspector size edit.
 	var size_spins: Array = editor.get("_size_spins")
 	(size_spins[0] as SpinBox).value = 9.0
@@ -220,6 +222,89 @@ func _run() -> void:
 	quit(1 if failures > 0 else 0)
 
 
+## Dragging: a level camera reaches Y, Ctrl moves along the axis facing the camera (in 3D and the
+## 2D views, and when pressed mid-drag), Shift keeps only the axis that moved most.
+func _test_drag_axes(target: Platform, camera: Camera3D) -> void:
+	var view := [editor.get("_focus"), editor.get("_yaw"), editor.get("_pitch"), editor.get("_distance")]
+	var start := target.position
+	var was_selected: Node3D = editor.get("selected")
+	editor.set("_focus", target.global_position)
+	editor.set("_distance", 20.0)
+	editor.call("select_node", null)
+
+	# A camera looking across the level (not down at it): dragging up the screen raises it.
+	# (Try a few directions, so another platform isn't in the way.)
+	var screen := Vector2.ZERO
+	for yaw in [0.0, PI * 0.5, PI, -PI * 0.5]:
+		editor.set("_yaw", yaw)
+		editor.set("_pitch", -0.15)
+		editor.call("_update_camera")
+		screen = camera.unproject_position(target.global_position + Vector3.UP * 0.3)
+		if (editor.call("_pick", screen) as Dictionary).get("node") == target:
+			break
+	var before := target.position
+	await _drag(screen, screen + Vector2(60, -80))
+	var after := target.position
+	_check(after.y > before.y + 0.9, "with a level camera, dragging up raises it (y %.1f -> %.1f)" % [before.y, after.y])
+	_check(not is_equal_approx(after.x, before.x) and is_equal_approx(after.z, before.z),
+		"and moves it sideways, but not toward the camera (%s -> %s)" % [before, after])
+
+	# Looking down: Ctrl+drag moves it along Y only (the axis pointing at the camera).
+	editor.set("_yaw", 0.6)
+	editor.set("_pitch", -0.9)
+	editor.call("_update_camera")
+	before = target.position
+	screen = camera.unproject_position(target.global_position + Vector3.UP * 0.5)
+	await _drag(screen, screen + Vector2(40, -70), [KEY_CTRL])
+	after = target.position
+	_check(after.y > before.y + 0.9, "looking down, Ctrl+drag moves it up (y %.1f -> %.1f)" % [before.y, after.y])
+	_check(is_equal_approx(after.x, before.x) and is_equal_approx(after.z, before.z), "and only up (%s -> %s)" % [before, after])
+
+	# Shift: a diagonal drag only moves along the axis that changed most.
+	before = target.position
+	screen = camera.unproject_position(target.global_position + Vector3.UP * 0.5)
+	await _drag(screen, screen + Vector2(150, 40), [KEY_SHIFT])
+	after = target.position
+	var changed := 0
+	for axis in 3:
+		if not is_equal_approx(after[axis], before[axis]):
+			changed += 1
+	_check(changed == 1 and is_equal_approx(after.y, before.y), "Shift+drag moves along one floor axis only (%s -> %s)" % [before, after])
+
+	# Ctrl pressed partway through a drag switches to the camera axis from where it is.
+	before = target.position
+	screen = camera.unproject_position(target.global_position + Vector3.UP * 0.5)
+	await _drag(screen, screen + Vector2(-120, 0), [], screen + Vector2(-120, -80), [KEY_CTRL])
+	after = target.position
+	_check(not (is_equal_approx(after.x, before.x) and is_equal_approx(after.z, before.z)), "the first half of the drag moved it across the floor")
+	_check(after.y > before.y + 0.9, "pressing Ctrl mid-drag then moved it up (y %.1f -> %.1f)" % [before.y, after.y])
+
+	# 2D N/S view: plain drags reach X and Y, Ctrl moves it in depth (Z).
+	editor.call("_set_view", 1)
+	await _frames(2)
+	before = target.position
+	screen = camera.unproject_position(target.global_position)
+	await _drag(screen, screen + Vector2(0, -80))
+	after = target.position
+	_check(after.y > before.y + 0.9 and is_equal_approx(after.z, before.z), "in the 2D N/S view, dragging up raises it (%s -> %s)" % [before, after])
+	before = target.position
+	screen = camera.unproject_position(target.global_position)
+	await _drag(screen, screen + Vector2(0, -80), [KEY_CTRL])
+	after = target.position
+	_check(not is_equal_approx(after.z, before.z) and is_equal_approx(after.x, before.x) and is_equal_approx(after.y, before.y),
+		"and Ctrl+drag moves it in depth only (%s -> %s)" % [before, after])
+
+	editor.call("_set_view", 0)
+	editor.set("_focus", view[0])
+	editor.set("_yaw", view[1])
+	editor.set("_pitch", view[2])
+	editor.set("_distance", view[3])
+	editor.call("_update_camera")
+	target.position = start
+	editor.call("select_node", was_selected)
+	await _frames(2)
+
+
 func _platforms(level: Node) -> Array:
 	return level.get_children().filter(func(n: Node) -> bool: return n is Platform and not n.is_queued_for_deletion())
 
@@ -243,9 +328,28 @@ func _click(pos: Vector2) -> void:
 	await _frames(2)
 
 
-func _drag(from: Vector2, to: Vector2) -> void:
+## Left-drags from `from` to `to` holding `keys`. With `then_to`, it carries on to there after
+## also pressing `then_keys`.
+func _drag(from: Vector2, to: Vector2, keys: Array = [], then_to: Variant = null, then_keys: Array = []) -> void:
+	for k in keys:
+		_key(k, true)
 	_mouse_button(from, true)
 	await _frames(2)
+	await _move_mouse(from, to)
+	if then_to != null:
+		for k in then_keys:
+			_key(k, true)
+		await _frames(1)
+		await _move_mouse(to, then_to)
+		to = then_to
+	_mouse_button(to, false)
+	await _frames(2)
+	for k in keys + then_keys:
+		_key(k, false)
+	await _frames(1)
+
+
+func _move_mouse(from: Vector2, to: Vector2) -> void:
 	for i in 10:
 		var motion := InputEventMouseMotion.new()
 		motion.position = from.lerp(to, (i + 1) / 10.0)
@@ -253,8 +357,18 @@ func _drag(from: Vector2, to: Vector2) -> void:
 		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
 		root.push_input(motion)
 		await _frames(1)
-	_mouse_button(to, false)
-	await _frames(2)
+
+
+## Presses or releases a key through Input, so Input.is_key_pressed sees it too.
+func _key(keycode: Key, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = keycode
+	ev.physical_keycode = keycode
+	ev.pressed = pressed
+	ev.ctrl_pressed = keycode == KEY_CTRL and pressed
+	ev.shift_pressed = keycode == KEY_SHIFT and pressed
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
 
 
 func _mouse_button(pos: Vector2, pressed: bool) -> void:

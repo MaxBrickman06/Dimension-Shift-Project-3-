@@ -10,8 +10,17 @@ const PALETTE: Array[Color] = [
 	Color("#6f8fd1"), Color("#7f7fd6"), Color("#9a76d1"), Color("#b86fc4"),
 	Color("#73b373"), Color("#d16666"), Color("#e6bf59"), Color("#8c99b3"),
 ]
-const HELP_TEXT: String = "Left-click: select  ·  Drag: move  ·  Shift+drag: up/down  ·  " \
-	+ "Right-drag: orbit  ·  Middle-drag: pan  ·  Wheel: zoom  ·  WASD: move view\n" \
+## While dragging in 3D, a camera looking down more steeply than this (sine of the angle below
+## the horizon, 0.5 = 30°) moves things across the floor; a flatter camera moves them up/down and
+## sideways instead, on the upright plane that faces it best.
+const DRAG_STEEP: float = 0.5
+## Ctrl-dragging along an axis that points almost straight into the screen follows the mouse's
+## up/down movement instead (the cursor can't slide along a line seen end-on).
+const DRAG_END_ON: float = 0.9
+const AXIS_NAMES: Array[String] = ["X", "Y", "Z"]
+const HELP_TEXT: String = "Left-click: select  ·  Drag: move  ·  Ctrl+drag: toward/away from camera  ·  " \
+	+ "Shift+drag: one axis only\n" \
+	+ "Right-drag: orbit  ·  Middle-drag: pan  ·  Wheel: zoom  ·  WASD: move view  ·  " \
 	+ "Arrows / PgUp / PgDn: nudge  ·  Del: delete  ·  Ctrl+D: duplicate  ·  Ctrl+S: save  ·  F: focus selection  ·  F11: fullscreen"
 
 enum View { PERSPECTIVE, NORTH, WEST }
@@ -36,8 +45,20 @@ var _pressing: bool = false
 var _dragging: bool = false
 var _press_mouse: Vector2
 var _drag_plane: Plane
+## Where the cursor grabbed the selection, relative to its position (kept for the whole drag).
 var _drag_offset: Vector3
+## The selection's position when the current drag segment began. A segment restarts whenever
+## Ctrl is pressed or released mid-drag, so switching modes carries on from where things are.
 var _drag_start: Vector3
+## The world axis that faces the camera best: the drag plane's normal, and the Ctrl axis.
+var _drag_normal: Vector3
+var _drag_along_axis: bool = false
+var _drag_end_on: bool = false
+var _drag_t0: float
+var _drag_hit0: Vector3
+var _drag_mouse0: Vector2
+var _last_mouse: Vector2
+var _drag_announced: String = ""
 var _orbiting: bool = false
 var _panning: bool = false
 
@@ -435,8 +456,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_on_mouse_button(event as InputEventMouseButton)
 	elif event is InputEventMouseMotion:
 		_on_mouse_motion(event as InputEventMouseMotion)
-	elif event is InputEventKey and event.pressed:
-		_on_key(event as InputEventKey)
+	elif event is InputEventKey:
+		var key := event as InputEventKey
+		if _dragging and key.keycode in [KEY_CTRL, KEY_META, KEY_SHIFT]:
+			_update_drag(_last_mouse)  # Holding or letting go of a modifier takes effect at once.
+		elif key.pressed:
+			_on_key(key)
 
 
 func _on_mouse_button(event: InputEventMouseButton) -> void:
@@ -471,15 +496,117 @@ func _on_mouse_button(event: InputEventMouseButton) -> void:
 
 func _begin_drag(mouse: Vector2, point: Vector3) -> void:
 	_press_mouse = mouse
-	_drag_start = selected.position
-	var normal := Vector3.UP
-	if _view != View.PERSPECTIVE:
-		normal = _camera.global_basis.z
-	elif Input.is_key_pressed(KEY_SHIFT):
-		var back := _camera.global_basis.z
-		normal = Vector3(back.x, 0, back.z).normalized()
-	_drag_plane = Plane(normal, point)
+	_last_mouse = mouse
 	_drag_offset = selected.position - point
+	_drag_normal = _view_normal()
+	_drag_announced = ""
+	_start_drag_segment(mouse)
+
+
+## The world axis that faces the camera best. In the 2D views it's the depth axis. In 3D it's
+## up when looking down at the level, otherwise X or Z, whichever the camera looks along more,
+## so a level-ish camera drags things up and down (that's how Y is reached without Ctrl).
+func _view_normal() -> Vector3:
+	if _view == View.NORTH:
+		return Vector3.BACK
+	if _view == View.WEST:
+		return Vector3.RIGHT
+	var forward := -_camera.global_basis.z
+	if absf(forward.y) >= DRAG_STEEP:
+		return Vector3.UP
+	return Vector3.RIGHT if absf(forward.x) > absf(forward.z) else Vector3.BACK
+
+
+## Starts (or restarts) a drag segment from the selection's current position.
+func _start_drag_segment(mouse: Vector2) -> void:
+	_drag_start = selected.position
+	_drag_mouse0 = mouse
+	_drag_along_axis = _ctrl_held()
+	var grab := selected.position - _drag_offset
+	if _drag_along_axis:
+		var ray := _camera.project_ray_normal(mouse)
+		_drag_end_on = absf(ray.dot(_drag_normal)) > DRAG_END_ON
+		_drag_t0 = _axis_param(mouse)
+	else:
+		_drag_plane = Plane(_drag_normal, grab)
+		var hit: Variant = _drag_plane.intersects_ray(_camera.project_ray_origin(mouse), _camera.project_ray_normal(mouse))
+		_drag_hit0 = hit if hit != null else grab
+
+
+## Position along the Ctrl axis (through the grab point) that best matches the cursor.
+func _axis_param(mouse: Vector2) -> float:
+	var grab := _drag_start - _drag_offset
+	if _drag_end_on:
+		# The axis is seen end-on: moving the mouse up pushes things away from the camera.
+		var away := signf(_camera.project_ray_normal(mouse).dot(_drag_normal))
+		return -mouse.y * _world_per_pixel(grab) * away
+	# Closest point between the line grab + axis * t and the mouse ray.
+	var origin := _camera.project_ray_origin(mouse)
+	var ray := _camera.project_ray_normal(mouse)
+	var w0 := grab - origin
+	var b := _drag_normal.dot(ray)
+	return (b * ray.dot(w0) - _drag_normal.dot(w0)) / maxf(1.0 - b * b, 0.0001)
+
+
+## How many world units one pixel covers at `point`'s distance from the camera.
+func _world_per_pixel(point: Vector3) -> float:
+	var height := get_viewport().get_visible_rect().size.y
+	if _camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
+		return _camera.size / height
+	var depth := maxf((point - _camera.global_position).dot(-_camera.global_basis.z), 0.5)
+	return 2.0 * depth * tan(deg_to_rad(_camera.fov) * 0.5) / height
+
+
+func _ctrl_held() -> bool:
+	return Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_META)
+
+
+## Moves the selection to follow the cursor, honoring Ctrl (along the axis facing the camera)
+## and Shift (only the axis that has moved the most).
+func _update_drag(mouse: Vector2) -> void:
+	if _ctrl_held() != _drag_along_axis:
+		_start_drag_segment(mouse)
+	var delta := Vector3.ZERO
+	if _drag_along_axis:
+		delta = _drag_normal * (_axis_param(mouse) - _drag_t0)
+	else:
+		var hit: Variant = _drag_plane.intersects_ray(_camera.project_ray_origin(mouse), _camera.project_ray_normal(mouse))
+		if hit == null:
+			return
+		delta = (hit as Vector3) - _drag_hit0
+		delta -= _drag_normal * delta.dot(_drag_normal)  # Stay exactly on the plane.
+		if Input.is_key_pressed(KEY_SHIFT):
+			var axis := delta.abs().max_axis_index()
+			var only := Vector3.ZERO
+			only[axis] = delta[axis]
+			delta = only
+	_announce_drag(delta)
+	var target := (_drag_start + delta).snapped(Vector3(SNAP, SNAP, SNAP))
+	if not target.is_equal_approx(selected.position):
+		selected.position = target
+		_after_move()
+
+
+## Says which axes the drag is moving along, once per change, so the modifiers are discoverable.
+func _announce_drag(delta: Vector3) -> void:
+	var axes: Array[String] = []
+	if _drag_along_axis:
+		axes.append(AXIS_NAMES[_drag_normal.abs().max_axis_index()])
+	elif Input.is_key_pressed(KEY_SHIFT):
+		axes.append(AXIS_NAMES[delta.abs().max_axis_index()])
+	else:
+		for i in 3:
+			if is_zero_approx(_drag_normal[i]):
+				axes.append(AXIS_NAMES[i])
+	var text := "Moving along " + " and ".join(axes)
+	if text == _drag_announced:
+		return
+	_drag_announced = text
+	if not _drag_along_axis:
+		text += "  ·  Ctrl: %s" % AXIS_NAMES[_drag_normal.abs().max_axis_index()]
+	if not Input.is_key_pressed(KEY_SHIFT) and not _drag_along_axis:
+		text += "  ·  Shift: one axis"
+	_show_toast(text)
 
 
 func _on_mouse_motion(event: InputEventMouseMotion) -> void:
@@ -492,27 +619,11 @@ func _on_mouse_motion(event: InputEventMouseMotion) -> void:
 		_focus += (-_camera.global_basis.x * event.relative.x + _camera.global_basis.y * event.relative.y) * k
 		_update_camera()
 	elif _pressing and selected != null:
+		_last_mouse = event.position
 		if not _dragging and event.position.distance_to(_press_mouse) < 4.0:
 			return
 		_dragging = true
-		var from := _camera.project_ray_origin(event.position)
-		var dir := _camera.project_ray_normal(event.position)
-		var hit: Variant = _drag_plane.intersects_ray(from, dir)
-		if hit == null:
-			return
-		var target: Vector3 = (hit as Vector3) + _drag_offset
-		var vertical_only := _view == View.PERSPECTIVE and Input.is_key_pressed(KEY_SHIFT)
-		if _view == View.PERSPECTIVE and not vertical_only:
-			target.y = _drag_start.y
-		if vertical_only:
-			target.x = _drag_start.x
-			target.z = _drag_start.z
-		if _view == View.NORTH:
-			target.z = _drag_start.z
-		elif _view == View.WEST:
-			target.x = _drag_start.x
-		selected.position = target.snapped(Vector3(SNAP, SNAP, SNAP))
-		_after_move()
+		_update_drag(event.position)
 
 
 func _on_key(event: InputEventKey) -> void:
