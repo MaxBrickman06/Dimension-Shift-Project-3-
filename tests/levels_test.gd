@@ -278,6 +278,30 @@ func _route_level_21() -> void:  # Honeycomb: double jumps up a tower of honey l
 	await _run_wrap("", 400, true)
 
 
+
+func _route_level_22() -> void:  # Carousel: ride a shuttle round a round wall, then a lift up it.
+	var shuttle := _platform("Platform3")
+	var lift := _platform("Platform5")
+	await _walk_to(Vector2(0.0, 3.9))
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
+	await _run_wrap("Platform2", 300)
+	var ledge := _platform("Platform2")
+	await _wrap_step_onto(ledge)  # Wait in the middle, clear of the shuttle.
+	await _wait_for(func() -> bool: return wrapf(_wrap_span(shuttle).x - _wrap_span(ledge).y, -PI, PI) < 0.06, "the shuttle swings by")
+	await _wrap_step_onto(shuttle)
+	var rest := _platform("Platform4")
+	var far_end: Vector3 = shuttle.get("_start_position") + shuttle.move_offset
+	await _wait_for(func() -> bool: return shuttle.position.distance_to(far_end) < 0.05, "the shuttle reaches the far ledge")
+	_check(player.wrap_floor_source == shuttle, "rode the shuttle round the wall (%s)" % _fmt(player.global_position))
+	await _wrap_step_onto(rest)
+	await _wait_for(func() -> bool: return lift.global_position.y < 1.2, "the lift comes down")
+	await _wrap_step_onto(lift)
+	await _wait_for(func() -> bool: return lift.global_position.y > 4.9, "the lift reaches the top")
+	await _run_wrap("Platform6", 200)
+	await _run_wrap("", 300)
+
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
 ## the distance travelled), at the middle of the player's body, as coin positions.
 func _print_coin_spots(file: String) -> void:
@@ -424,7 +448,6 @@ func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> vo
 	var hold := 0
 	for i in max_frames:
 		await physics_frame
-		if OS.get_environment("TRACE") != "": print("W ", snappedf(player.wrap_wall.angle_of(player.global_position) if player.is_wrapped() else -9.0, 0.01), " y", snappedf(player.global_position.y,0.01), " vy", snappedf(player.velocity.y,0.1), " on ", player.wrap_floor_source.name if player.wrap_floor_source else "-", " dj ", player.air_jump_used, " jp ", Input.is_action_pressed("jump"))
 		if main.get("_won") or (target != "" and player.is_on_floor() and player.wrap_floor_source != null \
 				and String(player.wrap_floor_source.name) == target):
 			reached = true
@@ -448,6 +471,28 @@ func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> vo
 	await _frames(15)
 	var on := String(player.wrap_floor_source.name) if player.wrap_floor_source != null else "<none>"
 	_check(reached, "ran around the wall to %s (on %s, %s)" % [target if target != "" else "the goal", on, _fmt(player.global_position)])
+
+
+## The range of angles a platform covers around the round wall the player is on.
+func _wrap_span(platform: Platform) -> Vector2:
+	return WrapSpace.box_span(player.wrap_wall, platform.get_world_aabb())
+
+
+## On a round wall, walks (no jumping) onto a platform's wrapped copy, possibly a moving one,
+## until near its middle.
+func _wrap_step_onto(platform: Platform) -> void:
+	for i in 300:
+		await physics_frame
+		var span := _wrap_span(platform)
+		var mid := (span.x + span.y) * 0.5
+		var d := wrapf(mid - player.wrap_wall.angle_of(player.global_position), -PI, PI) * player.wrap_radius
+		if player.is_on_floor() and player.wrap_floor_source == platform and absf(d) < 0.3:
+			break
+		_set_axis("move_right", "move_left", clampf(d / 0.6, -1, 1))
+	for a in ["move_right", "move_left"]:
+		Input.action_release(a)
+	await _frames(5)
+	_check(player.wrap_floor_source == platform, "stepped onto %s on the wall (%s)" % [platform.name, _fmt(player.global_position)])
 
 
 func _platform(node_name: String) -> Platform:

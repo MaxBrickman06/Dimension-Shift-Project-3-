@@ -32,6 +32,7 @@ locks and the double jump) with the 2D tricks from the first ten.
 | 19 | Going Up | Lift + one-way plank + spikes: ride a lift up through a one-way plank and step off before the ceiling spikes, then cross in 2D |
 | 20 | Turning Point | Ice + camera locks + rotate + spikes: slide to a stop in the one unlocked gap on an ice runway, turn the view there, and follow the path that lines up |
 | 21 | Honeycomb | Round wall + honey + double jump + one-way: every step up the tower needs a double jump, honey ledges included, and one ledge is a one-way plank you jump up through |
+| 22 | Carousel | Round wall + moving platforms + spikes: on the wall, a shuttle swings you round the tower and a lift carries you up, over spikes the whole way |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
 and checks that its route picks up every coin.
