@@ -266,6 +266,18 @@ func _route_level_20() -> void:  # Turning Point: slide to a stop on ice between
 	await _run_2d(1, "", 400)
 
 
+
+func _route_level_21() -> void:  # Honeycomb: double jumps up a tower of honey ledges and a one-way plank.
+	await _walk_to(Vector2(0.0, 4.4))
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
+	for ledge in ["Platform2", "Platform3", "Platform4", "Platform5"]:
+		await _run_wrap(ledge, 400, true)
+	_check(player.has_double_jump, "picked up the double jump on the wall")
+	await _run_wrap("", 400, true)
+
+
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
 ## the distance travelled), at the middle of the player's body, as coin positions.
 func _print_coin_spots(file: String) -> void:
@@ -374,6 +386,7 @@ func _run_2d(direction: int, target: String, max_frames: int, full_jumps: bool =
 	var action := "move_right" if direction > 0 else "move_left"
 	Input.action_press(action)
 	var reached := false
+	var hold := 0
 	for i in max_frames:
 		await physics_frame
 		if main.get("_won"):
@@ -392,8 +405,10 @@ func _run_2d(direction: int, target: String, max_frames: int, full_jumps: bool =
 		elif double_jump and player.has_double_jump and not player.air_jump_used \
 				and player.velocity.y < 0.0 and not Input.is_action_pressed("jump"):
 			Input.action_press("jump")
-		elif not full_jumps or player.velocity.y < 0.0:
+			hold = 4  # Keep it held until the double jump has happened.
+		elif (not full_jumps or player.velocity.y < 0.0) and hold <= 0:
 			Input.action_release("jump")
+		hold -= 1
 	Input.action_release(action)
 	Input.action_release("jump")
 	await _frames(15)
@@ -402,11 +417,14 @@ func _run_2d(direction: int, target: String, max_frames: int, full_jumps: bool =
 
 ## Runs right around a round wall, jumping near the end of whatever it's standing on, until
 ## standing on (the wrapped copy of) `target`, or until the level is won when `target` is empty.
-func _run_wrap(target: String, max_frames: int) -> void:
+## With `double_jump`, it holds each jump and jumps again in mid-air as it starts to fall.
+func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> void:
 	Input.action_press("move_right")
 	var reached := false
+	var hold := 0
 	for i in max_frames:
 		await physics_frame
+		if OS.get_environment("TRACE") != "": print("W ", snappedf(player.wrap_wall.angle_of(player.global_position) if player.is_wrapped() else -9.0, 0.01), " y", snappedf(player.global_position.y,0.01), " vy", snappedf(player.velocity.y,0.1), " on ", player.wrap_floor_source.name if player.wrap_floor_source else "-", " dj ", player.air_jump_used, " jp ", Input.is_action_pressed("jump"))
 		if main.get("_won") or (target != "" and player.is_on_floor() and player.wrap_floor_source != null \
 				and String(player.wrap_floor_source.name) == target):
 			reached = true
@@ -418,8 +436,13 @@ func _run_wrap(target: String, max_frames: int) -> void:
 			var to_end := wrapf(span.y - angle, -PI, PI) * player.wrap_radius
 			if to_end < 0.45:
 				Input.action_press("jump")
-		else:
+		elif double_jump and player.has_double_jump and not player.air_jump_used \
+				and player.velocity.y < 0.0 and not Input.is_action_pressed("jump"):
+			Input.action_press("jump")
+			hold = 4  # Keep it held until the double jump has happened.
+		elif (not double_jump or player.velocity.y < 0.0) and hold <= 0:
 			Input.action_release("jump")
+		hold -= 1
 	Input.action_release("move_right")
 	Input.action_release("jump")
 	await _frames(15)
