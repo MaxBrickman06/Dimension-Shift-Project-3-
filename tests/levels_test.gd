@@ -302,6 +302,20 @@ func _route_level_22() -> void:  # Carousel: ride a shuttle round a round wall, 
 	await _run_wrap("Platform6", 200)
 	await _run_wrap("", 300)
 
+
+func _route_level_23() -> void:  # Gauntlet: in a locked 2D corridor, time runs under spiked crushers, then double jump a pit.
+	var crusher_1 := _platform("Platform3")
+	var crusher_2 := _platform("Platform4")
+	await _flatten(0)
+	await _walk_2d_to(5.6)
+	_check(player.has_double_jump and main.call("camera_locked"), "picked up the double jump; the camera is locked")
+	await _wait_for(func() -> bool: return crusher_1.global_position.y > 5.6, "crusher 1 goes up")
+	await _walk_2d_to(10.5)
+	await _wait_for(func() -> bool: return crusher_2.global_position.y > 5.6, "crusher 2 goes up")
+	_check(not main.get("dead"), "made it past crusher 1")
+	await _run_2d(1, "", 300, true, true)
+
+
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
 ## the distance travelled), at the middle of the player's body, as coin positions.
 func _print_coin_spots(file: String) -> void:
@@ -576,6 +590,20 @@ func _slide_2d_to(x: float) -> void:
 		Input.action_release(a)
 	await _frames(20)
 	_check(absf(player.global_position.x - x) < 0.6, "slid to x=%.1f and stopped (at %s)" % [x, _fmt(player.global_position)])
+
+
+## In 2D (looking north), walks (no jumping) to `x` and stops there.
+func _walk_2d_to(x: float) -> void:
+	for i in 300:
+		await physics_frame
+		var d := x - player.global_position.x
+		if absf(d) < 0.15:
+			break
+		_set_axis("move_right", "move_left", clampf(d / 0.6, -1, 1))
+	for a in ["move_right", "move_left"]:
+		Input.action_release(a)
+	await _frames(5)
+	_check(absf(player.global_position.x - x) < 0.4, "walked to x=%.1f in 2D (at %s)" % [x, _fmt(player.global_position)])
 
 
 ## Holds a direction for a while (used to show that a wall blocks the way).
