@@ -229,6 +229,17 @@ func _route_level_17() -> void:  # Second Wind: grab the double jump in 2D, then
 	await _run_2d(1, "", 300, true, true)
 
 
+
+func _route_level_18() -> void:  # Frozen Tower: a spiral of ice and stone ledges around a round wall.
+	await _walk_to(Vector2(0.0, 4.4))
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
+	for ledge in ["Platform2", "Platform3", "Platform4", "Platform5", "Platform6"]:
+		await _run_wrap(ledge, 300)
+	await _run_wrap("", 300)
+
+
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
 ## the distance travelled), at the middle of the player's body, as coin positions.
 func _print_coin_spots(file: String) -> void:
