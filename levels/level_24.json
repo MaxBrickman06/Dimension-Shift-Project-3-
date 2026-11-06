@@ -1,0 +1,262 @@
+{
+	"name": "Grand Finale",
+	"spawn": {
+		"position": [
+			0,
+			1,
+			1.5
+		],
+		"yaw_degrees": 0
+	},
+	"goal": [
+		39.5,
+		11.1,
+		0
+	],
+	"platforms": [
+		{
+			"position": [
+				0,
+				0,
+				0
+			],
+			"size": [
+				6,
+				1,
+				6
+			],
+			"color": "#73b373"
+		},
+		{
+			"position": [
+				0,
+				0,
+				-9
+			],
+			"size": [
+				2,
+				1,
+				12
+			],
+			"color": "#8c99b3",
+			"surface": "ice"
+		},
+		{
+			"position": [
+				5,
+				0,
+				-14
+			],
+			"size": [
+				6,
+				1,
+				4
+			],
+			"color": "#6f8fd1"
+		},
+		{
+			"position": [
+				11.0,
+				1.5,
+				-5.0
+			],
+			"size": [
+				10.95,
+				1,
+				2.0
+			],
+			"color": "#8c99b3",
+			"surface": "honey"
+		},
+		{
+			"position": [
+				20.0,
+				3.0,
+				-14.0
+			],
+			"size": [
+				2.0,
+				1,
+				10.95
+			],
+			"color": "#7f7fd6"
+		},
+		{
+			"position": [
+				11.0,
+				4.375,
+				-23.0
+			],
+			"size": [
+				10.95,
+				0.25,
+				2.0
+			],
+			"color": "#c9c2a8",
+			"surface": "one_way"
+		},
+		{
+			"position": [
+				18,
+				8.375,
+				-40
+			],
+			"size": [
+				3,
+				0.25,
+				2
+			],
+			"color": "#9a76d1"
+		},
+		{
+			"position": [
+				21,
+				8.375,
+				-40
+			],
+			"size": [
+				3,
+				0.25,
+				2
+			],
+			"color": "#5fa8b8",
+			"move": {
+				"offset": [
+					6,
+					0,
+					0
+				],
+				"time": 2.5
+			}
+		},
+		{
+			"position": [
+				30.5,
+				8.375,
+				-40
+			],
+			"size": [
+				4,
+				0.25,
+				2
+			],
+			"color": "#9a76d1"
+		},
+		{
+			"position": [
+				34.75,
+				9.375,
+				-40
+			],
+			"size": [
+				3.5,
+				0.25,
+				2
+			],
+			"color": "#c9c2a8",
+			"surface": "one_way"
+		},
+		{
+			"position": [
+				39.5,
+				10,
+				0
+			],
+			"size": [
+				4,
+				1,
+				4
+			],
+			"color": "#e6bf59"
+		}
+	],
+	"hints": [
+		{
+			"position": [
+				0,
+				2.6,
+				-2.4
+			],
+			"text": "The last one: everything you've learned.\nFirst, don't slide off the ice."
+		},
+		{
+			"position": [
+				5,
+				2.6,
+				-11.6
+			],
+			"text": "Wrap onto the tower (F), grab the double jump\nand climb. Jump right over the top at the end."
+		},
+		{
+			"position": [
+				13.5,
+				8.6,
+				-14
+			],
+			"text": "From the top, flatten (F), then double jump\nup to the path far behind."
+		}
+	],
+	"coins": [
+		[
+			4.3,
+			1.6,
+			-13.9
+		],
+		[
+			11.6,
+			5.6,
+			-16.9
+		],
+		[
+			20.8,
+			9.3,
+			-13.6
+		]
+	],
+	"spikes": [
+		{
+			"position": [
+				26,
+				1,
+				-60
+			],
+			"size": [
+				24,
+				0.5,
+				2
+			],
+			"direction": "up"
+		}
+	],
+	"camera_locks": [
+		{
+			"position": [
+				24.1,
+				11,
+				0
+			],
+			"size": [
+				9,
+				6,
+				100
+			]
+		}
+	],
+	"double_jump": [
+		8.16,
+		1.3,
+		-13.21
+	],
+	"round_walls": [
+		{
+			"position": [
+				11.0,
+				3.25,
+				-14.0
+			],
+			"radius": 2.5,
+			"height": 6.5,
+			"color": "#9e94b8"
+		}
+	]
+}

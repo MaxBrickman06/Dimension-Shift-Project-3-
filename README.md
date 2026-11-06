@@ -34,6 +34,7 @@ locks and the double jump) with the 2D tricks from the first ten.
 | 21 | Honeycomb | Round wall + honey + double jump + one-way: every step up the tower needs a double jump, honey ledges included, and one ledge is a one-way plank you jump up through |
 | 22 | Carousel | Round wall + moving platforms + spikes: on the wall, a shuttle swings you round the tower and a lift carries you up, over spikes the whole way |
 | 23 | Gauntlet | Moving spikes + camera lock + double jump: in a locked 2D corridor, dash under spiked crushers far back in depth, then double jump a spiked pit |
+| 24 | Grand Finale | Everything: an ice slide, a tower climb (double jump, honey, one-way) and a jump over its top, then a 2D run with a shuttle through a camera lock, over spikes, up a one-way plank |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
 and checks that its route picks up every coin.

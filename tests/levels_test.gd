@@ -316,6 +316,31 @@ func _route_level_23() -> void:  # Gauntlet: in a locked 2D corridor, time runs 
 	await _run_2d(1, "", 300, true, true)
 
 
+
+func _route_level_24() -> void:  # Grand Finale: ice, a tower climb with double jumps, then a long 2D run.
+	await _slide_to(Vector2(0.0, -14.0))
+	await _hop_to(Vector2(5.0, -14.0), "Platform3")
+	await _walk_to(Vector2(7.7, -14.0))
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
+	await _run_wrap("Platform4", 400, true)
+	_check(player.has_double_jump, "picked up the double jump on the tower")
+	await _run_wrap("Platform5", 400, true)
+	await _run_wrap("Platform6", 400)
+	await _run_wrap("^top", 300, true)
+	_check(not player.is_wrapped() and player.floor_round_wall != null, "jumped over the top onto the tower (%s)" % _fmt(player.global_position))
+	await _flatten(0)
+	await _walk_2d_to(12.9)
+	await _double_jump_2d(1, "Platform7")
+	var shuttle := _platform("Platform8")
+	await _wait_for(func() -> bool: return shuttle.global_position.x < 21.2, "the shuttle comes back")
+	await _walk_2d_onto(shuttle)
+	await _wait_for(func() -> bool: return shuttle.global_position.x > 26.8, "the shuttle reaches the far side")
+	_check(main.call("camera_locked"), "the camera is locked on the shuttle")
+	await _run_2d(1, "", 400)
+
+
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
 ## the distance travelled), at the middle of the player's body, as coin positions.
 func _print_coin_spots(file: String) -> void:
@@ -456,6 +481,7 @@ func _run_2d(direction: int, target: String, max_frames: int, full_jumps: bool =
 ## Runs right around a round wall, jumping near the end of whatever it's standing on, until
 ## standing on (the wrapped copy of) `target`, or until the level is won when `target` is empty.
 ## With `double_jump`, it holds each jump and jumps again in mid-air as it starts to fall.
+## With `target` "^top", it runs until it has jumped over the top of the wall and landed.
 func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> void:
 	Input.action_press("move_right")
 	var reached := false
@@ -465,6 +491,11 @@ func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> vo
 		if main.get("_won") or (target != "" and player.is_on_floor() and player.wrap_floor_source != null \
 				and String(player.wrap_floor_source.name) == target):
 			reached = true
+			break
+		if target == "^top" and not player.is_wrapped():  # Jumped over the top of the wall.
+			Input.action_release("move_right")
+			await _frames(60)
+			reached = player.is_on_floor()
 			break
 		var source := player.wrap_floor_source
 		if player.is_on_floor() and source is Platform:
@@ -590,6 +621,25 @@ func _slide_2d_to(x: float) -> void:
 		Input.action_release(a)
 	await _frames(20)
 	_check(absf(player.global_position.x - x) < 0.6, "slid to x=%.1f and stopped (at %s)" % [x, _fmt(player.global_position)])
+
+
+## In 2D, runs and double jumps (each jump held to its top) until landing on `target`.
+func _double_jump_2d(direction: int, target: String) -> void:
+	_set_axis("move_right", "move_left", direction)
+	Input.action_press("jump")
+	await _frames(3)
+	await _wait_for(func() -> bool: return player.velocity.y < 0.0, "the top of the jump")
+	Input.action_release("jump")
+	await _frames(2)
+	Input.action_press("jump")
+	await _frames(3)
+	await _wait_for(func() -> bool: return player.velocity.y < 0.0 or player.is_on_floor(), "the top of the double jump")
+	Input.action_release("jump")
+	await _wait_for(func() -> bool: return player.is_on_floor(), "landing")
+	for a in ["move_right", "move_left"]:
+		Input.action_release(a)
+	await _frames(5)
+	_check(_floor_name() == target, "double jumped onto %s (floor %s, %s)" % [target, _floor_name(), _fmt(player.global_position)])
 
 
 ## In 2D (looking north), walks (no jumping) to `x` and stops there.
