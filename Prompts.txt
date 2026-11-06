@@ -123,3 +123,9 @@ at all in the editor, so there should be a way to do that if the camera is posit
 you should also be able to press control to move along the axis perpendicular to the camera at
 any time, and shift to lock it to whichever axis has the greatest change when being dragged. i
 also want you to implement control z into the level editor, allowing you to undo chamges
+
+
+[2026-11-06] Ten new levels combining the newer mechanics
+---------------------------------------------------------
+using all of the new mechanics that have been added lately, make 10 more levels that utilize all
+of the mechanics in tandem.

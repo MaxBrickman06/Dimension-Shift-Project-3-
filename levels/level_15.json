@@ -1,0 +1,174 @@
+{
+	"name": "Spike Garden",
+	"spawn": {
+		"position": [
+			0,
+			1,
+			1.5
+		],
+		"yaw_degrees": 0
+	},
+	"goal": [
+		31,
+		5.6,
+		0
+	],
+	"platforms": [
+		{
+			"position": [
+				0,
+				0,
+				0
+			],
+			"size": [
+				6,
+				1,
+				6
+			],
+			"color": "#73b373"
+		},
+		{
+			"position": [
+				10.5,
+				0,
+				0
+			],
+			"size": [
+				13,
+				1,
+				6
+			],
+			"color": "#7a8a6a"
+		},
+		{
+			"position": [
+				6,
+				1,
+				-10
+			],
+			"size": [
+				4,
+				1,
+				2
+			],
+			"color": "#6f8fd1"
+		},
+		{
+			"position": [
+				12.25,
+				1,
+				-10
+			],
+			"size": [
+				3.5,
+				1,
+				2
+			],
+			"color": "#7f7fd6"
+		},
+		{
+			"position": [
+				19.5,
+				1,
+				0
+			],
+			"size": [
+				5,
+				1,
+				6
+			],
+			"color": "#8c99b3"
+		},
+		{
+			"position": [
+				23.75,
+				2.375,
+				0
+			],
+			"size": [
+				3.5,
+				0.25,
+				2
+			],
+			"color": "#c9c2a8",
+			"surface": "one_way"
+		},
+		{
+			"position": [
+				27.25,
+				3.375,
+				0
+			],
+			"size": [
+				3.5,
+				0.25,
+				2
+			],
+			"color": "#c9c2a8",
+			"surface": "one_way"
+		},
+		{
+			"position": [
+				31,
+				4,
+				0
+			],
+			"size": [
+				4,
+				1,
+				4
+			],
+			"color": "#e6bf59"
+		}
+	],
+	"hints": [
+		{
+			"position": [
+				0,
+				2.6,
+				-2.4
+			],
+			"text": "Spikes everywhere! Flatten (F) and use the stepping stones far behind.\nCareful: in 2D, spikes anywhere in line with you hurt too."
+		},
+		{
+			"position": [
+				19.5,
+				3.2,
+				2.4
+			],
+			"text": "Pale planks are one-way:\nyou can jump up through them from below."
+		}
+	],
+	"coins": [
+		[
+			8.1,
+			2.8,
+			1.5
+		],
+		[
+			15.6,
+			3.6,
+			1.5
+		],
+		[
+			23.4,
+			3.6,
+			1.5
+		]
+	],
+	"spikes": [
+		{
+			"position": [
+				10.5,
+				0.75,
+				0
+			],
+			"size": [
+				11,
+				0.5,
+				6
+			],
+			"direction": "up"
+		}
+	]
+}

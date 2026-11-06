@@ -5,7 +5,9 @@ Built in **Godot 4.7**. Open `project.godot`, then press F5: the game starts at 
 
 ## Levels
 
-Each level introduces one idea, and later levels build on earlier ones.
+Each level introduces one idea, and later levels build on earlier ones. Levels 15 and up mix
+the newer mechanics (round walls, moving platforms, ice, honey, one-way planks, spikes, camera
+locks and the double jump) with the 2D tricks from the first ten.
 
 | # | Name | Teaches |
 |---|---|---|
@@ -23,6 +25,7 @@ Each level introduces one idea, and later levels build on earlier ones.
 | 12 | On the Move | Moving platforms: ride a shuttle across a gap far too wide to jump, then a lift up to the goal |
 | 13 | Thin Ice | Ice keeps you sliding: ease off early on an L-shaped ice bridge, then jump the gap at the end |
 | 14 | Honey Trap | Honey is too sticky to jump up the step at its end, so flatten and hop across distant blocks instead |
+| 15 | Spike Garden | Spikes + 2D + one-way planks: cross a spike bed on distant stones (in 2D, spikes anywhere in line hurt too), then jump up through one-way planks |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
 and checks that its route picks up every coin.

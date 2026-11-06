@@ -21,7 +21,15 @@ func _run_all() -> void:
 		if _record and player != null and is_instance_valid(player):
 			_path.append(player.global_position))
 	await process_frame
-	for n in range(1, 15):
+	# "-- --only=15" (or "--only=15,16") plays just those levels.
+	var only: Array[int] = []
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			for part in arg.trim_prefix("--only=").split(","):
+				only.append(int(part))
+	for n in range(1, 25):
+		if not only.is_empty() and not only.has(n):
+			continue
 		var file := "level_%02d.json" % n
 		print("\n== %s ==" % file)
 		await _load(file)
@@ -182,6 +190,14 @@ func _route_level_14() -> void:  # Honey Trap: skip the honey by flattening onto
 	await _flatten(0)
 	await _run_2d(1, "Platform4", 200, true)
 	await _run_2d(1, "", 500, true)
+
+
+
+func _route_level_15() -> void:  # Spike Garden: 2D over spikes on distant stones, one-way planks up.
+	await _flatten(0)
+	await _run_2d(1, "Platform5", 600)
+	await _run_2d(1, "", 400)
+
 
 
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
