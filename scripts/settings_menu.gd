@@ -40,7 +40,7 @@ func _ready() -> void:
 	add_child(backdrop)
 
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiStyle.card_box(Color(0.09, 0.1, 0.15, 0.97)))
+	panel.add_theme_stylebox_override("panel", UiStyle.card_box(Color(0.09, 0.1, 0.15)))
 	panel.custom_minimum_size = PANEL_SIZE
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.offset_left = -PANEL_SIZE.x * 0.5

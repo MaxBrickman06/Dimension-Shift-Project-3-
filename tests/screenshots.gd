@@ -1,5 +1,5 @@
 extends SceneTree
-## Renders screenshots of the level select, the editor, and each level for a visual check.
+## Renders screenshots of the main menu, the level select, the editor, and each level for a visual check.
 ## Run (needs a display, e.g. xvfb-run): godot -s res://tests/screenshots.gd -- <out_dir>
 
 
@@ -10,6 +10,13 @@ func _initialize() -> void:
 func _run() -> void:
 	var out: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "/tmp"
 	var state := root.get_node("GameState")
+
+	var menu := (load("res://scenes/main_menu.tscn") as PackedScene).instantiate()
+	root.add_child(menu)
+	await _frames(20)
+	await _shot(out, "main_menu")
+	menu.queue_free()
+	await _frames(2)
 
 	var select := (load("res://scenes/level_select.tscn") as PackedScene).instantiate()
 	root.add_child(select)

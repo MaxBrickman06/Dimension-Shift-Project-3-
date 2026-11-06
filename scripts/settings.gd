@@ -28,6 +28,8 @@ var music_volume: float = 0.8
 var sfx_volume: float = 0.8
 ## Whether the compass strip is shown at the top of the screen.
 var show_compass: bool = true
+## The level last shown behind the main menu, so the next one is different.
+var menu_level: String = ""
 ## Tests set this to behave as if embedded in the editor's Game tab.
 var simulate_embedded: bool = false
 
@@ -43,6 +45,7 @@ func _ready() -> void:
 		show_compass = bool(config.get_value("display", "compass", true))
 		music_volume = clampf(float(config.get_value("audio", "music", 0.8)), 0.0, 1.0)
 		sfx_volume = clampf(float(config.get_value("audio", "sfx", 0.8)), 0.0, 1.0)
+		menu_level = str(config.get_value("menu", "last_level", ""))
 	_ensure_bus(MUSIC_BUS)
 	_ensure_bus(SFX_BUS)
 	_apply_volume(MUSIC_BUS, music_volume)
@@ -102,6 +105,11 @@ func set_show_compass(on: bool) -> void:
 	show_compass = on
 	_store("display", "compass", on)
 	compass_changed.emit(on)
+
+
+func set_menu_level(file_name: String) -> void:
+	menu_level = file_name
+	_store("menu", "last_level", file_name)
 
 
 ## Saves one value, keeping everything else in the file (other settings, key bindings).

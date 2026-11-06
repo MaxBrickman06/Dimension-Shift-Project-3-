@@ -1,7 +1,7 @@
 # Dimension Shift
 
 A platformer where you flatten the world between 3D and 2D to get across gaps.
-Built in **Godot 4.7**. Open `project.godot`, then press F5: the game starts at the level select.
+Built in **Godot 4.7**. Open `project.godot`, then press F5: the game starts at the main menu.
 
 ## Levels
 
@@ -110,7 +110,7 @@ always shows the current keys.
 
 ## Settings
 
-Open **Settings** from the pause menu (Esc). Everything is saved as soon as it changes (in
+Open **Settings** from the main menu or the pause menu (Esc). Everything is saved as soon as it changes (in
 `user://settings.cfg`, together with fullscreen).
 
 - **General:** **Music** and **Sound effects** volume sliders, and on/off toggles for the
@@ -125,10 +125,20 @@ Open **Settings** from the pause menu (Esc). Everything is saved as soon as it c
   every key back. Tutorial signs in the built-in levels are plain text, so they still name the
   default keys.
 
+## Main menu
+
+The game opens on the main menu: the title, **Play** (to the level select), **Settings** and
+**Quit**. Behind it one of the levels is built and running (moving platforms move), picked at
+random and never the same one twice in a row, even across launches. The camera sweeps slowly back
+and forth along the level's long side, a little above it and looking slightly up so the sky
+fills the frame, like the Minecraft Bedrock Edition title screen. The level's number and name
+are shown at the bottom left. **Settings** opens over the moving background.
+
 ## Level select and editor
 
-The level select shows a card for each level with its number, name and a live 3D thumbnail.
+The level select (**Play** on the main menu) shows a card for each level with its number, name and a live 3D thumbnail.
 **Play** starts it; **Edit** opens it in the in-game level editor; **+ New level** starts a fresh one.
+**← Menu** (or Esc) goes back to the main menu.
 **Fullscreen** (bottom right) switches to borderless fullscreen; the choice is remembered.
 Fullscreen only works when the game has its own window. If you run it from the Godot editor with
 the Game tab's **Embed Game on Next Play** option on, the game is a panel inside the editor, so a
@@ -218,7 +228,8 @@ spot, and they work the same in 3D, in 2D and on round walls.
 
 ```
 levels/level_XX.json        The levels (platforms incl. moving ones and surfaces, round walls, coins, spawn, goal, signs), in play order by file name
-scenes/level_select.tscn    Title + level select (main scene)
+scenes/main_menu.tscn       Main menu over a random level (main scene)
+scenes/level_select.tscn    Level select
 scenes/main.tscn            The game: player, camera, HUD, pause menu; builds the chosen level
 scenes/level_editor.tscn    The in-game level editor
 scenes/player.tscn          Player body and capsule visual
@@ -227,6 +238,7 @@ scripts/player.gd           Movement, jumping, 2D depth lock, overlap checks
 scripts/camera_rig.gd       Follow camera and the 3D/2D transition animations
 scripts/level_data.gd       Level format: load/save JSON, list levels, where saves go
 scripts/level_builder.gd    Builds a level's nodes from data (game, editor, thumbnails) and back
+scripts/main_menu.gd        Main menu: random background level, sweeping camera, buttons
 scripts/level_select.gd     Level cards with thumbnails
 scripts/level_thumbnail.gd  Live miniature render of a level
 scripts/level_editor.gd     The editor
@@ -254,7 +266,7 @@ tests/                      Automated tests (see below)
 
 ```
 godot --headless -s res://tests/levels_test.gd   # plays through every level
-godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, squish restart, fullscreen
+godot --headless -s res://tests/flow_test.gd     # main menu (random background, sweep, buttons) -> level select -> game -> next level, editor <-> playtest, squish restart, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
 godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes, one-way
 godot --headless -s res://tests/settings_test.gd # settings: volumes, compass toggle, rebinding, saving, reset

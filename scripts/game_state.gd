@@ -1,6 +1,7 @@
 extends Node
 ## Autoload that remembers which level is being played or edited, and moves between screens.
 
+const MAIN_MENU_SCENE: String = "res://scenes/main_menu.tscn"
 const LEVEL_SELECT_SCENE: String = "res://scenes/level_select.tscn"
 const GAME_SCENE: String = "res://scenes/main.tscn"
 const EDITOR_SCENE: String = "res://scenes/level_editor.tscn"
@@ -64,6 +65,12 @@ func to_level_select() -> void:
 	playtesting = false
 	editor_data = null
 	_go(LEVEL_SELECT_SCENE)
+
+
+func to_main_menu() -> void:
+	playtesting = false
+	editor_data = null
+	_go(MAIN_MENU_SCENE)
 
 
 func _go(scene: String) -> void:

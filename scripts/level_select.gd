@@ -1,5 +1,5 @@
 extends Control
-## Title screen and level select: a card per level showing its number, name and a live
+## Level select (Play on the main menu leads here): a card per level showing its number, name and a live
 ## thumbnail, with Play and Edit buttons, plus a card for making a new level.
 
 const COLUMNS: int = 3
@@ -30,9 +30,17 @@ func _ready() -> void:
 	margin.add_child(column)
 
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 16)
 	column.add_child(header)
+	var back := Button.new()
+	back.text = "←  Menu"
+	back.tooltip_text = "Back to the main menu (Esc)"
+	back.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back.custom_minimum_size = Vector2(110, 46)
+	back.pressed.connect(GameState.to_main_menu)
+	header.add_child(back)
 	var title := Label.new()
-	title.text = "DIMENSION SHIFT"
+	title.text = "LEVELS"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 52)
 	title.add_theme_color_override("font_color", UiStyle.ACCENT)
@@ -46,7 +54,7 @@ func _ready() -> void:
 	header.add_child(new_level)
 
 	var subtitle := Label.new()
-	subtitle.text = "Flatten the world to find a way through. Pick a level to play or edit."
+	subtitle.text = "Pick a level to play or edit, or make a new one."
 	subtitle.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
 	column.add_child(subtitle)
 
@@ -86,6 +94,12 @@ func _ready() -> void:
 		quit.text = "Quit"
 		quit.pressed.connect(func() -> void: get_tree().quit())
 		footer.add_child(quit)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		GameState.to_main_menu()
+		get_viewport().set_input_as_handled()
 
 
 func _on_fullscreen_changed(on: bool) -> void:

@@ -12,6 +12,55 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var state := root.get_node("GameState")
+	var settings := root.get_node("Settings")
+
+	# Main menu: a random level behind it, never the same twice in a row, with a moving camera.
+	_check(ProjectSettings.get_setting("application/run/main_scene") == "res://scenes/main_menu.tscn", "the game starts at the main menu")
+	change_scene_to_file("res://scenes/main_menu.tscn")
+	await _frames(5)
+	_check(current_scene.name == "MainMenu", "the main menu opens")
+	var first_bg: String = current_scene.get("background_file")
+	_check(LevelData.list_files().has(first_bg) and current_scene.get_node("Level").get_child_count() > 3,
+		"one of the levels is built behind it (%s)" % first_bg)
+	_check(settings.menu_level == first_bg, "and remembered")
+	var camera := root.get_camera_3d()
+	var cam_start := camera.global_position
+	await _frames(40)
+	_check(camera.global_position.distance_to(cam_start) > 0.01, "the camera sweeps across it")
+	var picks: Dictionary = {}
+	var repeats := 0
+	var last := first_bg
+	for i in 40:
+		var pick: String = load("res://scripts/main_menu.gd").pick_background(LevelData.list_files(), last)
+		picks[pick] = true
+		if pick == last:
+			repeats += 1
+		last = pick
+	_check(repeats == 0 and picks.size() > 5, "picks are random and never repeat the last one (%d different in 40)" % picks.size())
+	_check(load("res://scripts/main_menu.gd").pick_background(PackedStringArray(["only.json"]), "only.json") == "only.json",
+		"with a single level it still shows that one")
+	current_scene.call("_open_settings")
+	await _frames(2)
+	_check((current_scene.get("settings_menu") as Control).visible, "Settings opens the settings menu")
+	(current_scene.get("settings_menu") as SettingsMenu).close()
+	await _frames(2)
+	_check(not (current_scene.get("settings_menu") as Control).visible, "Back closes it")
+	change_scene_to_file("res://scenes/main_menu.tscn")
+	await _frames(5)
+	_check(current_scene.get("background_file") != first_bg, "the next time, a different level is behind the menu")
+	var play_button := (current_scene.get("_buttons") as Control).get_child(0) as Button
+	_check(play_button.text == "Play", "the first button is Play")
+	play_button.pressed.emit()
+	await _frames(5)
+	_check(current_scene.name == "LevelSelect", "Play goes to the level select")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	Input.parse_input_event(esc)
+	await _frames(5)
+	_check(current_scene.name == "MainMenu", "Esc on the level select goes back to the main menu")
+
 	change_scene_to_file("res://scenes/level_select.tscn")
 	await _frames(5)
 	_check(current_scene.name == "LevelSelect", "starts at the level select")
@@ -83,7 +132,6 @@ func _run() -> void:
 	await _frames(5)
 
 	# Fullscreen: toggles, and the choice is saved for next time. (No real window here.)
-	var settings := root.get_node("Settings")
 	var was: bool = settings.is_fullscreen()
 	settings.toggle_fullscreen()
 	_check(settings.is_fullscreen() != was, "fullscreen toggles")
