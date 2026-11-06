@@ -10,6 +10,8 @@ signal exit_requested
 var _panel: Control
 var _exit_button: Button
 var _fullscreen_button: Button
+var _box: VBoxContainer
+var settings_menu: SettingsMenu
 
 
 func _ready() -> void:
@@ -22,6 +24,7 @@ func _ready() -> void:
 	add_child(_panel)
 
 	var box := VBoxContainer.new()
+	_box = box
 	box.set_anchors_preset(Control.PRESET_CENTER)
 	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	box.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -37,12 +40,22 @@ func _ready() -> void:
 
 	_add_button(box, "Resume", _resume)
 	_add_button(box, "Restart level", func() -> void: restart_requested.emit())
+	_add_button(box, "Settings", _open_settings)
 	_fullscreen_button = _add_button(box, "", func() -> void: _settings().toggle_fullscreen())
 	_settings().fullscreen_changed.connect(_on_fullscreen_changed)
 	_update_fullscreen_text()
 	_exit_button = _add_button(box, "Level select", func() -> void: exit_requested.emit())
 
 	_panel.visible = false
+
+	settings_menu = SettingsMenu.new()
+	add_child(settings_menu)
+	settings_menu.closed.connect(func() -> void: _box.visible = true)
+
+
+func _open_settings() -> void:
+	_box.visible = false  # The settings screen has its own backdrop and panel.
+	settings_menu.open()
 
 
 func setup(playtesting: bool) -> void:
@@ -64,6 +77,8 @@ func _update_fullscreen_text() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if settings_menu.visible:
+		return  # Esc there closes the settings first (handled by SettingsMenu).
 	if event.is_action_pressed("ui_cancel"):
 		if _panel.visible:
 			_resume()
@@ -80,6 +95,8 @@ func _pause() -> void:
 
 
 func _resume() -> void:
+	if settings_menu.visible:
+		settings_menu.close()
 	_panel.visible = false
 	get_tree().paused = false
 	resumed.emit()

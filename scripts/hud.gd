@@ -33,13 +33,14 @@ func _ready() -> void:
 	_help_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_help_label.offset_left = 24
 	_help_label.offset_bottom = -20
-	_help_label.text = "WASD move  ·  Space jump  ·  F / Right-click: switch 2D ⇄ 3D\n" \
-		+ "Mouse: orbit camera (3D)  ·  Q / E: rotate the 2D view\n" \
-		+ "R restart  ·  Esc pause  ·  F11 fullscreen"
+	_update_help()
+	_game_input().bindings_changed.connect(_update_help)
 
 	compass = Compass.new()
 	compass.name = "Compass"
 	add_child(compass)
+	compass.visible = _settings().show_compass
+	_settings().compass_changed.connect(_on_compass_changed)
 
 	# The camera-lock icon sits just under the compass, centered.
 	_lock_icon = CameraLockIcon.new()
@@ -130,6 +131,35 @@ func show_camera_lock(on: bool, flat: bool = false) -> void:
 
 func is_camera_lock_shown() -> bool:
 	return _lock_icon.visible
+
+
+func _on_compass_changed(on: bool) -> void:
+	compass.visible = on
+	_layout_top()
+
+
+## The controls reminder at the bottom left, using the current key bindings.
+func _update_help() -> void:
+	var keys: PackedStringArray = [_first_key("move_forward"), _first_key("move_left"), _first_key("move_back"), _first_key("move_right")]
+	var single := Array(keys).all(func(k: String) -> bool: return k.length() == 1)
+	var move := "".join(keys) if single else " ".join(keys)  # "WASD", or "Up Left Down Right".
+	_help_label.text = "%s move  ·  %s jump  ·  %s: switch 2D ⇄ 3D\n" % [move, _game_input().binding_text("jump", 1), _game_input().binding_text("switch_dimension")] \
+		+ "Mouse: orbit camera (3D)  ·  %s / %s: rotate the 2D view\n" % [_game_input().binding_text("rotate_left", 1), _game_input().binding_text("rotate_right", 1)] \
+		+ "%s restart  ·  Esc pause  ·  %s fullscreen" % [_game_input().binding_text("restart", 1), _game_input().binding_text("toggle_fullscreen", 1)]
+
+
+## The autoloads, looked up by path: this script can be compiled before autoloads exist (when a
+## test script references Hud), so their global names aren't available yet.
+func _game_input() -> Node:
+	return get_node("/root/GameInput")
+
+
+func _settings() -> Node:
+	return get_node("/root/Settings")
+
+
+func _first_key(action: StringName) -> String:
+	return _game_input().binding_text(action, 1)
 
 
 ## Puts the lock icon under the compass, or at the very top when the compass is hidden.

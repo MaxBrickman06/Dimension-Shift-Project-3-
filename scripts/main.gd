@@ -457,7 +457,7 @@ func _on_coin_collected() -> void:
 func _on_double_jump_collected() -> void:
 	player.has_double_jump = true
 	hud.show_double_jump(true)
-	hud.flash("Double jump! Press %s again in mid-air" % GameInput.binding_text("jump"))
+	hud.flash("Double jump! Press %s again in mid-air" % get_node("/root/GameInput").binding_text("jump"))
 
 
 ## The coin tally shown when the level is finished, e.g. "Coins: 2 / 3".

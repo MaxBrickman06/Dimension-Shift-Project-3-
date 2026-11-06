@@ -1,6 +1,10 @@
 extends Node
-## Autoload for player settings that persist between sessions (currently: fullscreen).
-## F11 or Alt+Enter toggles fullscreen from any screen, including while paused.
+## Autoload for player settings that persist between sessions: fullscreen, music and sound
+## effect volume, and whether the compass is shown. (Key bindings are saved by GameInput, in the
+## same file.) F11 or Alt+Enter toggles fullscreen from any screen, including while paused.
+##
+## Volumes are applied to two audio buses, "Music" and "SFX", created here if the project
+## doesn't define them. Anything that plays music or sound effects should use those buses.
 ##
 ## When the game runs inside the Godot editor's Game tab ("Embed Game on Next Play"), it is a
 ## panel inside the editor rather than its own window, and the engine refuses any window mode
@@ -9,12 +13,21 @@ extends Node
 ## game runs in its own window or as an exported build.
 
 signal fullscreen_changed(on: bool)
+signal compass_changed(on: bool)
+
+const MUSIC_BUS: String = "Music"
+const SFX_BUS: String = "SFX"
 
 const PATH: String = "user://settings.cfg"
 const EMBEDDED_NOTICE: String = "Fullscreen isn't available while the game runs inside the Godot editor's Game tab.\n" \
 	+ "Turn off \"Embed Game on Next Play\" in the Game tab's window menu, then run again."
 
 var fullscreen: bool = false
+## 0..1, applied to the Music and SFX buses.
+var music_volume: float = 0.8
+var sfx_volume: float = 0.8
+## Whether the compass strip is shown at the top of the screen.
+var show_compass: bool = true
 ## Tests set this to behave as if embedded in the editor's Game tab.
 var simulate_embedded: bool = false
 
@@ -27,6 +40,13 @@ func _ready() -> void:
 	var config := ConfigFile.new()
 	if config.load(PATH) == OK:
 		fullscreen = bool(config.get_value("display", "fullscreen", false))
+		show_compass = bool(config.get_value("display", "compass", true))
+		music_volume = clampf(float(config.get_value("audio", "music", 0.8)), 0.0, 1.0)
+		sfx_volume = clampf(float(config.get_value("audio", "sfx", 0.8)), 0.0, 1.0)
+	_ensure_bus(MUSIC_BUS)
+	_ensure_bus(SFX_BUS)
+	_apply_volume(MUSIC_BUS, music_volume)
+	_apply_volume(SFX_BUS, sfx_volume)
 	_build_notice()
 	_apply()
 
@@ -62,11 +82,49 @@ func is_fullscreen() -> bool:
 func set_fullscreen(on: bool) -> void:
 	fullscreen = on
 	_apply()
+	_store("display", "fullscreen", on)
+	fullscreen_changed.emit(on)
+
+
+func set_music_volume(value: float) -> void:
+	music_volume = clampf(value, 0.0, 1.0)
+	_apply_volume(MUSIC_BUS, music_volume)
+	_store("audio", "music", music_volume)
+
+
+func set_sfx_volume(value: float) -> void:
+	sfx_volume = clampf(value, 0.0, 1.0)
+	_apply_volume(SFX_BUS, sfx_volume)
+	_store("audio", "sfx", sfx_volume)
+
+
+func set_show_compass(on: bool) -> void:
+	show_compass = on
+	_store("display", "compass", on)
+	compass_changed.emit(on)
+
+
+## Saves one value, keeping everything else in the file (other settings, key bindings).
+func _store(section: String, key: String, value: Variant) -> void:
 	var config := ConfigFile.new()
 	config.load(PATH)
-	config.set_value("display", "fullscreen", on)
+	config.set_value(section, key, value)
 	config.save(PATH)
-	fullscreen_changed.emit(on)
+
+
+func _ensure_bus(bus_name: String) -> void:
+	if AudioServer.get_bus_index(bus_name) != -1:
+		return
+	AudioServer.add_bus()
+	var index := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(index, bus_name)
+	AudioServer.set_bus_send(index, "Master")
+
+
+func _apply_volume(bus_name: String, value: float) -> void:
+	var index := AudioServer.get_bus_index(bus_name)
+	AudioServer.set_bus_mute(index, value <= 0.001)
+	AudioServer.set_bus_volume_db(index, linear_to_db(maxf(value, 0.001)))
 
 
 ## Shows a short message at the bottom of the screen that fades out (works on every screen).

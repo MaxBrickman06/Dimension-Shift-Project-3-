@@ -104,6 +104,27 @@ the flatten animation and while orbiting a round wall. North is -Z (the same N t
 | Pause menu | Esc | |
 | Fullscreen on/off | F11 or Alt+Enter (any screen), or the button in the menus | |
 
+Every keyboard and mouse control above can be changed in **Settings ▸ Controls** (gamepad
+buttons, mouse orbiting and Esc are fixed). The controls reminder at the bottom of the screen
+always shows the current keys.
+
+## Settings
+
+Open **Settings** from the pause menu (Esc). Everything is saved as soon as it changes (in
+`user://settings.cfg`, together with fullscreen).
+
+- **General:** **Music** and **Sound effects** volume sliders, and on/off toggles for the
+  **Compass** (on by default) and **Fullscreen**. The volumes drive two audio buses, `Music` and
+  `SFX` (created at startup if the project doesn't define them). The game has no music or sound
+  effects yet, so put any you add on those buses and the sliders will control them.
+- **Controls:** every control with its keys, mouse buttons and gamepad buttons. Each action has
+  three key slots. Click one, then press the new key or mouse button: **Esc** cancels,
+  **Delete / Backspace** clears the slot, and clicking with the left button cancels (it runs the
+  menus, so it can't be bound). A key that another action already uses moves to the new action,
+  and the message under the list says which action lost it. **Reset controls to default** puts
+  every key back. Tutorial signs in the built-in levels are plain text, so they still name the
+  default keys.
+
 ## Level select and editor
 
 The level select shows a card for each level with its number, name and a live 3D thumbnail.
@@ -214,7 +235,8 @@ scripts/platform.gd         Box platform with 3D + flat collision
 shaders/one_way.gdshader    The striped look of one-way platforms
 scripts/round_wall.gd       Round wall (cylinder) with 3D + flat collision and circle math
 scripts/wrap_space.gd       Wrapped collision used while flattened onto a round wall
-scripts/settings.gd         Saved settings: fullscreen, F11 / Alt+Enter (autoload)
+scripts/settings.gd         Saved settings: fullscreen, volumes + audio buses, compass (autoload)
+scripts/settings_menu.gd    The settings screen (General and Controls pages, key rebinding)
 scripts/goal.gd             Level exit
 scripts/coin.gd             Collectable coin
 scripts/double_jump_pickup.gd  Double jump power-up
@@ -224,7 +246,7 @@ scripts/compass.gd          The compass strip at the top of the screen
 scripts/spikes.gd           Spikes (deadly pyramids, 3D + flat hazard collision)
 scripts/camera_lock_field.gd, camera_lock_icon.gd   Camera lock fields and their HUD icon
 scripts/layers.gd           Physics layer constants
-scripts/game_input.gd       All input bindings (autoload)
+scripts/game_input.gd       All input bindings, rebinding, saved bindings (autoload)
 tests/                      Automated tests (see below)
 ```
 
@@ -235,6 +257,7 @@ godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # menu -> game -> next level, editor <-> playtest, squish restart, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
 godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes, one-way
+godot --headless -s res://tests/settings_test.gd # settings: volumes, compass toggle, rebinding, saving, reset
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)

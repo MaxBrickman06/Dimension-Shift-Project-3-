@@ -25,7 +25,20 @@ static func theme() -> Theme:
 	t.set_stylebox("focus", "LineEdit", _box(Color(0.1, 0.11, 0.16), 6, ACCENT))
 	t.set_stylebox("normal", "TextEdit", _box(Color(0.16, 0.18, 0.25), 6, Color(0.3, 0.33, 0.45)))
 	t.set_stylebox("focus", "TextEdit", _box(Color(0.1, 0.11, 0.16), 6, ACCENT))
+	# Sliders: a dark track that fills with the accent color up to the handle.
+	t.set_stylebox("slider", "HSlider", _track(Color(0.2, 0.22, 0.3)))
+	t.set_stylebox("grabber_area", "HSlider", _track(ACCENT))
+	t.set_stylebox("grabber_area_highlight", "HSlider", _track(ACCENT.lightened(0.15)))
 	return t
+
+
+static func _track(color: Color) -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = color
+	box.set_corner_radius_all(4)
+	box.content_margin_top = 4
+	box.content_margin_bottom = 4
+	return box
 
 
 ## A button styled as the main action (orange).
