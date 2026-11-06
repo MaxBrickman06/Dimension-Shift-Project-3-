@@ -29,6 +29,7 @@ locks and the double jump) with the 2D tricks from the first ten.
 | 16 | Lockdown | Camera locks + moving platforms: flatten before the red lock box, ride a shuttle far back in depth across in 2D, then step back into 3D to get round a wall |
 | 17 | Second Wind | Double jump + honey + spikes: flatten to line up with a power-up far back in depth, then double jump off honey (which doesn't weaken the second jump) and over a spiked pit |
 | 18 | Frozen Tower | Round wall + ice + spikes: wrap onto a tall tower and climb a spiral of far-off ledges, some icy, with spikes under the gaps |
+| 19 | Going Up | Lift + one-way plank + spikes: ride a lift up through a one-way plank and step off before the ceiling spikes, then cross in 2D |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
 and checks that its route picks up every coin.

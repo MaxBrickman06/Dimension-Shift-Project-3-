@@ -240,6 +240,19 @@ func _route_level_18() -> void:  # Frozen Tower: a spiral of ice and stone ledge
 	await _run_wrap("", 300)
 
 
+
+func _route_level_19() -> void:  # Going Up: ride a lift up through a one-way plank, step off, then 2D.
+	var lift := _platform("Platform2")
+	await _wait_for(func() -> bool: return lift.global_position.y < 0.2, "the lift comes down")
+	await _walk_onto(lift)
+	await _wait_for(func() -> bool: return lift.global_position.y > 3.6, "the lift carries us up through the plank")
+	_check(player.floor_platform == lift and not main.get("squished"), "passed up through the one-way plank (%s)" % _fmt(player.global_position))
+	await _walk_to(Vector2(8.0, 0.0))
+	_check(_floor_name() == "Platform3" and not main.get("dead"), "stepped off onto the plank before the spikes (%s)" % _fmt(player.global_position))
+	await _flatten(0)
+	await _run_2d(1, "", 500)
+
+
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
 ## the distance travelled), at the middle of the player's body, as coin positions.
 func _print_coin_spots(file: String) -> void:
