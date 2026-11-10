@@ -301,3 +301,18 @@ For an exported build, add `*.json` to the export preset's "Filters to export no
 files" so the levels are included.
 
 `Prompts.txt` lists every prompt used to build the game, oldest first.
+
+## Sharing the game (Windows installer)
+
+`installer/` builds a standalone Windows installer, so people can play without Godot:
+
+```
+GODOT=/path/to/godot-4.7 installer/build_installer.sh
+```
+
+This exports the "Windows Desktop" preset (one self-contained `DimensionShift.exe`, levels packed inside),
+wraps it in an NSIS installer and zips it with an install guide as `export/DimensionShift_Windows.zip`.
+On Windows you can instead export from Godot (Project > Export) and run `makensis installer/DimensionShift.nsi`.
+
+The installer is per-user (no admin rights), adds a desktop icon and a Start Menu entry, can launch the game
+when it finishes, and registers an uninstaller under Windows "Installed apps".

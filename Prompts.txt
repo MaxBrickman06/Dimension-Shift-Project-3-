@@ -129,3 +129,10 @@ also want you to implement control z into the level editor, allowing you to undo
 ---------------------------------------------------------
 using all of the new mechanics that have been added lately, make 10 more levels that utilize all
 of the mechanics in tandem.
+
+
+[2026-11-10] Windows installer with a desktop icon
+--------------------------------------------------
+I want to be able to send this demo into my class. Is there any way to save this project as a zip
+with an install file they can use to access it? I want the install to add a desktop icon that
+launches the game fully independent of godot

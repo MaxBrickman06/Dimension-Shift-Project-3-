@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- Dimension Shift icon: the left half of the cube is 3D, the right half is its flat 2D shadow. -->
+  <defs>
+    <clipPath id="left"><rect x="0" y="0" width="128" height="256"/></clipPath>
+    <clipPath id="right"><rect x="128" y="0" width="128" height="256"/></clipPath>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="#141724"/>
+  <g clip-path="url(#left)">
+    <!-- isometric cube: top, left, right faces -->
+    <polygon points="128,44 204,88 128,132 52,88" fill="#f8b07a"/>
+    <polygon points="52,88 128,132 128,216 52,172" fill="#f28c4d"/>
+    <polygon points="128,132 204,88 204,172 128,216" fill="#c4622c"/>
+  </g>
+  <g clip-path="url(#right)">
+    <!-- the same cube seen flat: a plain square -->
+    <rect x="52" y="64" width="152" height="152" rx="6" fill="#f28c4d"/>
+  </g>
+  <line x1="128" y1="30" x2="128" y2="226" stroke="#141724" stroke-width="6"/>
+</svg>
