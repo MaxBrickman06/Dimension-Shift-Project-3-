@@ -25,6 +25,7 @@ func _run() -> void:
 	await _test_goal_not_through_wall()
 	await _test_wrap_from_block_corners()
 	await _test_level_11_no_gaps()
+	await _test_wall_behind_doesnt_block()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -186,11 +187,49 @@ func _test_level_11_no_gaps() -> void:
 		player.teleport(Vector3(sin(a), 0.0, cos(a)) * 3.95 + Vector3.UP * 0.6, true)
 		await _frames(30)
 		_check(player.is_on_floor() and player.global_position.y > 0.4, "standing right against the wall at %.0f° (%s)" % [deg, _fmt(player.global_position)])
-		if deg < 40.0:  # Further right, the floating block out at x 12 lines up with you on the wall.
+		await _tap("switch_dimension")
+		await _frames(45)
+		_check(player.is_wrapped(), "and F wraps onto it from there")
+		_unload()
+
+
+## A wall on the far side of a round wall lines up with you in the normal 2D view, as does the
+## round wall's own silhouette. Neither should stop you attaching to the round wall: a little out
+## of wrapping reach, F attaches you anyway instead of refusing the normal flatten. And if
+## something lines up with you on the wall itself, you're slid along to the nearest free spot.
+func _test_wall_behind_doesnt_block() -> void:
+	print("\n== a wall behind the round wall doesn't stop you attaching ==")
+	for has_wall in [true, false]:
+		for spot in [Vector3(0, 0.5, 4.6), Vector3(0, 0.5, 5.4), Vector3(3.6, 0.5, 2.4)]:
+			var data := LevelData.new()
+			data.spawn_position = spot
+			data.goal_position = Vector3(50, 50, 50)
+			data.platforms.append({"position": Vector3(0, 0, 0), "size": Vector3(30, 1, 30), "color": Color.GRAY})
+			if has_wall:
+				data.platforms.append({"position": Vector3(0, 3, -7), "size": Vector3(10, 6, 1), "color": Color.RED})
+			data.round_walls.append({"position": Vector3(0, 4, 0), "radius": 3.0, "height": 9.0, "color": Color.GRAY})
+			await _load_data(data)
+			var gap := (main.get_node("Level").get_children().filter(func(n: Node) -> bool: return n is RoundWall)[0] as RoundWall).surface_distance(spot)
 			await _tap("switch_dimension")
 			await _frames(45)
-			_check(player.is_wrapped(), "and F wraps onto it from there")
-		_unload()
+			if not has_wall and spot.x > 3.0:
+				# Off to the side with nothing lined up, the normal flatten isn't blocked: it happens.
+				_check(player.is_flat(), "no wall, %.1f away off to the side: the normal flatten still works" % gap)
+			else:
+				_check(player.is_wrapped(), "%s, %.1f from the round wall: F attaches to it (%s)" \
+					% ["wall behind" if has_wall else "no wall", gap, _fmt(player.global_position)])
+			_unload()
+	# Too far away it's still the normal flatten, refused because the wall lines up with you.
+	var far := LevelData.new()
+	far.spawn_position = Vector3(0, 0.5, 9.0)
+	far.goal_position = Vector3(50, 50, 50)
+	far.platforms.append({"position": Vector3(0, 0, 0), "size": Vector3(30, 1, 30), "color": Color.GRAY})
+	far.round_walls.append({"position": Vector3(0, 4, 0), "radius": 3.0, "height": 9.0, "color": Color.GRAY})
+	await _load_data(far)
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(not player.is_wrapped() and not player.is_flat(), "6 away it doesn't attach (normal flatten refused)")
+	_unload()
 
 
 # --- Helpers -----------------------------------------------------------------------------------

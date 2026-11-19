@@ -241,6 +241,11 @@ spot, and they work the same in 3D, in 2D and on round walls.
   beside the middle of its front edge there are gaps between it and the wall. Standing anywhere
   along that edge (within 3 units of the wall, and lined up with the block's wrapped copy so
   you land on it) F wraps you too, so you don't have to squeeze into the middle.
+- **Nothing behind the wall stops you attaching.** If you're a little too far to wrap (up to 3
+  units) and the normal flatten would be blocked (by the round wall's own silhouette, or a wall
+  lined up behind it), F attaches you to the round wall instead of refusing. And if something
+  lines up with you on the wall itself (a block floating further out at the same angle), you're
+  slid along the wall to the nearest free spot (up to 1.5 units either way).
 - **You run around the wall** and the camera orbits with you, always on the line from the wall's
   center through you, looking straight at the wall (like Mario Odyssey's 2D tower sections).
   The view stays flat (orthographic), just like normal 2D.

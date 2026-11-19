@@ -22,6 +22,9 @@ const WRAP_REACH: float = 1.3
 const WRAP_EDGE_REACH: float = 3.0
 ## How close to a block's edge (along the line toward the wall's axis) counts as "at the edge".
 const WRAP_EDGE_MARGIN: float = 0.6
+## If the spot straight in from the player is taken when wrapping, look this far along the wall
+## (either way) for a free one.
+const WRAP_SLIDE: float = 1.5
 ## Gap kept between the player's body and the round wall while wrapped.
 const WRAP_GAP: float = 0.05
 
@@ -130,6 +133,11 @@ func _physics_process(_delta: float) -> void:
 			_exit_flat()
 		else:
 			var wall := nearest_round_wall()
+			if wall == null and _flatten_blocked():
+				# A little too far from a round wall to wrap, and the normal flatten is blocked
+				# (by the wall's own silhouette, or something lined up behind it): the player
+				# clearly means the wall, so attach to it rather than refusing.
+				wall = nearest_round_wall(WRAP_EDGE_REACH)
 			if wall != null:
 				_enter_wrap(wall)
 			else:
@@ -147,6 +155,12 @@ func _physics_process(_delta: float) -> void:
 			_rotate_view(1)
 		elif Input.is_action_just_pressed("rotate_right"):
 			_rotate_view(-1)
+
+
+## True if flattening into the normal 2D view right now would put the player inside something.
+func _flatten_blocked() -> bool:
+	var axis := _axis_for(roundi(rig.yaw / (PI * 0.5)))
+	return player.overlaps_at(player.global_position, Layers.flat_mask(axis))
 
 
 func _enter_flat() -> void:
@@ -219,7 +233,8 @@ func camera_locked() -> bool:
 
 
 ## The round wall the player is close enough to wrap onto (the closest one), or null.
-func nearest_round_wall() -> RoundWall:
+## `reach`: how far from the wall's surface still counts (WRAP_REACH normally).
+func nearest_round_wall(reach: float = WRAP_REACH) -> RoundWall:
 	var best: RoundWall = null
 	var best_distance := INF
 	var pos := player.global_position
@@ -230,7 +245,7 @@ func nearest_round_wall() -> RoundWall:
 		var d := wall.surface_distance(pos)
 		if d < -0.1 or d >= best_distance:
 			continue
-		if d > WRAP_REACH and not (d <= WRAP_EDGE_REACH and _at_edge_facing(wall)):
+		if d > reach and not (d <= WRAP_EDGE_REACH and _at_edge_facing(wall)):
 			continue
 		if pos.y > wall.top() or pos.y + Player.HEIGHT < wall.bottom():
 			continue
@@ -267,17 +282,36 @@ func _enter_wrap(wall: RoundWall) -> void:
 	_wrap_space = WrapSpace.create(wall, level.get_children(), radius)
 	add_child(_wrap_space)
 	await get_tree().physics_frame  # Let the new collision shapes register before querying them.
-	if player.overlaps_at(wall.project_to_radius(player.global_position, radius), Layers.WRAP):
+	var spot := _find_wrap_spot(wall, radius)
+	if is_nan(spot.x):
 		_clear_wrap_space()
 		hud.flash("Can't flatten here: something would be in the way")
 		_busy = false
 		return
 	player.frozen = true
+	player.teleport(spot)
 	player.enter_wrap(wall, radius)
 	await rig.transition_to_wrap(wall)
 	hud.show_wrap()
 	player.frozen = false
 	_busy = false
+
+
+## Where on the wall's circle (at distance `radius` from its axis) the player lands when wrapping:
+## straight in from where they stand, or if something lines up with them there (a block floating
+## further out at the same angle, say), the nearest free spot along the circle, up to
+## WRAP_SLIDE either way. NAN if there's none.
+func _find_wrap_spot(wall: RoundWall, radius: float) -> Vector3:
+	var base := wall.angle_of(player.global_position)
+	const STEP: float = 0.1
+	for i in roundi(WRAP_SLIDE / STEP) * 2 + 1:
+		var arc: float = ceili(i / 2.0) * STEP * (1.0 if i % 2 == 0 else -1.0)
+		var a := base + arc / radius
+		var test := wall.global_position + Vector3(sin(a), 0.0, cos(a)) * radius
+		test.y = player.global_position.y
+		if not player.overlaps_at(test, Layers.WRAP):
+			return test
+	return Vector3(NAN, NAN, NAN)
 
 
 ## Leaves a round wall. `over_top`: the player jumped above it, so put them on its top.
