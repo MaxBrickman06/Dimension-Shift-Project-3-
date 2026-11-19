@@ -136,3 +136,39 @@ of the mechanics in tandem.
 I want to be able to send this demo into my class. Is there any way to save this project as a zip
 with an install file they can use to access it? I want the install to add a desktop icon that
 launches the game fully independent of godot
+
+
+[2026-11-18] Playtester feedback: mid-air unflatten, round-wall connectors, tutorial levels
+--------------------------------------------------------------------------------------------
+I submitted for feedback and this is what they said:
+
+"the game you made is really unique and seems like it would be a lot of fun to experiment with. I
+would love to test your game and give some feedback!
+I have a Windows computer I can play it on, so I'm all set. I was also able to extract the .pck so
+I can play on my Mac as well. Since you made the project in Godot, you could add a macOS export to
+the Google Drive so people with Macs can easily play too."
+
+"I played your game a bit, and I believe that it is fairly well made, but I do notice a few issues
+that may cause some issues.
+
+1. When you flatten, jump, and then unflatten mid air, you are aligned with the block you
+originally flattened on top of. This is most noticeably a problem in level 10, where if you flatten
+and jump onto the block in the background, then jump and unflatten, you will align with the green
+block, potentially causing you to fall into the void
+
+2. On the round wall levels, the block connecting to the wall has holes on either side, meaning
+that if you are towards the left or right of the block and walk up, you will not properly flatten.
+This is a minor issue, but I felt it should be brought up, especially since you need to be right
+up against the cylinder to flatten.
+
+3. Some of the tutorial levels i believe could show the functions of the parts better. For
+example, level 13 is meant to show off how ice works, but because of the flattening mechanic, it's
+mostly intuitive to just flatten and walk straight towards the exit, skipping learning how ice
+works. Also level 15, which introduces pale planks doesn't let you learn how they work, as you only
+walk on top of them, while they are meant to be able to be jumped through from below.
+
+Other than that, I didn't really find any issues while playing through the levels. Overall, good
+work"
+
+I want you to go in and address these concern one by one and report what you did to fix them.
+provide them as bulletpoints

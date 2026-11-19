@@ -379,6 +379,13 @@ func _find_depth(axis: int) -> float:
 		var off: float = pos[side] - center[side]
 		var half := sqrt(maxf(round_wall.radius * round_wall.radius - off * off, 0.0)) - Player.RADIUS
 		depth = clampf(depth, center[axis] - maxf(half, 0.0), center[axis] + maxf(half, 0.0))
+	# In mid-air: line up with whatever the player is above on screen, so jumping off a far-back
+	# platform and unflattening keeps you over that platform instead of snapping back to the
+	# depth you flattened at (which can leave you over the void).
+	if platform == null and round_wall == null and not player.is_on_floor():
+		var below := _depth_range_below(axis)
+		if below.x <= below.y:
+			depth = clampf(depth, below.x, below.y)
 
 	# Make sure that spot isn't inside solid geometry; if it is, search outward for a free one.
 	const STEP: float = 0.25
@@ -390,6 +397,66 @@ func _find_depth(axis: int) -> float:
 		if not player.overlaps_at(test, Layers.SOLID):
 			return test[axis]
 	return NAN
+
+
+## In 2D and in mid-air: the depth range (lo, hi along `axis`) of the thing the player would land
+## on if they kept falling in 2D, i.e. the highest platform (or round-wall top) under their feet
+## on screen. Ties at the same height go to the platform they last stood on, then to the one
+## nearest their current depth. Falls back to the last platform they stood on. lo > hi: nothing.
+func _depth_range_below(axis: int) -> Vector2:
+	var pos := player.global_position
+	var side := Vector3.AXIS_X if axis == Vector3.AXIS_Z else Vector3.AXIS_Z
+	var reach := Player.RADIUS - 0.05
+	var last := player.last_floor_platform if is_instance_valid(player.last_floor_platform) else null
+	var best := Vector2(1.0, -1.0)
+	var best_top := -INF
+	var best_score := INF
+	for node in level.get_children():
+		var top: float
+		var lo: float
+		var hi: float
+		var side_lo: float
+		var side_hi: float
+		if node is Platform:
+			var box := (node as Platform).get_world_aabb()
+			top = box.end.y
+			side_lo = box.position[side]
+			side_hi = box.end[side]
+			lo = box.position[axis] + Player.RADIUS
+			hi = box.end[axis] - Player.RADIUS
+			if lo > hi:
+				lo = box.get_center()[axis]
+				hi = lo
+		elif node is RoundWall:
+			var wall := node as RoundWall
+			var c := wall.global_position
+			var r := wall.radius
+			var off: float = pos[side] - c[side]
+			if absf(off) > r:
+				continue
+			top = wall.top()
+			side_lo = c[side] - r
+			side_hi = c[side] + r
+			var half := maxf(sqrt(r * r - off * off) - Player.RADIUS, 0.0)
+			lo = c[axis] - half
+			hi = c[axis] + half
+		else:
+			continue
+		if top > pos.y + 0.05 or pos[side] < side_lo - reach or pos[side] > side_hi + reach:
+			continue
+		var score := absf(clampf(pos[axis], lo, hi) - pos[axis])
+		if node == last:
+			score = -1.0
+		if top > best_top + 0.05 or (absf(top - best_top) <= 0.05 and score < best_score):
+			best = Vector2(lo, hi)
+			best_top = maxf(top, best_top)
+			best_score = score
+	if best.x > best.y and last != null:
+		var box := last.get_world_aabb()
+		best = Vector2(box.position[axis] + Player.RADIUS, box.end[axis] - Player.RADIUS)
+		if best.x > best.y:
+			best = Vector2(box.get_center()[axis], box.get_center()[axis])
+	return best
 
 
 func _axis_for(turns: int) -> int:

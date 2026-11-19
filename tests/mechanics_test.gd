@@ -27,6 +27,7 @@ func _run() -> void:
 	await _test_camera_lock()
 	await _test_spikes()
 	await _test_one_way()
+	await _test_unflatten_midair()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -805,6 +806,47 @@ func _test_one_way() -> void:
 	landed = await _jump_and_land()
 	_check(player.is_wrapped() and absf(landed - 1.5) < 0.05 and player.wrap_floor_source == _platform("Platform2"),
 		"wrapped onto a round wall, you jump up through a lined-up one-way platform and land on it (y %.2f)" % landed)
+	_unload()
+
+
+# --- Leaving 2D in mid-air ---------------------------------------------------------------------
+
+## Flatten on a front platform, walk in 2D onto a long one far back in depth, jump, and leave 2D
+## at the top of the jump: you come back at the far platform's depth (the one you're over), not
+## the depth you flattened at (which would drop you into the void, as in level 10).
+func _test_unflatten_midair() -> void:
+	print("\n== leaving 2D in mid-air lines you up with what you're over ==")
+	var data := LevelData.new()
+	data.spawn_position = Vector3(0, 0.6, 0)
+	data.goal_position = Vector3(50, 50, 50)
+	data.platforms.append({"position": Vector3(0, 0, 0), "size": Vector3(6, 1, 6), "color": Color.GREEN})
+	data.platforms.append({"position": Vector3(10, 0, -16), "size": Vector3(18, 1, 2), "color": Color.BLUE})
+	await _load(data)
+	var back := _platform("Platform2")
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(player.is_flat(), "flattened on the front platform")
+	for dir_x in [12.0, 2.0]:
+		var action := "move_right" if player.global_position.x < dir_x else "move_left"
+		Input.action_press(action)
+		while (player.global_position.x < dir_x) == (action == "move_right"):
+			await physics_frame
+		Input.action_release(action)
+		await _frames(30)
+		_check(player.is_flat() and player.is_on_floor(), "walked in 2D to x=%.0f" % dir_x)
+		Input.action_press("jump")
+		await _frames(14)
+		_check(not player.is_on_floor(), "in mid-air")
+		await _tap("switch_dimension")
+		Input.action_release("jump")
+		await _frames(60)
+		_check(not player.is_flat() and absf(player.global_position.z - back.global_position.z) < 1.0,
+			"back in 3D at the far platform's depth (z %.1f)" % player.global_position.z)
+		_check(player.is_on_floor() and player.floor_platform == back, "and landed on it")
+		if dir_x == 12.0:
+			# Back to 2D for the next case: over both platforms, the one you jumped from wins.
+			await _tap("switch_dimension")
+			await _frames(45)
 	_unload()
 
 

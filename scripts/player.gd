@@ -40,6 +40,9 @@ var view_yaw: float = 0.0
 var frozen: bool = false
 ## The platform currently under the player, or null when airborne.
 var floor_platform: Platform = null
+## The last platform the player stood on (kept in mid-air). Leaving 2D in mid-air uses it to
+## pick which depth to come back at when several platforms line up under the player.
+var last_floor_platform: Platform = null
 ## The round wall currently under the player (standing on its top), or null.
 var floor_round_wall: RoundWall = null
 
@@ -395,6 +398,13 @@ func _update_floor_platform() -> void:
 		floor_round_wall = null
 		wrap_floor_source = null
 		return
+	# In 2D, the flat copies of platforms at different depths can overlap underfoot. Stick with
+	# the one already stood on while it's still underfoot, so "the platform you're on" doesn't
+	# flip between them (it decides which depth you come back at in 3D).
+	if is_flat() and _still_under_feet_2d(last_floor_platform):
+		floor_platform = last_floor_platform
+		floor_round_wall = null
+		return
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		if collision.get_normal().y < 0.7:
@@ -407,12 +417,24 @@ func _update_floor_platform() -> void:
 			return
 		if body.get_parent() is Platform:
 			floor_platform = body.get_parent() as Platform
+			last_floor_platform = floor_platform
 			floor_round_wall = null
 			return
 		if body.get_parent() is RoundWall:
 			floor_round_wall = body.get_parent() as RoundWall
 			floor_platform = null
 			return
+
+
+## In 2D: is `platform`'s top right at the player's feet, and its flat copy under them on screen?
+func _still_under_feet_2d(platform: Platform) -> bool:
+	if not is_instance_valid(platform):
+		return false
+	var box := platform.get_world_aabb()
+	var side := Vector3.AXIS_X if flat_axis == Vector3.AXIS_Z else Vector3.AXIS_Z
+	var x: float = global_position[side]
+	return absf(box.end.y - global_position.y) < 0.1 and x > box.position[side] - RADIUS + 0.05 \
+		and x < box.end[side] + RADIUS - 0.05
 
 
 func _face(direction: Vector3) -> void:

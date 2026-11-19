@@ -196,9 +196,12 @@ In the editor:
   along each depth axis, so anything that lines up on screen can be stood on, and any wall that
   lines up on screen blocks you.
 - **Flattening snaps to the nearest side.** It's refused if you'd end up inside something.
-- **Coming back to 3D** moves you onto the platform you were standing on. In mid-air, you keep
-  your depth unless that would put you inside something, in which case you're moved to the
-  nearest free spot.
+- **Coming back to 3D** moves you onto the platform you were standing on. In mid-air, you're
+  moved onto the depth of whatever you're above on screen (the highest platform under your feet,
+  or the one you just jumped from if several line up), so jumping off a far-back platform and
+  unflattening keeps you over it. With nothing below, you come back at the depth of the last
+  platform you stood on. Either way, if that spot is inside something you're moved to the
+  nearest free one.
 
 ## Moving platforms
 
