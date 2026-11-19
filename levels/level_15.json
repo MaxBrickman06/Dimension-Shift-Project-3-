@@ -9,7 +9,7 @@
 		"yaw_degrees": 0
 	},
 	"goal": [
-		31,
+		25,
 		5.6,
 		0
 	],
@@ -81,12 +81,12 @@
 		},
 		{
 			"position": [
-				23.75,
+				20,
 				2.375,
 				0
 			],
 			"size": [
-				3.5,
+				4,
 				0.25,
 				2
 			],
@@ -95,12 +95,12 @@
 		},
 		{
 			"position": [
-				27.25,
+				20,
 				3.375,
 				0
 			],
 			"size": [
-				3.5,
+				4,
 				0.25,
 				2
 			],
@@ -109,13 +109,27 @@
 		},
 		{
 			"position": [
-				31,
-				4,
+				20,
+				4.375,
 				0
 			],
 			"size": [
 				4,
-				1,
+				0.25,
+				2
+			],
+			"color": "#c9c2a8",
+			"surface": "one_way"
+		},
+		{
+			"position": [
+				24.5,
+				1.75,
+				0
+			],
+			"size": [
+				5,
+				5.5,
 				4
 			],
 			"color": "#e6bf59"
@@ -132,11 +146,11 @@
 		},
 		{
 			"position": [
-				19.5,
-				3.2,
+				16.5,
+				3.4,
 				2.4
 			],
-			"text": "Pale planks are one-way:\nyou can jump up through them from below."
+			"text": "Pale planks are one-way: stand under one\nand jump straight up through it.\nClimb the stack to reach the goal."
 		}
 	],
 	"coins": [
@@ -151,9 +165,9 @@
 			1.5
 		],
 		[
-			23.4,
-			3.6,
-			1.5
+			20,
+			4.3,
+			0
 		]
 	],
 	"spikes": [

@@ -212,7 +212,21 @@ func _route_level_14() -> void:  # Honey Trap: skip the honey by flattening onto
 func _route_level_15() -> void:  # Spike Garden: 2D over spikes on distant stones, one-way planks up.
 	await _flatten(0)
 	await _run_2d(1, "Platform5", 600)
-	await _run_2d(1, "", 400)
+	# The goal block is a wall far too high to jump from here...
+	var rise := _platform("Platform9").get_world_aabb().end.y - _platform("Platform5").get_world_aabb().end.y
+	_check(rise > 2.5, "the goal block is too high to jump onto from the ground (%.1f up)" % rise)
+	# ...so climb the stack of one-way planks above, jumping up through each from below.
+	await _walk_2d_to(20.0)
+	for target in ["Platform6", "Platform7", "Platform8"]:
+		var plank := _platform(target)
+		_check(player.global_position.y < plank.get_world_aabb().position.y, "standing under %s" % target)
+		Input.action_press("jump")
+		await _frames(40)
+		Input.action_release("jump")
+		await _wait_for(func() -> bool: return player.is_on_floor(), "landing")
+		await _frames(10)
+		_check(_floor_name() == target, "jumped up through %s from below and landed on it (floor %s, %s)" % [target, _floor_name(), _fmt(player.global_position)])
+	await _run_2d(1, "", 200)
 
 
 

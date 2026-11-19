@@ -25,7 +25,7 @@ locks and the double jump) with the 2D tricks from the first ten.
 | 12 | On the Move | Moving platforms: ride a shuttle across a gap far too wide to jump, then a lift up to the goal |
 | 13 | Thin Ice | Ice keeps you sliding: ease off early on an L-shaped ice bridge, then jump the gap at the end. A tall pillar in the corner of the L blocks every 2D shortcut, so it has to be done on foot |
 | 14 | Honey Trap | Honey is too sticky to jump up the step at its end, so flatten and hop across distant blocks instead |
-| 15 | Spike Garden | Spikes + 2D + one-way planks: cross a spike bed on distant stones (in 2D, spikes anywhere in line hurt too), then jump up through one-way planks |
+| 15 | Spike Garden | Spikes + 2D + one-way planks: cross a spike bed on distant stones (in 2D, spikes anywhere in line hurt too), then climb a stack of one-way planks by standing under each and jumping up through it, since the goal block is too high to jump |
 | 16 | Lockdown | Camera locks + moving platforms: flatten before the red lock box, ride a shuttle far back in depth across in 2D, then step back into 3D to get round a wall |
 | 17 | Second Wind | Double jump + honey + spikes: flatten to line up with a power-up far back in depth, then double jump off honey (which doesn't weaken the second jump) and over a spiked pit |
 | 18 | Frozen Tower | Round wall + ice + spikes: wrap onto a tall tower and climb a spiral of far-off ledges, some icy, with spikes under the gaps |
