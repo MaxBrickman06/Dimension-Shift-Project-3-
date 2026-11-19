@@ -183,3 +183,5 @@ In the game, the cylinder on level 11 still has gaps you can fall into. move the
 it extends underneath the rotating platform. Also, when there is a wall on the other side of the
 cylinder it wont let you flatten because it says its obstructing. if thee cylinder is between you
 and another wall, it should not stop you from attaching in 2d to the cylinder.
+
+yes  [reply to: "I can rebuild the Windows and Mac files if you want the Drive version up to date"]
