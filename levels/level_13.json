@@ -67,6 +67,19 @@
 				4
 			],
 			"color": "#e6bf59"
+		},
+		{
+			"position": [
+				5.5,
+				2.5,
+				-7.5
+			],
+			"size": [
+				3,
+				9,
+				5
+			],
+			"color": "#a9c4d6"
 		}
 	],
 	"hints": [
@@ -76,7 +89,7 @@
 				2.6,
 				-2.4
 			],
-			"text": "Ice! Once you're moving, you keep sliding.\nEase off early and stop before the corner."
+			"text": "Ice! Once you're moving, you keep sliding.\nEase off early and stop before the corner.\n(The tall pillar blocks every 2D shortcut: this one's on foot.)"
 		},
 		{
 			"position": [

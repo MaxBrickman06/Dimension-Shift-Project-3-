@@ -181,6 +181,22 @@ func _route_level_12() -> void:  # On the Move: ride a shuttle across a gap, the
 
 
 func _route_level_13() -> void:  # Thin Ice: brake early on an ice bridge, then turn and jump.
+	# No 2D shortcut: the pillar blocks running straight to the goal facing north...
+	await _flatten(0)
+	await _push(1, 150)
+	_check(player.global_position.x < 4.2 and not main.get("_won"), "facing north in 2D, the pillar blocks the way (x %.2f)" % player.global_position.x)
+	await _walk_2d_to(0.0)
+	await _unflatten()
+	_check(absf(player.global_position.z - 1.5) < 0.1, "leaving 2D keeps you on the start platform, at the depth you never left (z %.2f)" % player.global_position.z)
+	await _walk_to(Vector2(0.0, 0.0))
+	# ...and facing east or west (looking along x, the bridge runs across the screen).
+	await _flatten(1)  # Screen-right is now north (-z), along the bridge.
+	await _push(1, 150)
+	_check(player.is_on_floor() and player.global_position.z > -4.8 and player.global_position.z < -4.0 and not main.get("_won"),
+		"facing east in 2D, the pillar blocks the bridge (z %.2f)" % player.global_position.z)
+	await _unflatten()
+	await _walk_to(Vector2(0.0, 1.5))
+	await _frames(20)
 	await _slide_to(Vector2(0.0, -14.0))
 	_check(player.floor_platform != null and player.floor_platform.surface == Platform.ICE, "stopped at the corner without sliding off")
 	await _hop_to(Vector2(12.0, -14.0), "")
