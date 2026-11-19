@@ -23,6 +23,7 @@ func _run() -> void:
 	await _test_flat_view_and_top()
 	await _test_no_shortcuts()
 	await _test_goal_not_through_wall()
+	await _test_wrap_from_block_corners()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -197,6 +198,51 @@ func _test_goal_not_through_wall() -> void:
 	await _frames(5)
 	_check(reached[0], "the goal on the player's side is collected")
 	_unload()
+
+
+## The block leading up to a round wall is square, so beside its middle there are gaps between
+## its front edge and the curved wall. Standing at that edge anywhere along it (not just in the
+## middle, right up against the wall) F should still wrap you onto the wall.
+func _test_wrap_from_block_corners() -> void:
+	print("\n== F wraps from anywhere along the edge of the block leading to the wall ==")
+	for file in ["level_11.json", "level_18.json", "level_21.json", "level_22.json"]:
+		for x in [-2.7, 0.0, 2.7]:
+			await _load_file(file)
+			player.teleport(Vector3(x, 0.5, 4.15), true)
+			await _frames(10)
+			_check(player.is_on_floor(), "%s: standing at the block's front edge (x %.1f)" % [file, x])
+			await _tap("switch_dimension")
+			await _frames(45)
+			_check(player.is_wrapped(), "%s: F wraps onto the wall from x %.1f (%s)" % [file, x, _fmt(player.global_position)])
+			if player.is_wrapped():
+				await _frames(20)
+				_check(player.is_on_floor() and player.wrap_floor_source == _platform_named("Platform1"),
+					"%s: and you stand on the block's wrapped copy" % file)
+			_unload()
+	# Level 24's tower is reached from the west, off a block that ends just short of it.
+	for z in [-15.7, -14.0, -12.3]:
+		await _load_file("level_24.json")
+		player.teleport(Vector3(7.85, 0.5, z), true)
+		await _frames(10)
+		var block := player.floor_platform
+		await _tap("switch_dimension")
+		await _frames(45)
+		_check(player.is_wrapped(), "level_24.json: F wraps onto the tower from z %.1f (%s)" % [z, _fmt(player.global_position)])
+		await _frames(20)
+		_check(block != null and player.wrap_floor_source == block, "level_24.json: and you stand on the block's wrapped copy")
+		_unload()
+	# Away from the edge it's still the normal flatten.
+	await _load_file("level_11.json")
+	player.teleport(Vector3(2.7, 0.5, 7.0), true)
+	await _frames(10)
+	await _tap("switch_dimension")
+	await _frames(45)
+	_check(not player.is_wrapped(), "further back on the block, F doesn't wrap")
+	_unload()
+
+
+func _platform_named(node_name: String) -> Node:
+	return main.get_node_or_null("Level/" + node_name)
 
 
 func _load_file(file: String) -> void:

@@ -237,6 +237,10 @@ spot, and they work the same in 3D, in 2D and on round walls.
 
 - **F right next to a round wall** (within 1.3 units of its surface) flattens you onto it instead
   of into the usual flat view. Q / E do nothing here: the view turns by itself.
+- **Or from the edge of the block leading up to it.** A square block can't hug a curved wall, so
+  beside the middle of its front edge there are gaps between it and the wall. Standing anywhere
+  along that edge (within 3 units of the wall, and lined up with the block's wrapped copy so
+  you land on it) F wraps you too, so you don't have to squeeze into the middle.
 - **You run around the wall** and the camera orbits with you, always on the line from the wall's
   center through you, looking straight at the wall (like Mario Odyssey's 2D tower sections).
   The view stays flat (orthographic), just like normal 2D.

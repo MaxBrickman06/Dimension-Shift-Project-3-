@@ -16,6 +16,12 @@ extends Node3D
 
 ## How close (to the surface, horizontally) the player must be for F to wrap onto a round wall.
 const WRAP_REACH: float = 1.3
+## Standing at the wall-facing edge of a block that leads up to a round wall, F wraps from up to
+## this far away. A square block can't hug a curved wall, so beside its middle there are gaps
+## between its front edge and the wall; this lets you wrap from anywhere along that edge.
+const WRAP_EDGE_REACH: float = 3.0
+## How close to a block's edge (along the line toward the wall's axis) counts as "at the edge".
+const WRAP_EDGE_MARGIN: float = 0.6
 ## Gap kept between the player's body and the round wall while wrapped.
 const WRAP_GAP: float = 0.05
 
@@ -222,13 +228,36 @@ func nearest_round_wall() -> RoundWall:
 		if wall == null:
 			continue
 		var d := wall.surface_distance(pos)
-		if d < -0.1 or d > WRAP_REACH or d >= best_distance:
+		if d < -0.1 or d >= best_distance:
+			continue
+		if d > WRAP_REACH and not (d <= WRAP_EDGE_REACH and _at_edge_facing(wall)):
 			continue
 		if pos.y > wall.top() or pos.y + Player.HEIGHT < wall.bottom():
 			continue
 		best = wall
 		best_distance = d
 	return best
+
+
+## True if the player is standing at the edge of a block that leads up to `wall`: the block
+## comes within WRAP_REACH of the wall, the player can't walk much further toward the wall's
+## axis without stepping off it, and the spot on the wall they'd wrap to is over the block's
+## wrapped copy (so they land on it rather than dropping into the gap).
+func _at_edge_facing(wall: RoundWall) -> bool:
+	var platform := player.floor_platform
+	if platform == null or not player.is_on_floor():
+		return false
+	var box := platform.get_world_aabb()
+	var c := wall.global_position
+	var nearest := Vector2(clampf(c.x, box.position.x, box.end.x), clampf(c.z, box.position.z, box.end.z))
+	if nearest.distance_to(Vector2(c.x, c.z)) - wall.radius > WRAP_REACH:
+		return false
+	var pos := player.global_position
+	var toward := -wall.radial(pos)
+	var along := _ray_box(box, pos, toward, 0.0)
+	if along.x > along.y or along.y > WRAP_EDGE_MARGIN:
+		return false
+	return WrapSpace.span_has(WrapSpace.box_span(wall, box), wall.angle_of(pos))
 
 
 func _enter_wrap(wall: RoundWall) -> void:
