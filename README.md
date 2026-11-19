@@ -21,7 +21,7 @@ locks and the double jump) with the 2D tricks from the first ten.
 | 8 | Sidestep | Rotating to look from the side slips you past a wall without leaving 2D |
 | 9 | Leap | You can't flatten into something, so jump and flatten in mid-air to land on top of it |
 | 10 | Dimension Shift | Everything at once: mid-air flatten, a wall, rotating, and stairs |
-| 11 | Round Wall | F next to a round wall wraps you onto its curved surface; floating blocks line up into stairs around it |
+| 11 | Round Wall | F next to a round wall wraps you onto its curved surface; floating blocks line up into stairs around it. The start platform runs right under the wall, so there are no gaps beside it to fall into |
 | 12 | On the Move | Moving platforms: ride a shuttle across a gap far too wide to jump, then a lift up to the goal |
 | 13 | Thin Ice | Ice keeps you sliding: ease off early on an L-shaped ice bridge, then jump the gap at the end. A tall pillar in the corner of the L blocks every 2D shortcut, so it has to be done on foot |
 | 14 | Honey Trap | Honey is too sticky to jump up the step at its end, so flatten and hop across distant blocks instead |

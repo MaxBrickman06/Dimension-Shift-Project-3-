@@ -532,7 +532,7 @@ func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> vo
 			var span := WrapSpace.box_span(player.wrap_wall, (source as Platform).get_world_aabb())
 			var angle := player.wrap_wall.angle_of(player.global_position)
 			var to_end := wrapf(span.y - angle, -PI, PI) * player.wrap_radius
-			if to_end < 0.45:
+			if to_end < 0.45 or player.is_on_wall():  # Edge of the block, or a step up.
 				Input.action_press("jump")
 		elif double_jump and player.has_double_jump and not player.air_jump_used \
 				and player.velocity.y < 0.0 and not Input.is_action_pressed("jump"):

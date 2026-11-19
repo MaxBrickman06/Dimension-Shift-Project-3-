@@ -175,3 +175,11 @@ provide them as bulletpoints
 
 Yeah, can you give me a folder that contains all of the updated info like the mac install and
 instructions. I will add them to the drive
+
+
+[2026-11-18] Level 11 gaps, round wall "obstructing" message
+-----------------------------------------------------------
+In the game, the cylinder on level 11 still has gaps you can fall into. move the platform so that
+it extends underneath the rotating platform. Also, when there is a wall on the other side of the
+cylinder it wont let you flatten because it says its obstructing. if thee cylinder is between you
+and another wall, it should not stop you from attaching in 2d to the cylinder.

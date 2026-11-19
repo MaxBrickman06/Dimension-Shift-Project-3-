@@ -24,6 +24,7 @@ func _run() -> void:
 	await _test_no_shortcuts()
 	await _test_goal_not_through_wall()
 	await _test_wrap_from_block_corners()
+	await _test_level_11_no_gaps()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 
@@ -175,6 +176,23 @@ func _test_no_shortcuts() -> void:
 	_check(wins == 0, "none of them reached the goal (%d did)" % wins)
 
 
+## Level 11's start platform runs right under the round wall, so there are no gaps beside it to
+## fall into: you can stand right up against the wall anywhere around its front, and F wraps you.
+func _test_level_11_no_gaps() -> void:
+	print("\n== level 11: the start platform runs under the wall, no gaps beside it ==")
+	for deg in [-80.0, -50.0, -25.0, 0.0, 25.0, 50.0, 80.0]:
+		await _load_file("level_11.json")
+		var a := deg_to_rad(deg)
+		player.teleport(Vector3(sin(a), 0.0, cos(a)) * 3.95 + Vector3.UP * 0.6, true)
+		await _frames(30)
+		_check(player.is_on_floor() and player.global_position.y > 0.4, "standing right against the wall at %.0f° (%s)" % [deg, _fmt(player.global_position)])
+		if deg < 40.0:  # Further right, the floating block out at x 12 lines up with you on the wall.
+			await _tap("switch_dimension")
+			await _frames(45)
+			_check(player.is_wrapped(), "and F wraps onto it from there")
+		_unload()
+
+
 # --- Helpers -----------------------------------------------------------------------------------
 
 ## On a round wall the goal must be on the player's side: lining up with it through the wall (same
@@ -205,7 +223,7 @@ func _test_goal_not_through_wall() -> void:
 ## middle, right up against the wall) F should still wrap you onto the wall.
 func _test_wrap_from_block_corners() -> void:
 	print("\n== F wraps from anywhere along the edge of the block leading to the wall ==")
-	for file in ["level_11.json", "level_18.json", "level_21.json", "level_22.json"]:
+	for file in ["level_18.json", "level_21.json", "level_22.json"]:
 		for x in [-2.7, 0.0, 2.7]:
 			await _load_file(file)
 			player.teleport(Vector3(x, 0.5, 4.15), true)
@@ -281,7 +299,7 @@ func _run_wrap_to(target: String) -> void:
 		if player.is_on_floor() and source is Platform:
 			var span := WrapSpace.box_span(player.wrap_wall, (source as Platform).get_world_aabb())
 			var to_end := wrapf(span.y - player.wrap_wall.angle_of(player.global_position), -PI, PI) * player.wrap_radius
-			if to_end < 0.45:
+			if to_end < 0.45 or player.is_on_wall():  # Edge of the block, or a step up.
 				Input.action_press("jump")
 		else:
 			Input.action_release("jump")
