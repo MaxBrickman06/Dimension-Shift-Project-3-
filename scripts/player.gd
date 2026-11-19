@@ -398,13 +398,30 @@ func _update_floor_platform() -> void:
 		floor_round_wall = null
 		wrap_floor_source = null
 		return
-	# In 2D, the flat copies of platforms at different depths can overlap underfoot. Stick with
-	# the one already stood on while it's still underfoot, so "the platform you're on" doesn't
-	# flip between them (it decides which depth you come back at in 3D).
-	if is_flat() and _still_under_feet_2d(last_floor_platform):
-		floor_platform = last_floor_platform
-		floor_round_wall = null
-		return
+	# In 2D, the flat copies of platforms at different depths can overlap underfoot, and which
+	# one the physics reports is arbitrary. Pick deliberately, since it decides which depth you
+	# come back at in 3D: stick with the one already stood on while it's still underfoot, and
+	# otherwise take the one nearest your real depth.
+	if is_flat():
+		var best: Platform = null
+		var best_gap := INF
+		for node in get_tree().get_nodes_in_group("platforms"):
+			var platform := node as Platform
+			if not _still_under_feet_2d(platform):
+				continue
+			if platform == last_floor_platform:
+				best = platform
+				break
+			var box := platform.get_world_aabb()
+			var gap := absf(clampf(locked_depth, box.position[flat_axis], box.end[flat_axis]) - locked_depth)
+			if gap < best_gap:
+				best = platform
+				best_gap = gap
+		if best != null:
+			floor_platform = best
+			last_floor_platform = best
+			floor_round_wall = null
+			return
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
 		if collision.get_normal().y < 0.7:

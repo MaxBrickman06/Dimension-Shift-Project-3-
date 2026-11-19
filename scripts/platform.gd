@@ -92,6 +92,7 @@ func _ready() -> void:
 	_flat_z_shape = _add_body("FlatZ", Layers.FLAT_Z)
 	_flat_x_shape = _add_body("FlatX", Layers.FLAT_X)
 	_update_shapes()
+	add_to_group("platforms")
 	if surface == ONE_WAY:
 		add_to_group("one_way")
 
