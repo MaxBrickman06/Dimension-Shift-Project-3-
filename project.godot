@@ -41,3 +41,7 @@ window/stretch/aspect="expand"
 3d_physics/layer_7="hazard"
 3d_physics/layer_8="hazard_flat_z"
 3d_physics/layer_9="hazard_flat_x"
+
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true

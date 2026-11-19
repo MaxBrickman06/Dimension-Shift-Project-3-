@@ -172,3 +172,6 @@ work"
 
 I want you to go in and address these concern one by one and report what you did to fix them.
 provide them as bulletpoints
+
+Yeah, can you give me a folder that contains all of the updated info like the mac install and
+instructions. I will add them to the drive

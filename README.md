@@ -309,7 +309,7 @@ files" so the levels are included.
 
 `Prompts.txt` lists every prompt used to build the game, oldest first.
 
-## Sharing the game (Windows installer)
+## Sharing the game (Windows installer and Mac app)
 
 `installer/` builds a standalone Windows installer, so people can play without Godot:
 
@@ -323,3 +323,16 @@ On Windows you can instead export from Godot (Project > Export) and run `makensi
 
 The installer is per-user (no admin rights), adds a desktop icon and a Start Menu entry, can launch the game
 when it finishes, and registers an uninstaller under Windows "Installed apps".
+
+### Mac
+
+```
+GODOT=/path/to/godot-4.7 installer/build_mac.sh
+```
+
+This exports the "macOS" preset (a universal app for Apple Silicon and Intel, ad-hoc signed, works from
+Linux or Windows too) and zips it with `installer/README_mac.txt` as `export/DimensionShift_Mac.zip`.
+It isn't notarized (that needs a paid Apple developer account), so the first launch needs
+"Open Anyway" in System Settings > Privacy & Security; the install guide walks through it.
+The macOS export needs the ETC2/ASTC texture format, which is turned on in Project Settings
+(Rendering > Textures > VRAM Compression).
