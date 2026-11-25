@@ -191,11 +191,9 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 
 ## Sky, ambient light and sun, matching the game scene (for the editor and thumbnails).
 static func add_environment(parent: Node) -> void:
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.32, 0.5, 0.82)
-	sky_material.sky_horizon_color = Color(0.72, 0.8, 0.9)
-	sky_material.ground_bottom_color = Color(0.2, 0.22, 0.28)
-	sky_material.ground_horizon_color = Color(0.72, 0.8, 0.9)
+	# Blue sky with clouds and a sun (shaders/sky.gdshader), like the game scene.
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = preload("res://shaders/sky.gdshader")
 	var sky := Sky.new()
 	sky.sky_material = sky_material
 	var env := Environment.new()

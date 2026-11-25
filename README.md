@@ -342,6 +342,9 @@ scripts/level_editor.gd     The editor
 scripts/game_state.gd       Remembers the current level and moves between screens (autoload)
 scripts/platform.gd         Box platform with 3D + flat collision
 shaders/one_way.gdshader    The striped look of one-way platforms
+shaders/platform_material.gdshader  Grass, metal, brick, ice and honey looks
+shaders/spikes.gdshader     Grey steel spikes with a shine streak
+shaders/sky.gdshader        Blue sky with clouds and a sun with rays (game, editor, thumbnails, menu)
 scripts/round_wall.gd       Round wall (cylinder) with 3D + flat collision and circle math
 scripts/wrap_space.gd       Wrapped collision used while flattened onto a round wall
 scripts/settings.gd         Saved settings: fullscreen, volumes + audio buses, compass (autoload)

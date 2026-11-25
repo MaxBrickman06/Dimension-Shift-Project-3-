@@ -5,12 +5,10 @@
 [ext_resource type="Script" path="res://scripts/camera_rig.gd" id="4_rig"]
 [ext_resource type="Script" path="res://scripts/hud.gd" id="5_hud"]
 [ext_resource type="Script" path="res://scripts/pause_menu.gd" id="6_pause"]
+[ext_resource type="Shader" path="res://shaders/sky.gdshader" id="7_sky"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
-sky_top_color = Color(0.32, 0.5, 0.82, 1)
-sky_horizon_color = Color(0.72, 0.8, 0.9, 1)
-ground_bottom_color = Color(0.2, 0.22, 0.28, 1)
-ground_horizon_color = Color(0.72, 0.8, 0.9, 1)
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("7_sky")
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMat")
