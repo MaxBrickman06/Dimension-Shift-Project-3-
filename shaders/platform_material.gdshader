@@ -6,6 +6,8 @@ shader_type spatial;
 //       truss bracing between them, over riveted plates on the top and bottom.
 //   3 = brick: staggered bricks of slightly varied colour, a few odd ones, and vines hanging
 //       from the top edge, with moss on top.
+//   4 = ice: pale blue with white scratches and little frozen bubbles, glossy, faint glow.
+//   5 = honey: amber with bubbles, darker blobs and specks, wet-looking, warm glow.
 // The box is unrotated, so local coordinates line up with the world.
 
 uniform int kind = 1;
@@ -179,6 +181,63 @@ float vine(vec2 uv, vec2 half_size) {
 	return length((uv - leaf) * vec2(1.0, 1.6)) < 0.055 ? 1.0 : 0.0;
 }
 
+// --- Ice and honey -----------------------------------------------------------------------------
+
+// Short straight marks on a jittered grid, tilted one way or the other: 1 on a mark.
+float scratches(vec2 p, float cell, float len, float salt) {
+	vec2 id = floor(p / cell);
+	if (hash(id + salt) > 0.55) {
+		return 0.0;
+	}
+	vec2 center = (id + 0.3 + 0.4 * vec2(hash(id + salt + 1.0), hash(id + salt + 2.0))) * cell;
+	float angle = (hash(id + salt + 3.0) < 0.5 ? 0.6 : 2.5) + (hash(id + salt + 4.0) - 0.5) * 0.4;
+	vec2 dir = vec2(cos(angle), sin(angle));
+	return line_dist(p, center - dir * len * 0.5, center + dir * len * 0.5) < 0.012 ? 1.0 : 0.0;
+}
+
+// Thin circle outlines on a jittered grid: 1 on a ring.
+float rings(vec2 p, float cell, float radius, float chance, float salt) {
+	vec2 id = floor(p / cell);
+	if (hash(id + salt) > chance) {
+		return 0.0;
+	}
+	vec2 center = (id + 0.3 + 0.4 * vec2(hash(id + salt + 1.0), hash(id + salt + 2.0))) * cell;
+	float r = radius * (0.6 + 0.8 * hash(id + salt + 5.0));
+	return abs(length(p - center) - r) < 0.014 ? 1.0 : 0.0;
+}
+
+vec3 ice(vec2 uv) {
+	vec3 c = base_color.rgb * (0.62 + 0.14 * noise(uv * 2.5));
+	if (scratches(uv, 0.42, 0.16, 11.0) > 0.5 || scratches(uv + 0.2, 0.7, 0.24, 23.0) > 0.5) {
+		return mix(c, vec3(1.0), 0.85);
+	}
+	if (rings(uv, 0.6, 0.04, 0.3, 31.0) > 0.5) {
+		return mix(c, vec3(1.0), 0.75);
+	}
+	if (dots(uv, 0.25, 0.018, 0.3, 37.0) > 0.5) {
+		return c * 0.8;
+	}
+	return c;
+}
+
+vec3 honey(vec2 uv) {
+	vec3 c = base_color.rgb * (0.88 + 0.2 * noise(uv * 3.0));
+	// Darker drips and blobs.
+	if (noise(uv * 2.2 + 7.0) > 0.68) {
+		c = mix(c, vec3(0.62, 0.28, 0.02), 0.55);
+	}
+	if (rings(uv, 0.5, 0.06, 0.5, 41.0) > 0.5) {
+		return mix(c, vec3(1.0, 0.85, 0.35), 0.8);  // Bubbles.
+	}
+	if (dots(uv, 0.3, 0.025, 0.4, 43.0) > 0.5) {
+		return vec3(0.95, 0.55, 0.12);  // Orange specks.
+	}
+	if (dots(uv + 0.13, 0.22, 0.012, 0.5, 47.0) > 0.5) {
+		return mix(c, vec3(1.0, 0.9, 0.5), 0.6);
+	}
+	return c;
+}
+
 void fragment() {
 	vec3 n = abs(local_normal);
 	vec2 uv;
@@ -205,6 +264,19 @@ void fragment() {
 	} else if (kind == 2) {
 		c = (top || bottom) ? metal_plate(uv, metallic) : metal_side(uv, half_size, metallic);
 		roughness = 0.4;
+	} else if (kind == 4) {
+		c = ice(uv);
+		roughness = 0.25;
+		SPECULAR = 0.5;
+		CLEARCOAT = 0.35;
+		CLEARCOAT_ROUGHNESS = 0.15;
+		EMISSION = vec3(0.2, 0.45, 0.8) * 0.06;
+	} else if (kind == 5) {
+		c = honey(uv);
+		roughness = 0.32;
+		SPECULAR = 0.6;
+		CLEARCOAT = 0.3;
+		EMISSION = vec3(0.6, 0.25, 0.0) * 0.15;
 	} else {
 		float mortar;
 		c = bricks(uv, mortar);

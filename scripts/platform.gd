@@ -325,11 +325,17 @@ func display_color() -> Color:
 
 func _surface_material() -> Material:
 	var look := shown_material()
-	if look != PLAIN:
+	var kind := [GRASS, METAL, BRICK].find(look) + 1
+	if surface == ICE:
+		kind = 4
+	elif surface == HONEY:
+		kind = 5
+	if kind > 0:
+		# Grass, metal and brick, and the textured ice and honey (see the shader).
 		var shaded := ShaderMaterial.new()
 		shaded.shader = MATERIAL_SHADER
-		shaded.set_shader_parameter("kind", [GRASS, METAL, BRICK].find(look) + 1)
-		shaded.set_shader_parameter("base_color", color)
+		shaded.set_shader_parameter("kind", kind)
+		shaded.set_shader_parameter("base_color", display_color())
 		shaded.set_shader_parameter("dirt_color", dirt_color)
 		shaded.set_shader_parameter("box_size", size)
 		shaded.set_shader_parameter("seed", float(_detail_seed() % 1000))
@@ -344,26 +350,6 @@ func _surface_material() -> Material:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = display_color()
 	mat.roughness = 0.85
-	match surface:
-		ICE:
-			# Glassy and shiny, with a cold blue glow so it reads as ice even in shadow.
-			mat.roughness = 0.2
-			mat.metallic_specular = 0.6
-			mat.clearcoat_enabled = true
-			mat.clearcoat = 0.5
-			mat.clearcoat_roughness = 0.1
-			mat.emission_enabled = true
-			mat.emission = Color(0.2, 0.45, 0.8)
-			mat.emission_energy_multiplier = 0.12
-		HONEY:
-			# Thick, wet-looking amber with a warm glow, like light coming through honey.
-			mat.roughness = 0.35
-			mat.metallic_specular = 0.4
-			mat.clearcoat_enabled = true
-			mat.clearcoat = 0.3
-			mat.emission_enabled = true
-			mat.emission = Color(0.6, 0.25, 0.0)
-			mat.emission_energy_multiplier = 0.15
 	return mat
 
 
