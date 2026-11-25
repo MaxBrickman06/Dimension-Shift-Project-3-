@@ -195,7 +195,12 @@ notice explains how to switch that off instead.
 In the editor:
 
 - **Adding things:** everything is in the **+ Add ▾** menu: platforms, round walls, coins, the
-  double jump power-up, spikes, camera lock fields and signs.
+  double jump power-up, spikes, camera lock fields, gravity fields and signs.
+- **Gravity fields:** **+ Add ▸ Gravity field** adds one (pulling up to start with). Pick which
+  way gravity pulls inside it from the **Gravity** list in the inspector (Down, Up, North, South,
+  East, West; the arrows turn to match) and set its **Size**. Like camera locks, clicks go
+  through it to whatever is inside, and Copy keeps its direction. Use the **2D N/S** and **2D E/W**
+  views to check which fields pull into the screen (top-down) from each side.
 - **Coins:** **+ Add ▸ Coin** adds a collectable coin.
 - **Round walls:** **+ Add ▸ Round wall** adds a tower. Set its radius (R) and height (H) in the
   inspector.

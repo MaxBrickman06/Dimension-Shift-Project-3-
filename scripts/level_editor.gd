@@ -98,6 +98,8 @@ var _move_spins: Array[SpinBox] = []
 var _time_spin: SpinBox
 var _surface: OptionButton
 var _points: OptionButton
+## Which way gravity pulls in the selected gravity field.
+var _pull: OptionButton
 var _color_button: ColorPickerButton
 var _text_edit: TextEdit
 var _facing: OptionButton
@@ -170,6 +172,8 @@ func _kind(node: Node) -> String:
 		return "Double jump"
 	if node is CameraLockField:
 		return "Camera lock"
+	if node is GravityField:
+		return "Gravity field"
 	if node is Spikes:
 		return "Spikes"
 	if node is Hint:
@@ -185,8 +189,8 @@ func _pick(mouse: Vector2) -> Dictionary:
 	var from := _camera.project_ray_origin(mouse)
 	var dir := _camera.project_ray_normal(mouse)
 	var query := PhysicsRayQueryParameters3D.create(from, from + dir * 3000.0, Layers.SOLID | Layers.EDITOR_PICK)
-	# Camera lock fields are see-through boxes that often surround other things, so a click goes
-	# through them to whatever is behind; a field is only picked when nothing else is hit.
+	# Camera lock and gravity fields are see-through boxes that often surround other things, so a
+	# click goes through them to whatever is behind; a field is only picked when nothing else is hit.
 	var field_hit := {}
 	for attempt in 16:
 		var hit := get_world_3d().direct_space_state.intersect_ray(query)
@@ -198,7 +202,7 @@ func _pick(mouse: Vector2) -> Dictionary:
 			target = collider.get_meta("editor_target")
 		elif collider.get_parent() is Platform or collider.get_parent() is RoundWall:
 			target = collider.get_parent()
-		if target is CameraLockField:
+		if target is CameraLockField or target is GravityField:
 			if field_hit.is_empty():
 				field_hit = {"node": target, "point": hit["position"]}
 			query.exclude = query.exclude + [hit["rid"]]
@@ -269,6 +273,17 @@ func _add_camera_lock() -> void:
 	var field := CameraLockField.new()
 	field.size = Vector3(6, 4, 6)
 	field.position = Vector3(snappedf(_focus.x, SNAP), snappedf(_focus.y, SNAP) + 2.0, snappedf(_focus.z, SNAP))
+	level_root.add_child(field)
+	LevelBuilder.add_pick_body(field, field.size, Vector3.ZERO)
+	_mark_dirty()
+	select_node(field)
+
+
+func _add_gravity_field() -> void:
+	var field := GravityField.new()
+	field.size = Vector3(6, 6, 6)
+	field.direction = Spikes.UP
+	field.position = Vector3(snappedf(_focus.x, SNAP), snappedf(_focus.y, SNAP) + 3.5, snappedf(_focus.z, SNAP))
 	level_root.add_child(field)
 	LevelBuilder.add_pick_body(field, field.size, Vector3.ZERO)
 	_mark_dirty()
@@ -349,6 +364,16 @@ func _duplicate_selected() -> void:
 		LevelBuilder.add_pick_body(field_copy, field_copy.size, Vector3.ZERO)
 		_mark_dirty()
 		select_node(field_copy)
+	elif selected is GravityField:
+		var src_gravity := selected as GravityField
+		var gravity_copy := GravityField.new()
+		gravity_copy.size = src_gravity.size
+		gravity_copy.direction = src_gravity.direction
+		gravity_copy.position = src_gravity.position + Vector3(src_gravity.size.x + 1.0, 0, 0)
+		level_root.add_child(gravity_copy)
+		LevelBuilder.add_pick_body(gravity_copy, gravity_copy.size, Vector3.ZERO)
+		_mark_dirty()
+		select_node(gravity_copy)
 	elif selected is Coin:
 		var coin := Coin.new()
 		coin.position = selected.position + Vector3(1.5, 0, 0)
@@ -926,7 +951,7 @@ func _update_highlight() -> void:
 
 
 func _local_box(node: Node3D) -> AABB:
-	if node is Platform or node is CameraLockField or node is Spikes:
+	if node is Platform or node is CameraLockField or node is GravityField or node is Spikes:
 		var s: Vector3 = node.get("size")
 		return AABB(-s * 0.5, s)
 	if node is Goal:
@@ -1058,6 +1083,7 @@ func _build_toolbar() -> void:
 	_add_menu_item("Double jump power-up  (one per level)", _add_double_jump)
 	_add_menu_item("Spikes  (deadly; set which way they point)", _add_spikes)
 	_add_menu_item("Camera lock field  (no switching or rotating inside)", _add_camera_lock)
+	_add_menu_item("Gravity field  (gravity pulls the way its arrows point)", _add_gravity_field)
 	_add_menu_item("Sign", _add_sign)
 	_add_menu.get_popup().id_pressed.connect(func(id: int) -> void: _add_items[id].call())
 	_button(row, "Copy", _duplicate_selected).tooltip_text = "Duplicate (Ctrl+D)"
@@ -1135,6 +1161,19 @@ func _build_inspector() -> void:
 		_mark_dirty())
 	points_row.add_child(_points)
 	_rows["points"] = points_row
+	var pull_row := _row(box, "Gravity")
+	_pull = OptionButton.new()
+	_pull.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_pull.tooltip_text = "Which way gravity pulls inside the field (the way its arrows point)"
+	for direction_name in GravityField.DIRECTIONS:
+		_pull.add_item(direction_name.capitalize())
+	_pull.item_selected.connect(func(index: int) -> void:
+		if _syncing or not selected is GravityField:
+			return
+		(selected as GravityField).direction = GravityField.DIRECTIONS[index]
+		_mark_dirty())
+	pull_row.add_child(_pull)
+	_rows["pull"] = pull_row
 	var surface_row := _row(box, "Surface")
 	_surface = OptionButton.new()
 	_surface.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1235,6 +1274,11 @@ func _refresh_inspector() -> void:
 		"Camera lock":
 			_inspector_hint.text = "While the player is inside, F can't switch 3D/2D and Q / E can't rotate " \
 				+ "the 2D view. No collision. In 2D it only has to line up on screen, like everything else."
+		"Gravity field":
+			_inspector_hint.text = "Inside it, gravity pulls the way the arrows point (pick it under Gravity): " \
+				+ "up for ceilings, north / south / east / west for walls. No collision. In 2D it only has to line " \
+				+ "up on screen; gravity pointing into or out of the screen turns 2D into a top-down maze. " \
+				+ "Where fields overlap the smallest wins."
 		"Double jump":
 			_inspector_hint.text = "Picking this up lets the player jump once more in mid-air for the rest " \
 				+ "of the level. A level can have at most one, and doesn't need one."
@@ -1248,8 +1292,9 @@ func _refresh_inspector() -> void:
 			_inspector_hint.text = "Click something to edit it, or add a platform.\n\n" \
 				+ "Tip: use the 2D N/S and 2D E/W views to see what lines up when the world is flattened."
 	_rows["position"].visible = selected != null
-	_rows["size"].visible = kind in ["Platform", "Camera lock", "Spikes"]
+	_rows["size"].visible = kind in ["Platform", "Camera lock", "Gravity field", "Spikes"]
 	_rows["points"].visible = kind == "Spikes"
+	_rows["pull"].visible = kind == "Gravity field"
 	_rows["move"].visible = kind == "Platform"
 	_rows["surface"].visible = kind == "Platform"
 	_rows["time"].visible = kind == "Platform" and (selected as Platform).is_moving()
@@ -1275,9 +1320,11 @@ func _sync_inspector_values() -> void:
 		_time_spin.set_value_no_signal(p.move_time)
 		_surface.select(maxi(Platform.SURFACES.find(p.surface), 0))
 		_color_button.color = p.color
-	if selected is CameraLockField or selected is Spikes:
+	if selected is CameraLockField or selected is GravityField or selected is Spikes:
 		for i in 3:
 			_size_spins[i].set_value_no_signal((selected.get("size") as Vector3)[i])
+	if selected is GravityField:
+		_pull.select(maxi(GravityField.DIRECTIONS.find((selected as GravityField).direction), 0))
 	if selected is Spikes:
 		_points.select(maxi(Spikes.DIRECTIONS.find((selected as Spikes).direction), 0))
 	if selected is RoundWall:

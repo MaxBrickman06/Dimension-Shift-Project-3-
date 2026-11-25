@@ -168,6 +168,28 @@ func _run() -> void:
 	await _click(camera.unproject_position(target.global_position + Vector3.UP * 0.5))
 	_check(editor.get("selected") == target, "clicking a platform inside a field still selects the platform")
 
+	# Gravity field: add, pick a direction, copy, and clicks go through it too.
+	editor.call("_add_gravity_field")
+	await _frames(2)
+	var gravity := editor.get("selected") as GravityField
+	_check(gravity != null, "+ Add > Gravity field adds one and selects it")
+	var pull: OptionButton = editor.get("_pull")
+	_check(pull.is_visible_in_tree(), "the inspector shows a Gravity direction picker")
+	pull.select(GravityField.DIRECTIONS.find(Spikes.WEST))
+	pull.item_selected.emit(GravityField.DIRECTIONS.find(Spikes.WEST))
+	_check(gravity.direction == Spikes.WEST and gravity.gravity().is_equal_approx(Vector3.LEFT), "picking West makes it pull west")
+	editor.call("_duplicate_selected")
+	await _frames(2)
+	_check((editor.get("selected") as GravityField).direction == Spikes.WEST, "Copy keeps its direction")
+	editor.call("_delete_selected")
+	await _frames(2)
+	gravity.position = target.position + Vector3.UP * 1.0
+	gravity.size = Vector3(target.size.x + 2.0, 4.0, target.size.z + 2.0)
+	await _frames(3)
+	editor.call("select_node", null)
+	await _click(camera.unproject_position(target.global_position + Vector3.UP * 0.5))
+	_check(editor.get("selected") == target, "clicking a platform inside a gravity field still selects the platform")
+
 	# 2D preview views.
 	editor.call("_set_view", 1)
 	await _frames(2)
@@ -197,6 +219,7 @@ func _run() -> void:
 		"the coin was saved")
 	_check(reloaded.spikes.size() == 1 and reloaded.spikes[0]["direction"] == Spikes.EAST, "the spikes were saved")
 	_check(reloaded.camera_locks.size() == 1 and is_equal_approx((reloaded.camera_locks[0]["size"] as Vector3).y, 4.0), "the camera lock field was saved")
+	_check(reloaded.gravity_fields.size() == 1 and reloaded.gravity_fields[0]["direction"] == Spikes.WEST, "the gravity field was saved")
 	_check(reloaded.has_double_jump and reloaded.double_jump_position.is_equal_approx(Vector3(2, 3, 1)), "the double jump was saved")
 
 	await _test_undo(level, camera)
