@@ -23,9 +23,11 @@ func _run() -> void:
 		var s := load("res://sounds/" + f) as AudioStream
 		if s == null or s.get_length() <= 0.0:
 			broken.append(f)
-	_check(files.size() >= 19 and broken.is_empty(), "all %d sounds load (%s)" % [files.size(), broken])
+	_check(files.size() >= 20 and broken.is_empty(), "all %d sounds load (%s)" % [files.size(), broken])
 	_check(sfx.wind.playing and sfx.wind.bus == "SFX" and (sfx.wind.stream as AudioStreamOggVorbis).loop,
 		"the ambient wind loops on the SFX bus")
+	_check(sfx.music.playing and sfx.music.bus == "Music" and (sfx.music.stream as AudioStreamOggVorbis).loop,
+		"the music loops on the Music bus")
 
 	# A level with a coin, the double jump, a moving platform, ice, honey, a gravity field,
 	# a camera lock and spikes.

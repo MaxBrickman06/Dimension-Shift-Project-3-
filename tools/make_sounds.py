@@ -1,4 +1,4 @@
-"""Makes every sound effect in sounds/, from scratch.
+"""Makes every sound effect (and the background music) in sounds/, from scratch.
 
 Nothing here is recorded or downloaded: each sound is synthesised from sine waves, noise and
 filters, so they're all original to Dimension Shift and free to use with the game.
@@ -306,6 +306,47 @@ def flatten():
     return moving_band(noise(t), np.geomspace(500, 4500, n), q=3) * env(n, 0.08, 0.25)
 
 
+# --- Music ------------------------------------------------------------------------------------
+
+def music():
+    """"Floating Islands": a calm, original loop (C - G - Am - F at 76 BPM, 8 bars, about 25 s):
+    soft pads, a plucked arpeggio and a sparse bell melody."""
+    bpm = 76
+    beat = 60 / bpm
+    bar = beat * 4
+    chords = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]] * 2
+    hz = lambda m: 440.0 * 2 ** ((m - 69) / 12)
+    total = int(bar * len(chords) * RATE)
+    out = np.zeros(total + RATE * 3)
+    for i, chord in enumerate(chords):
+        start = int(i * bar * RATE)
+        tt = t_of(bar + 1.0)
+        pad = sum(np.sin(2 * np.pi * hz(m) * tt) + 0.3 * np.sin(2 * np.pi * hz(m + 12) * tt * 1.002) for m in chord)
+        pad = low(pad, 1800) * env(len(tt), 0.9, 1.2, 1.5) * 0.18
+        out[start:start + len(pad)] += pad
+        bass_t = t_of(bar)
+        bass = np.sin(2 * np.pi * hz(chord[0] - 12) * bass_t) * env(len(bass_t), 0.05, bar * 0.8) * 0.25
+        out[start:start + len(bass)] += bass
+        arp = [chord[0], chord[1], chord[2], chord[1] + 12, chord[2], chord[1], chord[0] + 12, chord[2]]
+        for k, m in enumerate(arp):
+            s = start + int(k * beat * 0.5 * RATE)
+            p = pluck(hz(m + 12), 1.2, 0.995) * 0.12
+            out[s:s + len(p)] += p
+    melody = [(0, 76), (2, 79), (3, 77), (4, 74), (6, 76), (8, 72), (10, 74), (11, 72), (12, 69), (14, 72),
+              (16, 76), (18, 79), (19, 81), (20, 79), (22, 76), (24, 77), (26, 76), (27, 74), (28, 72)]
+    for beat_no, m in melody:
+        s = int(beat_no * beat * RATE)
+        tt = t_of(2.0)
+        bell = (np.sin(2 * np.pi * hz(m) * tt) + 0.25 * np.sin(2 * np.pi * hz(m) * 2.76 * tt) * np.exp(-tt * 3)) \
+            * np.exp(-tt * 1.6) * 0.16
+        out[s:s + len(bell)] += bell
+    # Fold the tail that rings past the end back onto the start, so it loops seamlessly.
+    loop = out[:total + int(0.05 * RATE)].copy()
+    tail = out[len(loop):]
+    loop[:len(tail)] += tail
+    return make_loop(loop, 0.05)  # And a short crossfade, so the join doesn't click.
+
+
 def main():
     save("wind", wind(), 0.7)
     save("jump", jump(), 0.7)
@@ -325,6 +366,7 @@ def main():
         save("honey_step_%d" % v, honey_step(v), 0.7)
     save("honey_jump", honey_jump(), 0.7)
     save("flatten", flatten(), 0.5)
+    save("music_floating_islands", music(), 0.8)
     print("Wrote sounds to", OUT)
 
 

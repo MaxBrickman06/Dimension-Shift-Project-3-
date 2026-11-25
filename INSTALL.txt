@@ -104,6 +104,8 @@ WHAT'S NEW
   - Sound effects! Wind, jumps, landings, ice and honey, moving platforms,
     fields, coins, the power-up, the goal, spikes, squishing and falling.
     Settings > Sound effects sets how loud they are.
+  - Calm background music ("Floating Islands", made for the game).
+    Settings > Music sets how loud it is (all the way down turns it off).
 
 25 Nov 2026 (install update)
   - The game downloads now come straight from GitHub (the "INSTALL" branch)

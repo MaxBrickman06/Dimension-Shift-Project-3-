@@ -184,7 +184,7 @@ Open **Settings** from the main menu or the pause menu (Esc). Everything is save
 - **General:** **Music** and **Sound effects** volume sliders, and on/off toggles for the
   **Compass** (on by default) and **Fullscreen**. The volumes drive two audio buses, `Music` and
   `SFX` (created at startup if the project doesn't define them). Every sound effect plays on
-  `SFX` (see Sounds).
+  `SFX` and the music on `Music` (see Sounds and music).
 - **Controls:** every control with its keys, mouse buttons and gamepad buttons. Each action has
   three key slots. Click one, then press the new key or mouse button: **Esc** cancels,
   **Delete / Backspace** clears the slot, and clicking with the left button cancels (it runs the
@@ -276,11 +276,11 @@ In the editor:
   but leaving 2D puts you onto it wherever it has got to.
 - **In the editor** they stay put and show a see-through copy at the far end of their path.
 
-## Sounds
+## Sounds and music
 
-Every sound is original, made from scratch for Dimension Shift by `tools/make_sounds.py`
-(sine waves, noise and filters; nothing recorded or downloaded), so there's nothing to credit
-or license. Rebuild them with `python3 tools/make_sounds.py` (needs numpy, scipy and ffmpeg).
+Every sound, and the music, is original, made from scratch for Dimension Shift by
+`tools/make_sounds.py` (sine waves, noise, filters and a plucked-string model; nothing recorded
+or downloaded), so there's nothing to credit to anyone else or license. Rebuild them with `python3 tools/make_sounds.py` (needs numpy, scipy and ffmpeg).
 They're played by the `Sfx` autoload (`scripts/sfx.gd`).
 
 - **Ambient:** soft gusting wind, all the time, on every screen.
@@ -296,6 +296,13 @@ They're played by the `Sfx` autoload (`scripts/sfx.gd`).
   you fall out of the world.
 - **Volume:** every sound plays on the `SFX` bus, so **Settings ▸ Sound effects** controls all
   of them (positional ones included).
+- **Music:** "Floating Islands", a calm 25-second loop (C, G, Am, F at 76 BPM: soft pads, a
+  plucked arpeggio and a sparse bell tune), composed in code for this game. It plays on every
+  screen on the `Music` bus, quietly under the sound effects, so **Settings ▸ Music** sets its
+  volume (0 turns it off).
+
+**Credits:** sound effects and music "Floating Islands" were made for Dimension Shift with
+`tools/make_sounds.py`. No third-party audio is used.
 
 ## Platform materials
 
@@ -392,9 +399,9 @@ shaders/sky.gdshader        Blue sky with clouds and a sun with rays (game, edit
 scripts/round_wall.gd       Round wall (cylinder) with 3D + flat collision and circle math
 scripts/wrap_space.gd       Wrapped collision used while flattened onto a round wall
 scripts/settings.gd         Saved settings: fullscreen, volumes + audio buses, compass (autoload)
-scripts/sfx.gd              Plays the sounds (autoload): one-shots, the wind, loops for ice and platforms
-sounds/                     The sounds (.ogg), all made by tools/make_sounds.py
-tools/make_sounds.py        Synthesises every sound from scratch
+scripts/sfx.gd              Plays the sounds (autoload): one-shots, the wind and music, loops for ice and platforms
+sounds/                     The sounds and music (.ogg), all made by tools/make_sounds.py
+tools/make_sounds.py        Synthesises every sound and the music from scratch
 scripts/settings_menu.gd    The settings screen (General and Controls pages, key rebinding)
 scripts/character_menu.gd   The Character screen (face text, rotate, colour, live preview)
 scripts/goal.gd             Level exit

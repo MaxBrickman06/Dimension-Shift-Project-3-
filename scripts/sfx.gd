@@ -2,31 +2,34 @@ extends Node
 ## Autoload that plays the game's sounds (all made by tools/make_sounds.py, see sounds/).
 ##
 ## - play("coin") plays a one-shot sound effect (from a small pool, so they can overlap).
-## - The ambient wind loops all the time, on every screen.
+## - The ambient wind and the background music loop all the time, on every screen.
 ## - Looping sounds that follow something (ice sliding, moving platforms) are made with
 ##   loop_player() / loop_player_3d() and kept by whoever uses them.
 ##
-## Every sound effect goes through the "SFX" audio bus, so the Sound effects slider in Settings
-## controls all of them (Settings makes the buses).
+## Every sound effect goes through the "SFX" audio bus and the music through "Music", so the
+## Sound effects and Music sliders in Settings control all of them (Settings makes the buses).
 
 const SFX_BUS: String = "SFX"
+const MUSIC_BUS: String = "Music"
 ## Sounds that loop rather than play once.
-const LOOPING: Array[String] = ["wind", "platform_hum", "ice_slide"]
+const LOOPING: Array[String] = ["wind", "platform_hum", "ice_slide", "music_floating_islands"]
 ## How many one-shot sounds can play at once.
 const POOL_SIZE: int = 10
-## Ambient wind sits well under the sound effects.
+## Ambient wind and music sit well under the sound effects.
 const WIND_DB: float = -15.0
+const MUSIC_DB: float = -11.0
 
 var _streams: Dictionary = {}
 var _pool: Array[AudioStreamPlayer] = []
 var _next: int = 0
 var wind: AudioStreamPlayer
+var music: AudioStreamPlayer
 ## The names of the latest one-shot sounds played, newest last (for tests).
 var played: Array[String] = []
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS  # Keep the wind going while paused.
+	process_mode = Node.PROCESS_MODE_ALWAYS  # Keep the wind and music going while paused.
 	for i in POOL_SIZE:
 		var player := AudioStreamPlayer.new()
 		player.bus = SFX_BUS
@@ -35,6 +38,9 @@ func _ready() -> void:
 	wind = loop_player("wind", WIND_DB)
 	add_child(wind)
 	wind.play()
+	music = loop_player("music_floating_islands", MUSIC_DB, MUSIC_BUS)
+	add_child(music)
+	music.play()
 
 
 ## The sound called `sound_name` (sounds/<name>.ogg), loaded once. Looping ones loop.
