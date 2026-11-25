@@ -7,7 +7,8 @@ Built in **Godot 4.7**. Open `project.godot`, then press F5: the game starts at 
 
 Each level introduces one idea, and later levels build on earlier ones. Levels 15 and up mix
 the newer mechanics (round walls, moving platforms, ice, honey, one-way planks, spikes, camera
-locks and the double jump) with the 2D tricks from the first ten.
+locks and the double jump) with the 2D tricks from the first ten. Levels 25 to 27 introduce gravity
+fields: in 3D (ceilings and walls), in a 2D side view, and top-down 2D.
 
 | # | Name | Teaches |
 |---|---|---|
@@ -35,6 +36,9 @@ locks and the double jump) with the 2D tricks from the first ten.
 | 22 | Carousel | Round wall + moving platforms + spikes: on the wall, a shuttle swings you round the tower and a lift carries you up, over spikes the whole way |
 | 23 | Gauntlet | Moving spikes + camera lock + double jump: in a locked 2D corridor, dash under spiked crushers far back in depth, then double jump a spiked pit |
 | 24 | Grand Finale | Everything: an ice slide, a tower climb (double jump, honey, one-way) and a jump over its top, then a 2D run with a shuttle through a camera lock, over spikes, up a one-way plank |
+| 25 | Upside Down | Gravity fields: jump up into a purple field that pulls up, walk along the ceiling (jumping now goes "down", over ceiling spikes), then walk out of the field's end and drop onto a landing far too high to jump to |
+| 26 | Sideways | A field pulling north lets you walk up a wall; step off its side onto a high ledge. Then flatten: a field far back in depth pulls east, so jump into it and fall sideways across a pit (walking in drops you onto spikes) into a backstop |
+| 27 | Bird's-Eye View | In 2D, a field far back pulls into the screen, so 2D turns top-down: weave up a maze of side-on bars and past spikes, then walk out of its right side and drop onto the goal |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
 and checks that its route picks up every coin.

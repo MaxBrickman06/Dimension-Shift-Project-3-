@@ -19,7 +19,7 @@ func _run_all() -> void:
 	_record = OS.get_cmdline_user_args().has("--record-coins")
 	physics_frame.connect(func() -> void:
 		if _record and player != null and is_instance_valid(player):
-			_path.append(player.global_position))
+			_path.append(player.center()))
 	await process_frame
 	# "-- --only=15" (or "--only=15,16") plays just those levels.
 	var only: Array[int] = []
@@ -27,7 +27,7 @@ func _run_all() -> void:
 		if arg.begins_with("--only="):
 			for part in arg.trim_prefix("--only=").split(","):
 				only.append(int(part))
-	for n in range(1, 25):
+	for n in range(1, 28):
 		if not only.is_empty() and not only.has(n):
 			continue
 		var file := "level_%02d.json" % n
@@ -371,6 +371,118 @@ func _route_level_24() -> void:  # Grand Finale: ice, a tower climb with double 
 	await _run_2d(1, "", 400)
 
 
+func _route_level_25() -> void:  # Upside Down: jump into an up field, walk the ceiling over spikes, drop off the end.
+	await _walk_to(Vector2(0.0, -3.0))
+	Input.action_press("jump")
+	await _wait_for(func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.UP), "the jump reaches the field")
+	Input.action_release("jump")
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform2", "fell up onto the ceiling")
+	await _frames(30)  # The camera turns over.
+	await _move_until(Vector3.FORWARD, func() -> bool: return player.global_position.z < -10.3, "walked along the ceiling to the spikes")
+	Input.action_press("jump")
+	await _move_until(Vector3.FORWARD, func() -> bool: return player.global_position.z < -13.6, "jumped the spikes on the ceiling")
+	Input.action_release("jump")
+	await _move_until(Vector3.FORWARD, func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.DOWN), "walked out of the field")
+	_release_moves()
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform3", "dropped onto the landing")
+	await _frames(30)
+	await _hop_to(Vector2(0.0, -32.0), "")
+
+
+func _route_level_26() -> void:  # Sideways: walk up a wall, step off its side, then a 2D fling east.
+	await _walk_to(Vector2(0.0, 0.3))
+	Input.action_press("jump")
+	await _wait_for(func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.FORWARD), "jumped into the wall's field")
+	Input.action_release("jump")
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform2", "fell onto the wall")
+	await _frames(30)
+	await _move_until(Vector3.UP, func() -> bool: return player.global_position.y > 16.0, "walked up the wall")
+	await _move_until(Vector3.RIGHT, func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.DOWN), "stepped off the wall's side")
+	_release_moves()
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform3", "landed on the ledge beside the wall")
+	await _frames(40)
+	await _walk_to(Vector2(8.6, 0.0))
+	await _flatten(0)
+	Input.action_press("move_right")
+	await _wait_for(func() -> bool: return player.global_position.x > 9.2, "ran to the ledge's edge")
+	Input.action_press("jump")
+	await _wait_for(func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.RIGHT), "jumped into the east field")
+	_release_moves()
+	await _frames(10)
+	Input.action_release("jump")
+	await _wait_for(func() -> bool: return main.get("_won") or (player.is_on_floor() and _floor_name() == "Platform4"),
+		"fell east across the pit onto the landing")
+	await _run_2d(1, "", 200)
+
+
+func _route_level_27() -> void:  # Bird's-Eye View: 2D turns top-down inside a field pulling into the screen.
+	await _flatten(0)
+	Input.action_press("jump")
+	await _wait_for(func() -> bool: return player.is_top_down(), "jumped up into the field: top-down")
+	Input.action_release("jump")
+	for point: Vector2 in [Vector2(6.0, 3.5), Vector2(6.0, 7.8), Vector2(-6.8, 7.8), Vector2(-6.8, 11.0),
+			Vector2(6.2, 11.0), Vector2(6.2, 16.0)]:
+		await _top_down_to(point)
+	_check(player.is_top_down(), "still top-down at the top of the maze")
+	await _move_until(Vector3.RIGHT, func() -> bool: return not player.is_top_down(), "walked out of the field's right side")
+	_release_moves()
+	await _run_2d(1, "", 200)
+
+
+## Holds the controls that move the player along world direction `dir` (under whatever gravity
+## and view there is) until `done` is true.
+func _move_until(dir: Vector3, done: Callable, what: String, max_frames: int = 600) -> void:
+	var ok := false
+	for i in max_frames:
+		if done.call():
+			ok = true
+			break
+		_steer(dir)
+		await physics_frame
+	_check(ok, "%s (%s)" % [what, _fmt(player.global_position)])
+
+
+## Presses the move keys that push the player along world direction `dir`.
+func _steer(dir: Vector3) -> void:
+	var right: Vector3
+	var forward: Vector3
+	if player.is_top_down():
+		right = player.call("_screen_dir", player.view_basis.x)
+		forward = player.call("_screen_dir", player.view_basis.y)
+	elif player.is_flat():
+		right = player.call("_screen_dir", player.view_basis.x)
+		forward = Vector3.ZERO
+	else:
+		right = player.call("_ground_right")
+		forward = player.up().cross(right)
+	_set_axis("move_right", "move_left", dir.dot(right))
+	_set_axis("move_back", "move_forward", -dir.dot(forward))
+
+
+## Top-down: walks straight to a point on screen (x across, y up).
+func _top_down_to(point: Vector2) -> void:
+	var side := Vector3.AXIS_X if player.flat_axis == Vector3.AXIS_Z else Vector3.AXIS_Z
+	var reached := false
+	for i in 600:
+		var c := player.center()
+		var d := Vector3.ZERO
+		d[side] = point.x - c[side]
+		d.y = point.y - c.y
+		if d.length() < 0.3:
+			reached = true
+			break
+		_steer(d.normalized())
+		await physics_frame
+	_release_moves()
+	await _frames(10)
+	_check(reached and player.is_top_down(), "top-down to %s (center %s)" % [point, _fmt(player.center())])
+
+
+func _release_moves() -> void:
+	for a in ["move_right", "move_left", "move_back", "move_forward"]:
+		Input.action_release(a)
+
+
 ## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
 ## the distance travelled), at the middle of the player's body, as coin positions.
 func _print_coin_spots(file: String) -> void:
@@ -384,7 +496,7 @@ func _print_coin_spots(file: String) -> void:
 		var i := 0
 		while lengths[i] < target:
 			i += 1
-		var p := _path[i] + Vector3.UP * 0.8
+		var p := _path[i]
 		spots.append([snappedf(p.x, 0.1), snappedf(p.y, 0.1), snappedf(p.z, 0.1)])
 	print("COINS %s %s" % [file, JSON.stringify(spots)])
 
