@@ -98,6 +98,9 @@ var _move_spins: Array[SpinBox] = []
 var _time_spin: SpinBox
 var _surface: OptionButton
 var _points: OptionButton
+## A normal platform's look (grass, metal, brick, plain) and the dirt colour under grass.
+var _material: OptionButton
+var _dirt_button: ColorPickerButton
 ## Which way gravity pulls in the selected gravity field.
 var _pull: OptionButton
 var _color_button: ColorPickerButton
@@ -216,8 +219,10 @@ func _pick(mouse: Vector2) -> Dictionary:
 func _add_platform() -> void:
 	var platform := Platform.new()
 	platform.size = Vector3(4, 1, 4)
-	platform.color = PALETTE[_palette_index % PALETTE.size()]
-	_palette_index += 1
+	# New platforms are grass, like most of the built-in levels.
+	platform.material = Platform.GRASS
+	platform.color = Platform.GRASS_COLOR
+	platform.dirt_color = Platform.DIRT_COLOR
 	platform.position = Vector3(snappedf(_focus.x, SNAP), 0.0, snappedf(_focus.z, SNAP))
 	level_root.add_child(platform)
 	_mark_dirty()
@@ -329,6 +334,8 @@ func _duplicate_selected() -> void:
 		copy.size = src.size
 		copy.color = src.color
 		copy.surface = src.surface
+		copy.material = src.material
+		copy.dirt_color = src.dirt_color
 		copy.move_offset = src.move_offset
 		copy.move_time = src.move_time
 		copy.position = src.position + Vector3(src.size.x + 1.0, 0, 0)
@@ -1183,10 +1190,35 @@ func _build_inspector() -> void:
 		if _syncing or not selected is Platform:
 			return
 		(selected as Platform).surface = Platform.SURFACES[index]
-		_rows["color"].visible = Platform.SURFACES[index] in [Platform.NORMAL, Platform.ONE_WAY]
+		_refresh_inspector()  # Material and colour rows depend on the surface.
 		_mark_dirty())
 	surface_row.add_child(_surface)
 	_rows["surface"] = surface_row
+	var material_row := _row(box, "Material")
+	_material = OptionButton.new()
+	_material.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_material.tooltip_text = "How a normal platform looks: grass over dirt (with tufts and flowers), " \
+		+ "a metal beam, bricks with vines, or a plain colour"
+	for material_name in Platform.MATERIALS:
+		_material.add_item(material_name.capitalize())
+	_material.item_selected.connect(func(index: int) -> void:
+		if _syncing or not selected is Platform:
+			return
+		var p := selected as Platform
+		p.material = Platform.MATERIALS[index]
+		# Start each material in its own colour; pick another below if you like.
+		match p.material:
+			Platform.GRASS:
+				p.color = Platform.GRASS_COLOR
+				p.dirt_color = Platform.DIRT_COLOR
+			Platform.METAL:
+				p.color = Platform.METAL_COLOR
+			Platform.BRICK:
+				p.color = Platform.BRICK_COLOR
+		_refresh_inspector()
+		_mark_dirty())
+	material_row.add_child(_material)
+	_rows["material"] = material_row
 	_rows["move"] = _vector_row(box, "Moves by", _move_spins, -500.0, func() -> void:
 		(selected as Platform).move_offset = Vector3(_move_spins[0].value, _move_spins[1].value, _move_spins[2].value)
 		_rows["time"].visible = (selected as Platform).is_moving())
@@ -1223,6 +1255,18 @@ func _build_inspector() -> void:
 		_mark_dirty("color"))
 	color_row.add_child(_color_button)
 	_rows["color"] = color_row
+	var dirt_row := _row(box, "Dirt")
+	_dirt_button = ColorPickerButton.new()
+	_dirt_button.custom_minimum_size = Vector2(0, 32)
+	_dirt_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dirt_button.edit_alpha = false
+	_dirt_button.color_changed.connect(func(c: Color) -> void:
+		if _syncing or not selected is Platform:
+			return
+		(selected as Platform).dirt_color = c
+		_mark_dirty("dirt"))
+	dirt_row.add_child(_dirt_button)
+	_rows["dirt"] = dirt_row
 
 	var text_row := VBoxContainer.new()
 	var text_label := Label.new()
@@ -1261,7 +1305,8 @@ func _refresh_inspector() -> void:
 	match kind:
 		"Platform":
 			_inspector_hint.text = "In 2D, a platform's collision stretches forever along the view direction. " \
-				+ "Set \"Moves by\" to make it a moving platform. Ice is slippery; honey is slow and weakens jumps; one way can be jumped through from below."
+				+ "Set \"Moves by\" to make it a moving platform. Ice is slippery; honey is slow and weakens jumps; one way can be jumped through from below. " \
+				+ "Material is just the look of a normal platform: grass (pick grass and dirt colours), metal or brick."
 		"Round wall":
 			_inspector_hint.text = "Next to it, F flattens the player onto its curved surface and the camera " \
 				+ "orbits with them. Anything lined up with the wall from the camera counts as a ledge."
@@ -1301,6 +1346,10 @@ func _refresh_inspector() -> void:
 	_rows["wall"].visible = kind == "Round wall"
 	_rows["color"].visible = kind == "Round wall" \
 		or (kind == "Platform" and (selected as Platform).surface in [Platform.NORMAL, Platform.ONE_WAY])
+	_rows["material"].visible = kind == "Platform" and (selected as Platform).surface == Platform.NORMAL
+	var grass := kind == "Platform" and (selected as Platform).shown_material() == Platform.GRASS
+	_rows["dirt"].visible = grass
+	(_rows["color"].get_child(0) as Label).text = "Grass" if grass else "Color"
 	_rows["text"].visible = kind == "Sign"
 	_rows["facing"].visible = kind == "Spawn point"
 	_sync_inspector_values()
@@ -1319,7 +1368,9 @@ func _sync_inspector_values() -> void:
 			_move_spins[i].set_value_no_signal(p.move_offset[i])
 		_time_spin.set_value_no_signal(p.move_time)
 		_surface.select(maxi(Platform.SURFACES.find(p.surface), 0))
+		_material.select(maxi(Platform.MATERIALS.find(p.material), 0))
 		_color_button.color = p.color
+		_dirt_button.color = p.dirt_color
 	if selected is CameraLockField or selected is GravityField or selected is Spikes:
 		for i in 3:
 			_size_spins[i].set_value_no_signal((selected.get("size") as Vector3)[i])

@@ -69,6 +69,37 @@ func _run() -> void:
 	surface.item_selected.emit(Platform.SURFACES.find(Platform.ICE))
 	_check(target.surface == Platform.ICE, "the Surface dropdown makes it ice")
 	_check(not rows["color"].visible, "and hides the color picker (ice has a fixed look)")
+	_check(not rows["material"].visible, "and the Material picker (ice has its own look)")
+
+	# Material: a new platform is grass; switch it to metal, then back to grass and pick the dirt.
+	editor.call("_add_platform")
+	await _frames(2)
+	var fresh := editor.get("selected") as Platform
+	_check(fresh.material == Platform.GRASS and fresh.get_node_or_null("GrassDecor") != null,
+		"a new platform is grass, with tufts and flowers on top")
+	_check(rows["material"].visible and rows["dirt"].visible, "the inspector shows Material and Dirt for grass")
+	var material: OptionButton = editor.get("_material")
+	material.select(Platform.MATERIALS.find(Platform.METAL))
+	material.item_selected.emit(Platform.MATERIALS.find(Platform.METAL))
+	_check(fresh.material == Platform.METAL and fresh.color.is_equal_approx(Platform.METAL_COLOR) and not rows["dirt"].visible,
+		"picking Metal makes it a metal beam in the metal colour, and hides Dirt")
+	material.select(Platform.MATERIALS.find(Platform.GRASS))
+	material.item_selected.emit(Platform.MATERIALS.find(Platform.GRASS))
+	var dirt: ColorPickerButton = editor.get("_dirt_button")
+	dirt.color = Color(0.3, 0.2, 0.1)
+	dirt.color_changed.emit(Color(0.3, 0.2, 0.1))
+	_check(fresh.dirt_color.is_equal_approx(Color(0.3, 0.2, 0.1)), "the Dirt picker sets the dirt colour")
+	editor.call("_duplicate_selected")
+	await _frames(2)
+	var copied := editor.get("selected") as Platform
+	_check(copied.material == Platform.GRASS and copied.dirt_color.is_equal_approx(Color(0.3, 0.2, 0.1)), "Copy keeps material and dirt colour")
+	var saved_look: Dictionary = (editor.call("_capture") as LevelData).platforms.back()
+	_check(saved_look["material"] == Platform.GRASS, "the material is captured for saving")
+	editor.call("_delete_selected")
+	await _frames(2)
+	editor.call("select_node", fresh)
+	editor.call("_delete_selected")
+	await _frames(2)
 
 	# Add, copy, delete.
 	editor.call("_add_platform")

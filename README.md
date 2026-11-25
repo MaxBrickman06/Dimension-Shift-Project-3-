@@ -260,6 +260,20 @@ In the editor:
   but leaving 2D puts you onto it wherever it has got to.
 - **In the editor** they stay put and show a see-through copy at the far end of their path.
 
+## Platform materials
+
+A normal platform's **Material** is just how it looks (see `shaders/platform_material.gdshader`);
+pick it in the editor. Special surfaces (ice, honey, one way) keep their own look.
+
+- **Grass** (the default for new platforms): a grass layer with a zig-zag edge over dirt with
+  pebbles. Pick the **Grass** and **Dirt** colours separately. Grass tufts and flowers are
+  scattered over the top automatically (the same ones every time for the same platform).
+- **Metal**: a beam with solid flanges and diagonal truss bracing on its sides and riveted
+  plates on top; pick its colour.
+- **Brick**: staggered bricks of slightly varied colour (with the odd dark or pale one), vines
+  hanging down the sides and moss on top; pick its colour.
+- **Plain**: a flat colour, the original look. Older level files without a material load as plain.
+
 ## Surfaces
 
 Pick a platform's **Surface** in the editor. Special surfaces have a fixed look so they're easy to

@@ -197,3 +197,29 @@ which direction the gravity changes to, and this should still work in 2d. if the
 pulling the character into the back wall during a 2d section of the game, it should function as a
 too down 2d game. look to games like Mario galaxy for inspiration into the workings of this
 mechanic. Once you're finished, add 3 new levels using the mechanic
+
+
+[2026-11-25] Art design document
+--------------------------------
+(Project instructions now also say: Include a text file with instructions on how to download the
+current version, and update it every time something is changed. Call it INSTALL.txt and make sure
+the install/uninstall process is as user friendly as possible.)
+
+[attachment: Project_3_Art_Design.pdf, sent with no other text. It asks for:
+ Platforms - Grass: 2 layers, grass and dirt, each colour picked in the editor, with random
+ flowers and grass patches that populate automatically. Metal: a metal beam whose colour can be
+ selected in the editor. Brick: a brick platform with vines and random brick patterns.
+ Background - the sky box should be a blue sky with clouds and a sun.
+ Player - a head with a face and a body. The face is a (at most 3 character) text field that
+ displays the text a user enters on the face, and lets the user rotate it 90 degrees (mechanics
+ like this can be seen in Landfall's Content Warning). The player's colour can also be changed.
+ This is on a Character menu, found above Settings in the main menu.
+ Materials cont. - Ice (blue with scratches and specks), Honey (amber with bubbles and blobs),
+ Spikes (grey with shine marks), Coins (a gold coin with two rings and a diamond in the middle).
+ Camera Lock Field - should appear as a red transparent zone. Make anything seen through the
+ field wavy like the heat waves around a fire.]
+
+Should I implement all of it now, one commit per item?  -> All of it
+What should the 27 existing levels' plain platforms become?  -> Grass by default (I restyle a
+few, like walls and beams, as brick or metal where it fits)
+

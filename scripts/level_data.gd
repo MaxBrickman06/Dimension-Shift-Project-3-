@@ -15,7 +15,8 @@ var spawn_yaw: float = 0.0
 var goal_position: Vector3 = Vector3(0.0, 1.6, -8.0)
 ## Each: {"position": Vector3, "size": Vector3, "color": Color,
 ##        "move_offset": Vector3 (zero = doesn't move), "move_time": float (seconds one way),
-##        "surface": String (one of Platform.SURFACES)}
+##        "surface": String (one of Platform.SURFACES), "material": String (one of
+##        Platform.MATERIALS; how a normal platform looks), "dirt_color": Color (grass only)}
 var platforms: Array[Dictionary] = []
 ## Each: {"position": Vector3, "text": String}
 var hints: Array[Dictionary] = []
@@ -40,8 +41,10 @@ var double_jump_position: Vector3 = Vector3.ZERO
 static func starter() -> LevelData:
 	var data := LevelData.new()
 	data.name = "New Level"
-	data.platforms.append({"position": Vector3.ZERO, "size": Vector3(6, 1, 6), "color": Color(0.45, 0.7, 0.45)})
-	data.platforms.append({"position": Vector3(0, 0, -8), "size": Vector3(4, 1, 4), "color": Color(0.9, 0.75, 0.35)})
+	data.platforms.append({"position": Vector3.ZERO, "size": Vector3(6, 1, 6), "color": Platform.GRASS_COLOR,
+		"material": Platform.GRASS, "dirt_color": Platform.DIRT_COLOR})
+	data.platforms.append({"position": Vector3(0, 0, -8), "size": Vector3(4, 1, 4), "color": Platform.GRASS_COLOR,
+		"material": Platform.GRASS, "dirt_color": Platform.DIRT_COLOR})
 	data.goal_position = Vector3(0, 1.6, -8)
 	return data
 
@@ -67,6 +70,8 @@ static func load_file(path: String) -> LevelData:
 			"move_offset": _vec(p.get("move", {}).get("offset", [0, 0, 0])),
 			"move_time": float(p.get("move", {}).get("time", 3.0)),
 			"surface": str(p.get("surface", Platform.NORMAL)),
+			"material": str(p.get("material", Platform.PLAIN)),
+			"dirt_color": Color.html(str(p.get("dirt_color", "#" + Platform.DIRT_COLOR.to_html(false)))),
 		})
 	for h: Dictionary in d.get("hints", []):
 		data.hints.append({"position": _vec(h.get("position", [0, 2, 0])), "text": str(h.get("text", ""))})
@@ -105,6 +110,11 @@ func to_dict() -> Dictionary:
 		var offset: Vector3 = p.get("move_offset", Vector3.ZERO)
 		if p.get("surface", Platform.NORMAL) != Platform.NORMAL:
 			out_p["surface"] = p["surface"]
+		var look: String = p.get("material", Platform.PLAIN)
+		if look != Platform.PLAIN:
+			out_p["material"] = look
+		if look == Platform.GRASS:
+			out_p["dirt_color"] = "#" + (p.get("dirt_color", Platform.DIRT_COLOR) as Color).to_html(false)
 		if offset.length_squared() > 0.0001:
 			out_p["move"] = {"offset": _arr(offset), "time": snappedf(p.get("move_time", 3.0), 0.01)}
 		out_platforms.append(out_p)

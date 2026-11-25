@@ -15,6 +15,11 @@ extends Node3D
 ##
 ## `surface` changes how the platform feels to stand on (see Player). Surfaces other than
 ## NORMAL have a fixed, recognizable look so players can read them at a glance.
+##
+## `material` is only how a normal platform looks (see shaders/platform_material.gdshader):
+## GRASS (a grass layer over dirt, with tufts and flowers scattered on top automatically; `color`
+## is the grass, `dirt_color` the dirt), METAL (a truss beam in `color`), BRICK (bricks in `color`
+## with vines), or PLAIN (a flat colour, the original look).
 
 ## How far the 2D collision is stretched along the depth axis. Large enough to cover any level.
 const FLAT_EXTENT: float = 1000.0
@@ -30,6 +35,18 @@ const ONE_WAY: String = "one_way"
 ## Every surface type, in the order the editor lists them.
 const SURFACES: Array[String] = [NORMAL, ICE, HONEY, ONE_WAY]
 const ONE_WAY_SHADER: Shader = preload("res://shaders/one_way.gdshader")
+const PLAIN: String = "plain"
+const GRASS: String = "grass"
+const METAL: String = "metal"
+const BRICK: String = "brick"
+## Every material, in the order the editor lists them.
+const MATERIALS: Array[String] = [GRASS, METAL, BRICK, PLAIN]
+const MATERIAL_SHADER: Shader = preload("res://shaders/platform_material.gdshader")
+const GRASS_COLOR: Color = Color(0.36, 0.72, 0.3)
+const DIRT_COLOR: Color = Color(0.47, 0.29, 0.16)
+const METAL_COLOR: Color = Color(0.78, 0.24, 0.2)
+const BRICK_COLOR: Color = Color(0.66, 0.3, 0.22)
+const FLOWER_COLORS: Array[Color] = [Color(0.72, 0.5, 0.95), Color(1.0, 0.95, 0.95), Color(1.0, 0.85, 0.25), Color(1.0, 0.55, 0.7)]
 const ICE_COLOR: Color = Color(0.55, 0.8, 1.0)
 const HONEY_COLOR: Color = Color(0.78, 0.42, 0.04)
 
@@ -53,6 +70,19 @@ const HONEY_COLOR: Color = Color(0.78, 0.42, 0.04)
 		_rebuild_mesh()
 		_rebuild_ghost()
 
+## What a normal platform looks like: one of MATERIALS.
+@export var material: String = PLAIN:
+	set(value):
+		material = value if MATERIALS.has(value) else PLAIN
+		_rebuild_mesh()
+		_rebuild_ghost()
+
+## The dirt under the grass, for GRASS platforms (`color` is the grass).
+@export var dirt_color: Color = DIRT_COLOR:
+	set(value):
+		dirt_color = value
+		_rebuild_mesh()
+
 ## How far the platform travels from its start position (zero = it doesn't move).
 @export var move_offset: Vector3 = Vector3.ZERO:
 	set(value):
@@ -74,6 +104,8 @@ var _start_position: Vector3
 var _time: float = 0.0
 var _mesh_instance: MeshInstance3D
 var _ghost: MeshInstance3D
+## Grass tufts and flowers on top of a GRASS platform.
+var _decor: Node3D
 var _solid_shape: BoxShape3D
 var _flat_z_shape: BoxShape3D
 var _flat_x_shape: BoxShape3D
@@ -162,6 +194,123 @@ func _rebuild_mesh() -> void:
 	mesh.size = size
 	mesh.material = _surface_material()
 	_mesh_instance.mesh = mesh
+	_rebuild_decor()
+
+
+## The look actually used: surfaces other than NORMAL have their own, so material only counts
+## on normal platforms.
+func shown_material() -> String:
+	return material if surface == NORMAL else PLAIN
+
+
+## Random but repeatable for this platform: the same level always gets the same details.
+func _detail_seed() -> int:
+	return hash(Vector3i((position * 4.0).round())) ^ hash(Vector3i((size * 4.0).round()))
+
+
+## Scatters grass tufts and flowers over the top of a GRASS platform.
+func _rebuild_decor() -> void:
+	if _decor != null:
+		remove_child(_decor)  # Out of the tree now, so the new one can take its name.
+		_decor.queue_free()
+		_decor = null
+	if shown_material() != GRASS:
+		return
+	_decor = Node3D.new()
+	_decor.name = "GrassDecor"
+	add_child(_decor)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = _detail_seed()
+	var area := size.x * size.z
+	var top := size.y * 0.5
+	var margin := 0.15
+	var spot := func() -> Vector3:
+		return Vector3(rng.randf_range(-size.x * 0.5 + margin, size.x * 0.5 - margin), top,
+			rng.randf_range(-size.z * 0.5 + margin, size.z * 0.5 - margin))
+
+	var tufts := _new_multimesh(_tuft_mesh(), mini(roundi(area * 0.7), 240), false)
+	for i in tufts.instance_count:
+		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.7, 1.3))
+		tufts.set_instance_transform(i, Transform3D(b, spot.call()))
+	_add_multimesh(tufts, _flat_material(color.darkened(0.12), false))
+
+	var flower_count := mini(roundi(area * 0.16), 60)
+	var stems := _new_multimesh(_stem_mesh(), flower_count, false)
+	var heads := _new_multimesh(_flower_mesh(), flower_count, true)
+	for i in flower_count:
+		var at: Vector3 = spot.call()
+		var height := rng.randf_range(0.16, 0.3)
+		stems.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(1, height / 0.2, 1)), at))
+		heads.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU), at + Vector3.UP * height))
+		heads.set_instance_color(i, FLOWER_COLORS[rng.randi() % FLOWER_COLORS.size()])
+	_add_multimesh(stems, _flat_material(color.darkened(0.25), false))
+	_add_multimesh(heads, _flat_material(Color.WHITE, true))
+
+
+func _new_multimesh(mesh: Mesh, count: int, colors: bool) -> MultiMesh:
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = colors
+	multimesh.mesh = mesh
+	multimesh.instance_count = count
+	return multimesh
+
+
+func _add_multimesh(multimesh: MultiMesh, mat: Material) -> void:
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = multimesh
+	instance.material_override = mat
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_decor.add_child(instance)
+
+
+static func _flat_material(c: Color, use_vertex_color: bool) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = c
+	mat.vertex_color_use_as_albedo = use_vertex_color
+	mat.roughness = 0.9
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
+
+
+## A tuft: three thin blades leaning out from one spot.
+static func _tuft_mesh() -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var blade := PrismMesh.new()
+	blade.size = Vector3(0.07, 0.22, 0.015)
+	for k in 3:
+		var b := Basis(Vector3.UP, k * TAU / 3.0) * Basis(Vector3.RIGHT, 0.3)
+		tool.append_from(blade, 0, Transform3D(b, b * Vector3(0, 0.11, 0)))
+	return tool.commit()
+
+
+static func _stem_mesh() -> Mesh:
+	var stem := CylinderMesh.new()
+	stem.top_radius = 0.012
+	stem.bottom_radius = 0.012
+	stem.height = 0.2
+	stem.radial_segments = 4
+	stem.rings = 1
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.append_from(stem, 0, Transform3D(Basis.IDENTITY, Vector3(0, 0.1, 0)))
+	return tool.commit()
+
+
+## A flower head: four round petals (they take the instance colour).
+static func _flower_mesh() -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var petal := SphereMesh.new()
+	petal.radius = 0.04
+	petal.height = 0.05
+	petal.radial_segments = 6
+	petal.rings = 3
+	for k in 4:
+		var offset := Basis(Vector3.UP, k * TAU / 4.0) * Vector3(0.045, 0, 0)
+		tool.append_from(petal, 0, Transform3D(Basis.IDENTITY, offset))
+	return tool.commit()
 
 
 ## The color the platform actually shows: its own, unless the surface has a fixed look.
@@ -175,6 +324,16 @@ func display_color() -> Color:
 
 
 func _surface_material() -> Material:
+	var look := shown_material()
+	if look != PLAIN:
+		var shaded := ShaderMaterial.new()
+		shaded.shader = MATERIAL_SHADER
+		shaded.set_shader_parameter("kind", [GRASS, METAL, BRICK].find(look) + 1)
+		shaded.set_shader_parameter("base_color", color)
+		shaded.set_shader_parameter("dirt_color", dirt_color)
+		shaded.set_shader_parameter("box_size", size)
+		shaded.set_shader_parameter("seed", float(_detail_seed() % 1000))
+		return shaded
 	if surface == ONE_WAY:
 		# Diagonal stripes with gaps between them, like Minecraft's world border.
 		var striped := ShaderMaterial.new()
@@ -182,30 +341,30 @@ func _surface_material() -> Material:
 		striped.set_shader_parameter("stripe_color", color)
 		striped.set_shader_parameter("box_size", size)
 		return striped
-	var material := StandardMaterial3D.new()
-	material.albedo_color = display_color()
-	material.roughness = 0.85
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = display_color()
+	mat.roughness = 0.85
 	match surface:
 		ICE:
 			# Glassy and shiny, with a cold blue glow so it reads as ice even in shadow.
-			material.roughness = 0.2
-			material.metallic_specular = 0.6
-			material.clearcoat_enabled = true
-			material.clearcoat = 0.5
-			material.clearcoat_roughness = 0.1
-			material.emission_enabled = true
-			material.emission = Color(0.2, 0.45, 0.8)
-			material.emission_energy_multiplier = 0.12
+			mat.roughness = 0.2
+			mat.metallic_specular = 0.6
+			mat.clearcoat_enabled = true
+			mat.clearcoat = 0.5
+			mat.clearcoat_roughness = 0.1
+			mat.emission_enabled = true
+			mat.emission = Color(0.2, 0.45, 0.8)
+			mat.emission_energy_multiplier = 0.12
 		HONEY:
 			# Thick, wet-looking amber with a warm glow, like light coming through honey.
-			material.roughness = 0.35
-			material.metallic_specular = 0.4
-			material.clearcoat_enabled = true
-			material.clearcoat = 0.3
-			material.emission_enabled = true
-			material.emission = Color(0.6, 0.25, 0.0)
-			material.emission_energy_multiplier = 0.15
-	return material
+			mat.roughness = 0.35
+			mat.metallic_specular = 0.4
+			mat.clearcoat_enabled = true
+			mat.clearcoat = 0.3
+			mat.emission_enabled = true
+			mat.emission = Color(0.6, 0.25, 0.0)
+			mat.emission_energy_multiplier = 0.15
+	return mat
 
 
 ## The see-through copy at the far end of a moving platform's path, with a line along the path.
@@ -220,11 +379,11 @@ func _rebuild_ghost() -> void:
 	_ghost.name = "MoveGhost"
 	var box := BoxMesh.new()
 	box.size = size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(display_color(), 0.35)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	box.material = material
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(display_color(), 0.35)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	box.material = mat
 	_ghost.mesh = box
 	_ghost.position = move_offset
 	_ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
