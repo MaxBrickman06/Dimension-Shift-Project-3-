@@ -223,3 +223,15 @@ Should I implement all of it now, one commit per item?  -> All of it
 What should the 27 existing levels' plain platforms become?  -> Grass by default (I restyle a
 few, like walls and beams, as brick or metal where it fits)
 
+
+[2026-11-25] Round-wall collisions, stronger ice and honey, sound effects
+-------------------------------------------------------------------------
+I've noticed a few issues. when rotating around a cylindrical platform,. collisions with other
+platforms get weird, colliding with invisible parts of the block. I want you to fix that. I also
+want the effects of ice and honey to be much more dramatic. Also, add sound effects into the
+game, such as ambient wind sounds, a noise when you jump, die, fall out of the world, get impaled
+on spikes, moving platforms, going into a field, collecting coins, powerups and the goal, as well
+as sound effects for sliding on ice and moving/jumping on honey. Music is not necessary, but if
+you can find free to use music you can use that, just be sure to follow all proper rules for use,
+crediting where it came from. make sure the volume slider works for all of these sounds as well.
+

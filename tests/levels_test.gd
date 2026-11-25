@@ -319,7 +319,11 @@ func _route_level_22() -> void:  # Carousel: ride a shuttle round a round wall, 
 	await _run_wrap("Platform2", 300)
 	var ledge := _platform("Platform2")
 	await _wrap_step_onto(ledge)  # Wait in the middle, clear of the shuttle.
-	await _wait_for(func() -> bool: return wrapf(_wrap_span(shuttle).x - _wrap_span(ledge).y, -PI, PI) < 0.06, "the shuttle swings by")
+	# The shuttle comes closest at the start of its trip; there's a small gap on screen, so hop it.
+	var start: Vector3 = shuttle.get("_start_position")
+	await _wait_for(func() -> bool: return shuttle.position.distance_to(start) > 0.3, "the shuttle leaves")
+	await _wait_for(func() -> bool: return shuttle.position.distance_to(start) < 0.05, "the shuttle swings back by")
+	await _run_wrap("Platform3", 120)
 	await _wrap_step_onto(shuttle)
 	var rest := _platform("Platform4")
 	var far_end: Vector3 = shuttle.get("_start_position") + shuttle.move_offset
@@ -640,8 +644,13 @@ func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> vo
 			reached = player.is_on_floor()
 			break
 		var source := player.wrap_floor_source
+		if player.is_on_floor():
+			Input.action_press("move_right")
+			_left_source = source
+		elif _wrap_landing_below() != null:
+			Input.action_release("move_right")  # Over a block: ease off and drop onto it.
 		if player.is_on_floor() and source is Platform:
-			var span := WrapSpace.box_span(player.wrap_wall, (source as Platform).get_world_aabb())
+			var span := WrapSpace.band_span(player.wrap_wall, (source as Platform).get_world_aabb(), player.wrap_radius)
 			var angle := player.wrap_wall.angle_of(player.global_position)
 			var to_end := wrapf(span.y - angle, -PI, PI) * player.wrap_radius
 			if to_end < 0.45 or player.is_on_wall():  # Edge of the block, or a step up.
@@ -660,9 +669,34 @@ func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> vo
 	_check(reached, "ran around the wall to %s (on %s, %s)" % [target if target != "" else "the goal", on, _fmt(player.global_position)])
 
 
+## The block the player last stood on while running round a wall.
+var _left_source: Node3D = null
+
+
+## On a round wall, falling: another block whose band is right under the player (within 3 units
+## down), or null. Like a player would, the route eases off over it so as to land on it.
+func _wrap_landing_below() -> Platform:
+	if player.velocity.y > 0.0:
+		return null
+	var angle := player.wrap_wall.angle_of(player.global_position)
+	for node in main.get_node("Level").get_children():
+		var platform := node as Platform
+		if platform == null or platform == _left_source:
+			continue
+		var box := platform.get_world_aabb()
+		var top := box.end.y
+		if top > player.global_position.y + 0.05 or top < player.global_position.y - 3.0:
+			continue
+		var span := WrapSpace.band_span(player.wrap_wall, box, player.wrap_radius)
+		var inner := Vector2(span.x + 0.3 / player.wrap_radius, span.y - 0.3 / player.wrap_radius)
+		if inner.x < inner.y and WrapSpace.span_has(inner, angle):
+			return platform
+	return null
+
+
 ## The range of angles a platform covers around the round wall the player is on.
 func _wrap_span(platform: Platform) -> Vector2:
-	return WrapSpace.box_span(player.wrap_wall, platform.get_world_aabb())
+	return WrapSpace.band_span(player.wrap_wall, platform.get_world_aabb(), player.wrap_radius)
 
 
 ## On a round wall, walks (no jumping) onto a platform's wrapped copy, possibly a moving one,

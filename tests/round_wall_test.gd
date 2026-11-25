@@ -328,6 +328,19 @@ func _unload() -> void:
 	await process_frame
 
 
+## Wrapped and in mid-air: is the player over (the inner part of) the block named `target`?
+func _over(target: String) -> bool:
+	var platform := main.get_node_or_null("Level/" + target) as Platform
+	if platform == null:
+		return false
+	var box := platform.get_world_aabb()
+	if box.end.y > player.global_position.y + 0.05:
+		return false
+	var span := WrapSpace.band_span(player.wrap_wall, box, player.wrap_radius)
+	var inner := Vector2(span.x + 0.3 / player.wrap_radius, span.y - 0.3 / player.wrap_radius)
+	return inner.x < inner.y and WrapSpace.span_has(inner, player.wrap_wall.angle_of(player.global_position))
+
+
 func _run_wrap_to(target: String) -> void:
 	Input.action_press("move_right")
 	for i in 400:
@@ -335,8 +348,12 @@ func _run_wrap_to(target: String) -> void:
 		var source := player.wrap_floor_source
 		if player.is_on_floor() and source != null and source.name == target:
 			break
+		if player.is_on_floor():
+			Input.action_press("move_right")
+		elif player.velocity.y <= 0.0 and _over(target):
+			Input.action_release("move_right")  # Over the target: ease off and drop onto it.
 		if player.is_on_floor() and source is Platform:
-			var span := WrapSpace.box_span(player.wrap_wall, (source as Platform).get_world_aabb())
+			var span := WrapSpace.band_span(player.wrap_wall, (source as Platform).get_world_aabb(), player.wrap_radius)
 			var to_end := wrapf(span.y - player.wrap_wall.angle_of(player.global_position), -PI, PI) * player.wrap_radius
 			if to_end < 0.45 or player.is_on_wall():  # Edge of the block, or a step up.
 				Input.action_press("jump")

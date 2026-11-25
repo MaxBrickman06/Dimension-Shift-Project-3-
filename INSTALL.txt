@@ -95,6 +95,10 @@ CONTROLS (change them any time in Settings > Controls)
 
 WHAT'S NEW
 ----------
+25 Nov 2026 (later)
+  - Round walls: blocks are solid exactly where you see them. You no longer
+    bump into (or stand on) invisible parts of blocks far out from the tower.
+
 25 Nov 2026 (install update)
   - The game downloads now come straight from GitHub (the "INSTALL" branch)
     instead of Google Drive. Same installers, same steps after downloading.

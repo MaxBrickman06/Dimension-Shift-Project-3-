@@ -330,6 +330,10 @@ spot, and they work the same in 3D, in 2D and on round walls.
 - **Depth means distance from the wall.** The normal 2D rule carries over: anything that lines up
   with the wall from the camera (same angle around it, same height) is solid, however far out it
   floats. This is done with a wrapped copy of the level's collision (`scripts/wrap_space.gd`).
+- **Solid exactly where it's drawn.** Because the camera orbits with you, a block far out from
+  the wall looks narrower than one close in (a point d from the axis appears d × sin(angle
+  apart) from you). Each block's band is trimmed or widened so you touch it exactly when you
+  touch it on screen, and the part of a block hidden inside the tower doesn't count.
 - **Leaving** (F again) moves you straight out from the wall onto the real thing you were
   standing on. Jumping above the top of the wall pops you out onto its top; falling below its
   bottom drops you back into 3D.
