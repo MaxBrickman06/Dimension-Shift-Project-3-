@@ -91,6 +91,7 @@ WHAT'S NEW
     moving platforms, planks and long bridges.
   - Ice now has scratches and frozen bubbles; honey has bubbles and blobs.
   - Spikes are grey steel with a shine on each point (still deadly!).
+  - Coins are gold with a raised rim, an inner ring and a diamond.
   - Gravity fields: purple boxes of arrows that change which way gravity
     pulls (walk on walls and ceilings; in 2D, gravity into the screen makes a
     top-down maze). Three new levels (25-27) use them.

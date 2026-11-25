@@ -45,7 +45,8 @@ and checks that its route picks up every coin.
 
 ## Coins
 
-- **Every level has 3 coins.** Touch one to collect it. Like the goal, in 2D a coin only has to
+- **Every level has 3 coins** (spinning gold discs with a raised rim, an inner ring and a
+  diamond in the middle). Touch one to collect it. Like the goal, in 2D a coin only has to
   line up with you on screen, and on a round wall only its angle and height count.
 - **The counter** in the top right shows `Coins  collected / total` while you play (hidden in a
   level with no coins).
