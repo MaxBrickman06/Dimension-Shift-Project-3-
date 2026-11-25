@@ -14,6 +14,14 @@ extends Node
 
 signal fullscreen_changed(on: bool)
 signal compass_changed(on: bool)
+## The player's look (face text, how it's turned, body colour) changed in the Character menu.
+signal character_changed
+
+## The face is at most this many characters.
+const FACE_MAX: int = 3
+const DEFAULT_FACE: String = "XD"
+const DEFAULT_FACE_TURNS: int = 1
+const DEFAULT_PLAYER_COLOR: Color = Color(0.95, 0.45, 0.25)
 
 const MUSIC_BUS: String = "Music"
 const SFX_BUS: String = "SFX"
@@ -28,6 +36,11 @@ var music_volume: float = 0.8
 var sfx_volume: float = 0.8
 ## Whether the compass strip is shown at the top of the screen.
 var show_compass: bool = true
+## The player's look, set in the Character menu: the text on the face (up to FACE_MAX
+## characters), how many quarter turns clockwise it's rotated (0-3), and the body colour.
+var face: String = DEFAULT_FACE
+var face_turns: int = DEFAULT_FACE_TURNS
+var player_color: Color = DEFAULT_PLAYER_COLOR
 ## The level last shown behind the main menu, so the next one is different.
 var menu_level: String = ""
 ## Tests set this to behave as if embedded in the editor's Game tab.
@@ -46,6 +59,10 @@ func _ready() -> void:
 		music_volume = clampf(float(config.get_value("audio", "music", 0.8)), 0.0, 1.0)
 		sfx_volume = clampf(float(config.get_value("audio", "sfx", 0.8)), 0.0, 1.0)
 		menu_level = str(config.get_value("menu", "last_level", ""))
+		face = clean_face(str(config.get_value("character", "face", DEFAULT_FACE)))
+		face_turns = posmod(int(config.get_value("character", "face_turns", DEFAULT_FACE_TURNS)), 4)
+		var saved_color: Variant = config.get_value("character", "color", DEFAULT_PLAYER_COLOR)
+		player_color = saved_color if saved_color is Color else DEFAULT_PLAYER_COLOR
 	_ensure_bus(MUSIC_BUS)
 	_ensure_bus(SFX_BUS)
 	_apply_volume(MUSIC_BUS, music_volume)
@@ -105,6 +122,41 @@ func set_show_compass(on: bool) -> void:
 	show_compass = on
 	_store("display", "compass", on)
 	compass_changed.emit(on)
+
+
+## Trims the face text to at most FACE_MAX characters, on one line.
+static func clean_face(text: String) -> String:
+	return text.replace("\n", " ").strip_edges().left(FACE_MAX)
+
+
+func set_face(text: String) -> void:
+	face = clean_face(text)
+	_store("character", "face", face)
+	character_changed.emit()
+
+
+## Turns the face a quarter turn clockwise.
+func rotate_face() -> void:
+	face_turns = (face_turns + 1) % 4
+	_store("character", "face_turns", face_turns)
+	character_changed.emit()
+
+
+func set_player_color(c: Color) -> void:
+	player_color = Color(c, 1.0)
+	_store("character", "color", player_color)
+	character_changed.emit()
+
+
+## Puts the face, its turn and the colour back to how the game starts out.
+func reset_character() -> void:
+	face = DEFAULT_FACE
+	face_turns = DEFAULT_FACE_TURNS
+	player_color = DEFAULT_PLAYER_COLOR
+	_store("character", "face", face)
+	_store("character", "face_turns", face_turns)
+	_store("character", "color", player_color)
+	character_changed.emit()
 
 
 func set_menu_level(file_name: String) -> void:

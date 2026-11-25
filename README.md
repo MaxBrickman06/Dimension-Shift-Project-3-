@@ -162,6 +162,20 @@ Every keyboard and mouse control above can be changed in **Settings ▸ Controls
 buttons, mouse orbiting and Esc are fixed). The controls reminder at the bottom of the screen
 always shows the current keys.
 
+## Character
+
+**Character** (main menu, above Settings) sets how the player looks, like the face customiser in
+Landfall's Content Warning. The player is a body with a round head, and the face is text on the
+front of the head.
+
+- **Face:** type up to 3 characters (default `XD`). **↻** turns it a quarter turn clockwise each
+  press, so `XD` or `:)` turned once reads as a sideways face.
+- **Color:** pick one of the ready-made colours or any colour with the picker. The face text is
+  dark, or light on a dark body so it can always be read.
+- A live preview turns gently from side to side. **Reset to default** puts back `XD`, turned once,
+  in orange. Everything is saved straight away (in `user://settings.cfg`, section `character`)
+  and used in every level.
+
 ## Settings
 
 Open **Settings** from the main menu or the pause menu (Esc). Everything is saved as soon as it changes (in
@@ -181,8 +195,8 @@ Open **Settings** from the main menu or the pause menu (Esc). Everything is save
 
 ## Main menu
 
-The game opens on the main menu: the title, **Play** (to the level select), **Settings** and
-**Quit**. Behind it one of the levels is built and running (moving platforms move), picked at
+The game opens on the main menu: the title, **Play** (to the level select), **Character**,
+**Settings** and **Quit**. Behind it one of the levels is built and running (moving platforms move), picked at
 random and never the same one twice in a row, even across launches. The camera sweeps slowly back
 and forth along the level's long side, a little above it and looking slightly up so the sky
 fills the frame, like the Minecraft Bedrock Edition title screen. The level's number and name
@@ -351,6 +365,7 @@ scripts/round_wall.gd       Round wall (cylinder) with 3D + flat collision and c
 scripts/wrap_space.gd       Wrapped collision used while flattened onto a round wall
 scripts/settings.gd         Saved settings: fullscreen, volumes + audio buses, compass (autoload)
 scripts/settings_menu.gd    The settings screen (General and Controls pages, key rebinding)
+scripts/character_menu.gd   The Character screen (face text, rotate, colour, live preview)
 scripts/goal.gd             Level exit
 scripts/coin.gd             Collectable coin
 scripts/double_jump_pickup.gd  Double jump power-up
@@ -373,6 +388,7 @@ godot --headless -s res://tests/flow_test.gd     # main menu (random background,
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
 godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes, one-way
 godot --headless -s res://tests/gravity_test.gd  # gravity fields: ceilings and walls in 3D, turned 2D side views, top-down 2D, falling the wrong way, saving
+godot --headless -s res://tests/character_test.gd  # Character menu: face, rotate, colour, saving, the player wearing it
 godot --headless -s res://tests/settings_test.gd # settings: volumes, compass toggle, rebinding, saving, reset
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)

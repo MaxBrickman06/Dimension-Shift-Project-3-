@@ -646,7 +646,7 @@ func _spiked() -> void:
 	red.albedo_color = Spikes.COLOR
 	red.emission_enabled = true
 	red.emission = Spikes.COLOR
-	(player.get_node("Visual/Body") as MeshInstance3D).material_override = red
+	player.tint(red)
 	_die(Vector3(1.3, 1.3, 1.3), "Ouch! Spikes!")
 
 

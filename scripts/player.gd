@@ -75,6 +75,7 @@ var _tilt: Quaternion = Quaternion.IDENTITY
 var _face_yaw: float = 0.0
 
 @onready var _visual: Node3D = $Visual
+@onready var _face_label: Label3D = $Visual/Head/Face
 
 
 func _ready() -> void:
@@ -90,6 +91,31 @@ func _ready() -> void:
 	_core_shape.radius = RADIUS - 0.2
 	_core_shape.height = HEIGHT - 0.3
 	up_direction = up()
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null:
+		apply_look(settings.face, settings.face_turns, settings.player_color)
+
+
+## The player's look from the Character menu: `face` (up to 3 characters) written on the front of
+## the head, turned `turns` quarter turns clockwise, and the body and head in `body_color`.
+func apply_look(face: String, turns: int, body_color: Color) -> void:
+	_face_label.text = face
+	# Three characters don't fit across the head at full size.
+	_face_label.pixel_size = 0.0055 if face.length() <= 2 else 0.0042
+	_face_label.rotation.z = -posmod(turns, 4) * PI * 0.5
+	var material := StandardMaterial3D.new()
+	material.albedo_color = body_color
+	material.roughness = 0.6
+	for part: MeshInstance3D in [$Visual/Body, $Visual/Head]:
+		part.material_override = material
+	# A light face colour on a dark body, so it can always be read.
+	_face_label.modulate = Color(0.95, 0.95, 0.95) if body_color.get_luminance() < 0.33 else Color(0.08, 0.08, 0.1)
+
+
+## Paints the whole body (head included) with `material` (used for the red flash on spikes).
+func tint(material: Material) -> void:
+	for part: MeshInstance3D in [$Visual/Body, $Visual/Head]:
+		part.material_override = material
 
 
 func _physics_process(delta: float) -> void:

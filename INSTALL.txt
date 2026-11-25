@@ -96,6 +96,9 @@ WHAT'S NEW
     levels) and a sun with rays.
   - Camera lock fields are a red zone that makes everything seen through it
     ripple, like the heat above a fire.
+  - Your character now has a head with a face. Main menu > Character: type
+    up to 3 characters for the face, turn it with the rotate button, and
+    pick a colour. It's saved and used in every level.
   - Gravity fields: purple boxes of arrows that change which way gravity
     pulls (walk on walls and ceilings; in 2D, gravity into the screen makes a
     top-down maze). Three new levels (25-27) use them.

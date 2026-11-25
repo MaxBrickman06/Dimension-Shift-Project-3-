@@ -1,5 +1,6 @@
 extends Node3D
-## The main menu: the game's name and buttons (Play, Settings, Quit) over a live background.
+## The main menu: the game's name and buttons (Play, Character, Settings, Quit) over a live
+## background. Character opens the CharacterMenu (face and colour).
 ##
 ## The background is one of the levels, picked at random and never the same one twice in a row
 ## (the last one is remembered between launches too). It's built exactly as in play, so moving
@@ -13,6 +14,7 @@ const FOV: float = 55.0
 ## The file name of the level in the background, e.g. "level_07.json".
 var background_file: String = ""
 var settings_menu: SettingsMenu
+var character_menu: CharacterMenu
 
 var _camera: Camera3D
 var _time: float = 0.0
@@ -159,6 +161,7 @@ func _build_ui(data: LevelData) -> void:
 	column.add_child(_buttons)
 	var play := UiStyle.accent(_menu_button("Play"))
 	play.pressed.connect(GameState.to_level_select)
+	_menu_button("Character").pressed.connect(_open_character)
 	_menu_button("Settings").pressed.connect(_open_settings)
 	if not OS.has_feature("web"):
 		_menu_button("Quit").pressed.connect(func() -> void: get_tree().quit())
@@ -182,6 +185,12 @@ func _build_ui(data: LevelData) -> void:
 	ui.add_child(settings_menu)
 	settings_menu.closed.connect(func() -> void:
 		_buttons.visible = true
+		(_buttons.get_child(2) as Button).grab_focus())
+
+	character_menu = CharacterMenu.new()
+	ui.add_child(character_menu)
+	character_menu.closed.connect(func() -> void:
+		_buttons.visible = true
 		(_buttons.get_child(1) as Button).grab_focus())
 
 
@@ -192,6 +201,11 @@ func _menu_button(text: String) -> Button:
 	button.add_theme_font_size_override("font_size", 26)
 	_buttons.add_child(button)
 	return button
+
+
+func _open_character() -> void:
+	_buttons.visible = false
+	character_menu.open()
 
 
 func _open_settings() -> void:
