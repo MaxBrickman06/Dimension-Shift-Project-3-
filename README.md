@@ -94,6 +94,42 @@ and checks that its route picks up every coin.
 - **In the editor**, **+ Add ▸ Camera lock field** adds one; set its size in the inspector.
   Clicks go through a field to whatever is behind it, so click an empty part of it to select it.
 
+## Gravity fields
+
+- **A see-through purple box full of drifting arrows**, like the gravity fields in Mario Galaxy.
+  While you're inside one, gravity pulls the way the arrows point instead of straight down:
+  **up** to walk on ceilings, or **north / south / east / west** to walk on walls. Leave every
+  field and gravity goes back to normal. No collision.
+- **Your body turns round its middle** so your feet point the new way, and keeps its speed, so you
+  can jump into a field and fall onto a wall. Jumping always goes "up" (away from whatever you
+  stand on), and forward / back / left / right are along that surface.
+- **In 3D the camera swings round with gravity** and stays behind you. Under turned gravity it
+  also moves in when a wall or the old floor is between it and you (under normal gravity it
+  works exactly as before).
+- **"Inside" follows the usual rules:** in 3D the middle of your body must be in the box; in 2D it
+  only has to line up on screen (like camera locks). Where fields overlap, the **smallest** one
+  wins, so a small field can carve an exception out of a big one.
+- **In 2D, arrows along the screen** (down, up, or across) just turn the side view: the picture
+  rolls so the new "down" is the bottom of the screen, and you run along walls or ceilings.
+- **In 2D, arrows into (or out of) the screen** pull you "into the back wall": the 2D view
+  becomes a **top-down game**. The picture doesn't move, but now nothing pulls you around the
+  screen, so you walk freely up, down, left and right. Platforms and walls seen side-on are the
+  walls of a maze, the empty background is the ground, and there's no jumping. The HUD says
+  **2D · top-down**; Q / E spin the top-down picture. Walk out of the field and normal gravity
+  drops you again. Arrows into the screen show as round targets (an arrow seen end-on).
+- **F under turned gravity** flattens to the side view the camera is nearest to. When gravity
+  points sideways and the camera looks along the wall you stand on (that is, along world up or
+  down, which no 2D view can look along), F takes the nearest side view that works instead, with
+  your wall as the floor. Q / E are refused if turning would look along world up / down.
+- **Coming back to 3D from top-down** keeps you where you were on screen; gravity (still into the
+  screen while you're in the field) then carries you that way in 3D until you leave the field.
+- **Falling the wrong way:** in a level with gravity fields, getting far outside the level in any
+  direction (30 units past everything in it) counts as falling off, the same as falling off the
+  bottom.
+- **Limits:** round walls only wrap you under normal gravity, and fields do nothing while you're
+  wrapped. One-way planks are only ever solid from above (in world terms), whichever way gravity
+  points. Spikes, coins, the goal and the double jump work the same as always.
+
 ## Compass
 
 A strip at the top center of the screen shows which way the camera faces, like the one in
@@ -291,6 +327,7 @@ scripts/hud.gd, pause_menu.gd, ui_style.gd   On-screen UI
 scripts/compass.gd          The compass strip at the top of the screen
 scripts/spikes.gd           Spikes (deadly pyramids, 3D + flat hazard collision)
 scripts/camera_lock_field.gd, camera_lock_icon.gd   Camera lock fields and their HUD icon
+scripts/gravity_field.gd    Gravity fields (see-through box of drifting arrows that turns gravity)
 scripts/layers.gd           Physics layer constants
 scripts/game_input.gd       All input bindings, rebinding, saved bindings (autoload)
 tests/                      Automated tests (see below)
@@ -303,6 +340,7 @@ godot --headless -s res://tests/levels_test.gd   # plays through every level
 godot --headless -s res://tests/flow_test.gd     # main menu (random background, sweep, buttons) -> level select -> game -> next level, editor <-> playtest, squish restart, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
 godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes, one-way
+godot --headless -s res://tests/gravity_test.gd  # gravity fields: ceilings and walls in 3D, turned 2D side views, top-down 2D, falling the wrong way, saving
 godot --headless -s res://tests/settings_test.gd # settings: volumes, compass toggle, rebinding, saving, reset
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)

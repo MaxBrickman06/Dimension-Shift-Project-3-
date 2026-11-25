@@ -174,6 +174,11 @@ func show_double_jump(on: bool) -> void:
 	_double_jump_label.visible = on
 
 
+## 2D with gravity pulling into the screen (see Player.is_top_down()).
+func show_top_down() -> void:
+	_mode_label.text = "2D  ·  top-down"
+
+
 func show_wrap() -> void:
 	_mode_label.text = "2D  ·  round wall"
 

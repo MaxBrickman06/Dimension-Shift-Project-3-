@@ -28,6 +28,9 @@ var coins: Array[Vector3] = []
 var spikes: Array[Dictionary] = []
 ## Each: {"position": Vector3 (center), "size": Vector3}. See CameraLockField.
 var camera_locks: Array[Dictionary] = []
+## Each: {"position": Vector3 (center), "size": Vector3, "direction": String (one of
+##        GravityField.DIRECTIONS: which way gravity pulls inside)}. See GravityField.
+var gravity_fields: Array[Dictionary] = []
 ## The double jump power-up: a level has at most one, and doesn't need one.
 var has_double_jump: bool = false
 var double_jump_position: Vector3 = Vector3.ZERO
@@ -74,6 +77,9 @@ static func load_file(path: String) -> LevelData:
 			"direction": str(k.get("direction", Spikes.UP))})
 	for f: Dictionary in d.get("camera_locks", []):
 		data.camera_locks.append({"position": _vec(f.get("position", [0, 2, 0])), "size": _vec(f.get("size", [6, 4, 6]))})
+	for g: Dictionary in d.get("gravity_fields", []):
+		data.gravity_fields.append({"position": _vec(g.get("position", [0, 3, 0])), "size": _vec(g.get("size", [6, 6, 6])),
+			"direction": str(g.get("direction", Spikes.UP))})
 	if d.has("double_jump"):
 		data.has_double_jump = true
 		data.double_jump_position = _vec(d["double_jump"])
@@ -127,6 +133,11 @@ func to_dict() -> Dictionary:
 		for f in camera_locks:
 			out_locks.append({"position": _arr(f["position"]), "size": _arr(f["size"])})
 		out["camera_locks"] = out_locks
+	if not gravity_fields.is_empty():
+		var out_fields: Array = []
+		for g in gravity_fields:
+			out_fields.append({"position": _arr(g["position"]), "size": _arr(g["size"]), "direction": g["direction"]})
+		out["gravity_fields"] = out_fields
 	if has_double_jump:
 		out["double_jump"] = _arr(double_jump_position)
 	# Only written when used, so levels without round walls keep their old, shorter format.

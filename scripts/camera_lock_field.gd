@@ -34,7 +34,7 @@ func get_world_aabb() -> AABB:
 ## True if the player counts as inside the field in their current view (see the class notes).
 func contains(player: Player) -> bool:
 	var box := get_world_aabb()
-	var center := player.global_position + Vector3.UP * (Player.HEIGHT * 0.5)
+	var center := player.center()
 	if center.y < box.position.y or center.y > box.end.y:
 		return false
 	if player.is_wrapped():

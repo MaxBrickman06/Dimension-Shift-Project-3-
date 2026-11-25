@@ -13,6 +13,14 @@ extends Node3D
 ##   from the camera counts as solid (see WrapSpace). Leaving moves you onto whatever you were
 ##   standing on, the same way normal 2D does. Jumping above the top of the wall pops you out
 ##   onto its top; falling below its bottom drops you back into 3D.
+## - Gravity fields (see GravityField) turn gravity while you're inside them. Under turned gravity
+##   F flattens to the side view the camera is nearest to, as usual; if that view would look
+##   along "up" (gravity sideways, camera looking along the wall you stand on) it takes the
+##   nearest side view that doesn't. Top-down 2D only comes from a field pulling into the screen
+##   while already in 2D: flattening along gravity from 3D would always be blocked, since what
+##   you stand on lines up with you. Q / E turn the 2D view about the player's up (refused if that
+##   would look along "up"); in top-down they spin the picture instead. Round walls only work
+##   under normal gravity.
 
 ## How close (to the surface, horizontally) the player must be for F to wrap onto a round wall.
 const WRAP_REACH: float = 1.3
@@ -29,6 +37,12 @@ const WRAP_SLIDE: float = 1.5
 const WRAP_GAP: float = 0.05
 
 var kill_height: float = -25.0
+## In levels with gravity fields you can fall in any direction, so leaving this box (everything in
+## the level, plus a wide margin) also counts as falling off the world.
+var _world_box: AABB
+var _has_gravity_fields: bool = false
+## How far outside the level counts as fallen off, in levels with gravity fields.
+const FALL_MARGIN: float = 30.0
 
 var _busy: bool = false
 var _won: bool = false
@@ -65,6 +79,8 @@ func _ready() -> void:
 	add_child(level)
 	LevelBuilder.build(_data, level)
 	kill_height = LevelBuilder.lowest_point(_data) - 20.0
+	_has_gravity_fields = not _data.gravity_fields.is_empty()
+	_world_box = LevelBuilder.bounds(_data).grow(FALL_MARGIN)
 
 	rig.target = player
 	for goal: Goal in get_tree().get_nodes_in_group("goal"):
@@ -100,7 +116,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	player.view_yaw = rig.yaw
+	player.view_basis = rig.view_basis()
 	if dead:
 		return
 	# Checked even mid-transition: a platform can come down on you while the view flattens,
@@ -113,9 +129,11 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _busy:
 		return
-	if player.global_position.y < kill_height:
+	if player.global_position.y < kill_height \
+			or (_has_gravity_fields and not _world_box.has_point(player.center())):
 		_respawn()
 		return
+	_update_gravity()
 	if _won:
 		return
 	var locked := camera_locked()
@@ -132,8 +150,8 @@ func _physics_process(_delta: float) -> void:
 		elif player.is_flat():
 			_exit_flat()
 		else:
-			var wall := nearest_round_wall()
-			if wall == null and _flatten_blocked():
+			var wall := nearest_round_wall() if _normal_gravity() else null
+			if wall == null and _normal_gravity() and _flatten_blocked():
 				# A little too far from a round wall to wrap, and the normal flatten is blocked
 				# (by the wall's own silhouette, or something lined up behind it): the player
 				# clearly means the wall, so attach to it rather than refusing.
@@ -159,13 +177,35 @@ func _physics_process(_delta: float) -> void:
 
 ## True if flattening into the normal 2D view right now would put the player inside something.
 func _flatten_blocked() -> bool:
-	var axis := _axis_for(roundi(rig.yaw / (PI * 0.5)))
+	var axis := _view_axis(_flat_turns())
 	return player.overlaps_at(player.global_position, Layers.flat_mask(axis))
 
 
-func _enter_flat() -> void:
+func _normal_gravity() -> bool:
+	return player.gravity_dir.is_equal_approx(Vector3.DOWN)
+
+
+## Which side view F flattens to, in quarter turns of the gravity frame: the one the camera faces,
+## unless that looks along the world's up / down (gravity sideways), then the neighbour closest
+## to where the camera looks.
+func _flat_turns() -> int:
 	var turns := roundi(rig.yaw / (PI * 0.5))
-	var axis := _axis_for(turns)
+	if _view_axis(turns) != Vector3.AXIS_Y:
+		return turns
+	var look := rig.look_dir()
+	var left := Basis(rig.frame_target) * Basis.from_euler(Vector3(0.0, (turns + 1) * PI * 0.5, 0.0)) * Vector3.FORWARD
+	return turns + 1 if left.dot(look) >= 0.0 else turns - 1
+
+
+## The world axis the camera looks along (pitch 0) at `turns` quarter turns in the gravity frame.
+func _view_axis(turns: int) -> int:
+	var look := Basis(rig.frame_target) * Basis.from_euler(Vector3(0.0, turns * PI * 0.5, 0.0)) * Vector3.FORWARD
+	return GravityField._axis_of(look)
+
+
+func _enter_flat() -> void:
+	var turns := _flat_turns()
+	var axis := _view_axis(turns)
 	if player.overlaps_at(player.global_position, Layers.flat_mask(axis)):
 		hud.flash("Can't flatten here: something would be in the way")
 		return
@@ -174,9 +214,46 @@ func _enter_flat() -> void:
 	_view_turns = turns
 	await rig.transition_to_flat(turns * PI * 0.5)
 	player.enter_flat(axis)
-	hud.show_flat(turns)
+	_show_flat_hud()
 	player.frozen = false
 	_busy = false
+
+
+## The HUD's mode line for the current 2D view: which way it faces, or top-down.
+func _show_flat_hud() -> void:
+	if player.is_top_down():
+		hud.show_top_down()
+		return
+	var look := rig.look_dir()
+	var turns := 0
+	if absf(look.x) > absf(look.z):
+		turns = 1 if look.x < 0.0 else 3
+	else:
+		turns = 0 if look.z < 0.0 else 2
+	hud.show_flat(turns)
+
+
+## Picks gravity from the gravity fields the player is in (the smallest wins; normal gravity
+## outside them all) and turns the player and camera if it changed.
+func _update_gravity() -> void:
+	if player.is_wrapped():
+		return
+	var dir := Vector3.DOWN
+	var best := INF
+	for node in level.get_children():
+		var field := node as GravityField
+		if field != null and field.volume() < best and field.contains(player):
+			best = field.volume()
+			dir = field.gravity()
+	if dir.is_equal_approx(player.gravity_dir):
+		return
+	var was_top_down := player.is_top_down()
+	player.set_gravity(dir)
+	rig.set_gravity(player.up())
+	if player.is_flat():
+		_view_turns = roundi(rig.yaw / (PI * 0.5))
+		if player.is_top_down() != was_top_down or player.is_top_down():
+			_show_flat_hud()
 
 
 func _exit_flat() -> void:
@@ -198,6 +275,19 @@ func _exit_flat() -> void:
 
 
 func _rotate_view(direction: int) -> void:
+	if player.is_top_down():
+		# Top-down: spin the picture about the view direction. Depth stays the same axis.
+		_busy = true
+		player.frozen = true
+		_view_turns += direction
+		await rig.rotate_flat(_view_turns * PI * 0.5)
+		player.frozen = false
+		_busy = false
+		return
+	var new_turns := _view_turns + direction
+	if _view_axis(new_turns) == Vector3.AXIS_Y:
+		hud.flash("Can't turn the view while gravity points sideways")
+		return
 	var old_axis := player.flat_axis
 	var depth := _find_depth(old_axis)
 	if is_nan(depth):
@@ -205,8 +295,7 @@ func _rotate_view(direction: int) -> void:
 		return
 	var p := player.global_position
 	p[old_axis] = depth
-	var new_turns := _view_turns + direction
-	var new_axis := _axis_for(new_turns)
+	var new_axis := _view_axis(new_turns)
 	if player.overlaps_at(p, Layers.flat_mask(new_axis)):
 		hud.flash("Can't turn here: something would be in the way")
 		return
@@ -217,7 +306,7 @@ func _rotate_view(direction: int) -> void:
 	player.enter_flat(new_axis)
 	_view_turns = new_turns
 	await rig.rotate_flat(new_turns * PI * 0.5)
-	hud.show_flat(new_turns)
+	_show_flat_hud()
 	player.frozen = false
 	_busy = false
 
@@ -445,7 +534,7 @@ func _find_depth(axis: int) -> float:
 	# In mid-air: line up with whatever the player is above on screen, so jumping off a far-back
 	# platform and unflattening keeps you over that platform instead of snapping back to the
 	# depth you flattened at (which can leave you over the void).
-	if platform == null and round_wall == null and not player.is_on_floor():
+	if platform == null and round_wall == null and not player.is_on_floor() and _normal_gravity():
 		var below := _depth_range_below(axis)
 		if below.x <= below.y:
 			depth = clampf(depth, below.x, below.y)
@@ -534,6 +623,7 @@ func _respawn() -> void:
 	player.exit_flat()
 	player.exit_wrap()
 	_clear_wrap_space()
+	player.reset_gravity()
 	player.teleport(pos, true)
 	player.floor_platform = null
 	player.floor_round_wall = null

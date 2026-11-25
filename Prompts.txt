@@ -185,3 +185,15 @@ cylinder it wont let you flatten because it says its obstructing. if thee cylind
 and another wall, it should not stop you from attaching in 2d to the cylinder.
 
 yes  [reply to: "I can rebuild the Windows and Mac files if you want the Drive version up to date"]
+
+
+[2026-11-25] Gravity fields
+---------------------------
+I want you to add a new mechanic called gravity fields. similar to the game mario galaxy, a gravity
+field is a transparent box(similar to the camera lock field), that has arrows pointing in a
+direction. When the player enters the field, gravity changes from straight down to whichever way
+the arrows inside the field are facing. In the level editor, I want the user to be able to pick
+which direction the gravity changes to, and this should still work in 2d. if the gravity field is
+pulling the character into the back wall during a 2d section of the game, it should function as a
+too down 2d game. look to games like Mario galaxy for inspiration into the workings of this
+mechanic. Once you're finished, add 3 new levels using the mechanic

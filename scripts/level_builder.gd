@@ -82,6 +82,18 @@ static func build(data: LevelData, parent: Node3D, include_hints: bool = true, e
 		if editor_mode:
 			add_pick_body(field, field.size, Vector3.ZERO)
 
+	i = 0
+	for g in data.gravity_fields:
+		i += 1
+		var gravity_field := GravityField.new()
+		gravity_field.name = "GravityField%d" % i
+		gravity_field.size = g["size"]
+		gravity_field.direction = g["direction"]
+		gravity_field.position = g["position"]
+		parent.add_child(gravity_field)
+		if editor_mode:
+			add_pick_body(gravity_field, gravity_field.size, Vector3.ZERO)
+
 	if data.has_double_jump:
 		var power := DoubleJumpPickup.new()
 		power.name = "DoubleJump"
@@ -157,6 +169,9 @@ static func capture(parent: Node3D, level_name: String) -> LevelData:
 		elif child is CameraLockField:
 			var f := child as CameraLockField
 			data.camera_locks.append({"position": f.position, "size": f.size})
+		elif child is GravityField:
+			var g := child as GravityField
+			data.gravity_fields.append({"position": g.position, "size": g.size, "direction": g.direction})
 		elif child is DoubleJumpPickup:
 			data.has_double_jump = true
 			data.double_jump_position = (child as DoubleJumpPickup).position
@@ -232,6 +247,8 @@ static func bounds(data: LevelData) -> AABB:
 		box = box.merge(AABB((k["position"] as Vector3) - (k["size"] as Vector3) * 0.5, k["size"]))
 	for f in data.camera_locks:
 		box = box.merge(AABB((f["position"] as Vector3) - (f["size"] as Vector3) * 0.5, f["size"]))
+	for g in data.gravity_fields:
+		box = box.merge(AABB((g["position"] as Vector3) - (g["size"] as Vector3) * 0.5, g["size"]))
 	return box
 
 

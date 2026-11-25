@@ -34,8 +34,12 @@ signal double_jumped
 var flat_axis: int = -1
 ## The player's coordinate along flat_axis, held fixed while in 2D.
 var locked_depth: float = 0.0
-## Camera yaw, so "forward" and "right" follow the view.
-var view_yaw: float = 0.0
+## The camera's orientation (world space), so "forward" and "right" follow the view. Main copies
+## it from the CameraRig every physics frame.
+var view_basis: Basis = Basis.IDENTITY
+## Which way gravity pulls: a unit vector along a world axis. Normally straight down; gravity
+## fields change it (see GravityField and set_gravity()). The body turns so its feet point this way.
+var gravity_dir: Vector3 = Vector3.DOWN
 ## While true the player doesn't move (used during camera transitions).
 var frozen: bool = false
 ## The platform currently under the player, or null when airborne.
@@ -65,6 +69,10 @@ var _probe_shape: CapsuleShape3D
 ## The middle of the body, well inside the capsule's surface: a moving platform reaching this
 ## far into the player means they're being crushed, not just stood on or brushed against.
 var _core_shape: CapsuleShape3D
+## Leftover tilt of the body's look after gravity turns, eased away so the turn looks smooth
+## (the collision turns at once).
+var _tilt: Quaternion = Quaternion.IDENTITY
+var _face_yaw: float = 0.0
 
 @onready var _visual: Node3D = $Visual
 
@@ -81,6 +89,7 @@ func _ready() -> void:
 	_core_shape = CapsuleShape3D.new()
 	_core_shape.radius = RADIUS - 0.2
 	_core_shape.height = HEIGHT - 0.3
+	up_direction = up()
 
 
 func _physics_process(delta: float) -> void:
@@ -93,7 +102,13 @@ func _physics_process(delta: float) -> void:
 	if is_wrapped():
 		_ride_wrapped_platform()
 
-	velocity.y -= gravity * delta
+	var up_dir := up()
+	var top_down := is_top_down()
+	# Top-down (in 2D with gravity pulling into the screen): nothing pulls you around the screen,
+	# every wall is a wall, and there's nothing to jump off.
+	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING if top_down else CharacterBody3D.MOTION_MODE_GROUNDED
+	if not top_down:
+		velocity += gravity_dir * gravity * delta
 	if is_on_floor():
 		_coyote = coyote_time
 		_last_floor_surface = floor_surface()
@@ -102,10 +117,13 @@ func _physics_process(delta: float) -> void:
 		_coyote -= delta
 
 	_jump_buffer -= delta
-	if Input.is_action_just_pressed("jump"):
+	if top_down:
+		_jump_buffer = 0.0
+		_coyote = 0.0
+	elif Input.is_action_just_pressed("jump"):
 		if _coyote <= 0.0 and has_double_jump and not air_jump_used:
 			# Double jump: a fresh, full-strength jump in mid-air (honey doesn't weaken it).
-			velocity.y = jump_velocity * double_jump_strength
+			_set_rise(jump_velocity * double_jump_strength)
 			air_jump_used = true
 			_jump_buffer = 0.0
 			_double_jump_puff()
@@ -113,22 +131,25 @@ func _physics_process(delta: float) -> void:
 		else:
 			_jump_buffer = jump_buffer_time
 	if _jump_buffer > 0.0 and _coyote > 0.0:
-		velocity.y = jump_velocity * (honey_jump if _last_floor_surface == Platform.HONEY else 1.0)
+		_set_rise(jump_velocity * (honey_jump if _last_floor_surface == Platform.HONEY else 1.0))
 		_jump_buffer = 0.0
 		_coyote = 0.0
-	if Input.is_action_just_released("jump") and velocity.y > 0.0:
-		velocity.y *= 0.5  # Short hop when jump is released early.
+	if Input.is_action_just_released("jump") and velocity.dot(up_dir) > 0.0 and not top_down:
+		_set_rise(velocity.dot(up_dir) * 0.5)  # Short hop when jump is released early.
 
 	var input_dir: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var right := Vector3(cos(view_yaw), 0.0, -sin(view_yaw))
-	var forward := Vector3(-sin(view_yaw), 0.0, -cos(view_yaw))
 	var wish: Vector3
 	if is_wrapped():
 		wish = wrap_tangent() * input_dir.x
+	elif top_down:
+		# Left / right and up / down on screen.
+		wish = _screen_dir(view_basis.x) * input_dir.x - _screen_dir(view_basis.y) * input_dir.y
 	elif is_flat():
-		wish = right * input_dir.x
+		wish = _screen_dir(view_basis.x) * input_dir.x
 	else:
-		wish = right * input_dir.x - forward * input_dir.y
+		var right := _ground_right()
+		var forward := up_dir.cross(right)
+		wish = right * input_dir.x + forward * -input_dir.y
 	wish = wish.limit_length(1.0)
 
 	var accel := acceleration * surface_grip()
@@ -140,15 +161,21 @@ func _physics_process(delta: float) -> void:
 		var speed := Vector3(velocity.x, 0.0, velocity.z).dot(tangent)
 		speed = move_toward(speed, input_dir.x * top_speed, accel * delta)
 		velocity = tangent * speed + Vector3.UP * velocity.y
+	elif top_down:
+		var planar := velocity
+		planar[flat_axis] = 0.0
+		velocity = planar.move_toward(wish * top_speed, accel * delta)
 	else:
-		var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+		# Split into "along the ground" and "up / down" (whichever way gravity points).
+		var rise := velocity.dot(up_dir)
+		var horizontal := velocity - up_dir * rise
 		horizontal = horizontal.move_toward(wish * top_speed, accel * delta)
-		var v := Vector3(horizontal.x, velocity.y, horizontal.z)
+		var v := horizontal + up_dir * rise
 		if is_flat():
 			v[flat_axis] = 0.0
 		velocity = v
 
-	_update_one_way(global_position.y)
+	_update_one_way(bottom_y())
 	move_and_slide()
 
 	if is_flat():
@@ -160,6 +187,101 @@ func _physics_process(delta: float) -> void:
 
 	_update_floor_platform()
 	_face(wish)
+	_tilt = _tilt.slerp(Quaternion.IDENTITY, 1.0 - exp(-10.0 * delta))
+	_apply_visual()
+
+
+## "Up" for the player: the opposite of gravity.
+func up() -> Vector3:
+	return -gravity_dir
+
+
+## The middle of the player's body.
+func center() -> Vector3:
+	return global_position + up() * (HEIGHT * 0.5)
+
+
+## The lowest point of the body in world height (the feet, unless gravity is turned).
+func bottom_y() -> float:
+	var u := up()
+	return center().y - absf(u.y) * HEIGHT * 0.5 - (1.0 - absf(u.y)) * RADIUS
+
+
+## True in 2D while gravity pulls into (or out of) the screen: the flat view becomes a top-down
+## game. You move freely around the screen; platforms and walls seen from the side are the walls
+## of a maze, and the empty background is the ground you walk on. There's no jumping.
+func is_top_down() -> bool:
+	return is_flat() and absf(gravity_dir[flat_axis]) > 0.5
+
+
+## Turns gravity to `dir` (a unit vector along a world axis). The body swings round its middle so
+## its feet point the new way, keeping its speed (like jumping into a gravity field in Mario Galaxy).
+func set_gravity(dir: Vector3) -> void:
+	if dir.is_equal_approx(gravity_dir):
+		return
+	var middle := center()
+	var old_basis := global_basis
+	gravity_dir = dir
+	up_direction = up()
+	global_basis = basis_for_up(up())
+	global_position = middle - up() * (HEIGHT * 0.5)
+	if is_flat():
+		locked_depth = global_position[flat_axis]
+	# Look the way it did a moment ago, then ease into the new pose.
+	_tilt = (global_basis.inverse() * old_basis).get_rotation_quaternion() * _tilt
+	_coyote = 0.0
+	floor_platform = null
+	floor_round_wall = null
+	_apply_visual()
+
+
+## Back to normal gravity at once, with no easing (used when respawning).
+func reset_gravity() -> void:
+	set_gravity(Vector3.DOWN)
+	_tilt = Quaternion.IDENTITY
+	_apply_visual()
+
+
+## A rotation whose +Y points along `up_vec` (a unit vector along a world axis).
+static func basis_for_up(up_vec: Vector3) -> Basis:
+	if up_vec.is_equal_approx(Vector3.UP):
+		return Basis.IDENTITY
+	if up_vec.is_equal_approx(Vector3.DOWN):
+		return Basis(Vector3.RIGHT, PI)
+	return Basis(Quaternion(Vector3.UP, up_vec))
+
+
+## Sets the speed along "up" (whichever way that is), keeping the rest.
+func _set_rise(speed: float) -> void:
+	var u := up()
+	velocity += u * (speed - velocity.dot(u))
+
+
+## In 3D: the camera's "right", laid flat on the ground the player stands on.
+func _ground_right() -> Vector3:
+	var u := up()
+	var right := view_basis.x - u * view_basis.x.dot(u)
+	if right.length() < 0.1:
+		# Looking along the ground's "right": use the camera's up instead.
+		right = u.cross(view_basis.y - u * view_basis.y.dot(u))
+	return right.normalized() if right.length() > 0.001 else Vector3.RIGHT
+
+
+## In 2D: the world axis (either way) closest to a camera direction `v`, leaving out the depth axis
+## and, unless top-down, the up / down axis.
+func _screen_dir(v: Vector3) -> Vector3:
+	var best := Vector3.ZERO
+	var best_dot := 0.0
+	for axis in 3:
+		if axis == flat_axis or (not is_top_down() and absf(gravity_dir[axis]) > 0.5):
+			continue
+		var unit := Vector3.ZERO
+		unit[axis] = 1.0
+		var d := v.dot(unit)
+		if absf(d) > absf(best_dot):
+			best_dot = d
+			best = unit * signf(d)
+	return best
 
 
 ## The surface of whatever the player is standing on (Platform.NORMAL when not on a platform),
@@ -244,7 +366,7 @@ func wrap_tangent() -> Vector3:
 ## the player's circle), not a straight line: something on the far side of the cylinder is half a
 ## lap away, so it can't be reached through the wall.
 func screen_offset(point: Vector3) -> Vector3:
-	var offset := global_position + Vector3.UP * (HEIGHT * 0.5) - point
+	var offset := center() - point
 	if is_flat():
 		offset[flat_axis] = 0.0
 	elif is_wrapped():
@@ -267,7 +389,8 @@ func _double_jump_puff() -> void:
 	ring.mesh = torus
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	get_parent().add_child(ring)
-	ring.global_position = global_position + Vector3.UP * 0.1
+	ring.global_basis = global_basis  # Flat against whatever counts as the ground.
+	ring.global_position = global_position + up() * 0.1
 	var tween := ring.create_tween().set_parallel()
 	tween.tween_property(ring, "scale", Vector3(2.5, 1.0, 2.5), 0.35)
 	tween.tween_property(material, "albedo_color:a", 0.0, 0.35)
@@ -289,7 +412,7 @@ func teleport(pos: Vector3, reset_velocity: bool = false) -> void:
 func is_crushed() -> bool:
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = _core_shape
-	params.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP * (HEIGHT * 0.5))
+	params.transform = Transform3D(global_basis, center())
 	params.collision_mask = collision_mask
 	params.exclude = [get_rid()]
 	for hit in get_world_3d().direct_space_state.intersect_shape(params, 8):
@@ -299,7 +422,7 @@ func is_crushed() -> bool:
 		var source: Variant = body.get_meta("wrap_source") if body.has_meta("wrap_source") else body.get_parent()
 		if source is Platform and is_instance_valid(source) and (source as Platform).is_moving():
 			# A moving one-way platform passes through you unless you're on top of it.
-			if (source as Platform).is_one_way() and not one_way_solid(source as Platform, global_position.y):
+			if (source as Platform).is_one_way() and not one_way_solid(source as Platform, bottom_y()):
 				continue
 			return true
 	return false
@@ -384,10 +507,10 @@ func _passable_rids(feet: float) -> Array[RID]:
 func overlaps_at(pos: Vector3, mask: int) -> bool:
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = _probe_shape
-	params.transform = Transform3D(Basis.IDENTITY, pos + Vector3.UP * (HEIGHT * 0.5))
+	params.transform = Transform3D(global_basis, pos + up() * (HEIGHT * 0.5))
 	params.collision_mask = mask
 	var exclude: Array[RID] = [get_rid()]
-	exclude.append_array(_passable_rids(pos.y))
+	exclude.append_array(_passable_rids(pos.y + bottom_y() - global_position.y))
 	params.exclude = exclude
 	return not get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty()
 
@@ -424,7 +547,7 @@ func _update_floor_platform() -> void:
 			return
 	for i in get_slide_collision_count():
 		var collision := get_slide_collision(i)
-		if collision.get_normal().y < 0.7:
+		if collision.get_normal().dot(up()) < 0.7:
 			continue
 		var body := collision.get_collider() as Node
 		if body == null:
@@ -443,19 +566,32 @@ func _update_floor_platform() -> void:
 			return
 
 
-## In 2D: is `platform`'s top right at the player's feet, and its flat copy under them on screen?
+## In 2D: is `platform`'s top (its face toward "up", whichever way gravity points) right at the
+## player's feet, and its flat copy under them on screen?
 func _still_under_feet_2d(platform: Platform) -> bool:
-	if not is_instance_valid(platform):
+	if not is_instance_valid(platform) or is_top_down():
 		return false
 	var box := platform.get_world_aabb()
-	var side := Vector3.AXIS_X if flat_axis == Vector3.AXIS_Z else Vector3.AXIS_Z
+	var up_axis := GravityField._axis_of(gravity_dir)
+	var face: float = box.position[up_axis] if gravity_dir[up_axis] > 0.0 else box.end[up_axis]
+	var side := 3 - flat_axis - up_axis  # The axis that's left: across the screen.
 	var x: float = global_position[side]
-	return absf(box.end.y - global_position.y) < 0.1 and x > box.position[side] - RADIUS + 0.05 \
+	return absf(face - global_position[up_axis]) < 0.1 and x > box.position[side] - RADIUS + 0.05 \
 		and x < box.end[side] + RADIUS - 0.05
 
 
 func _face(direction: Vector3) -> void:
 	if direction.length() < 0.1:
 		return
-	var target_yaw := atan2(-direction.x, -direction.z)
-	_visual.rotation.y = lerp_angle(_visual.rotation.y, target_yaw, 0.25)
+	var local := global_basis.inverse() * direction  # Turn about the body's own up.
+	if Vector2(local.x, local.z).length() < 0.05:
+		return
+	var target_yaw := atan2(-local.x, -local.z)
+	_face_yaw = lerp_angle(_face_yaw, target_yaw, 0.25)
+
+
+## Points the visible body: facing `_face_yaw`, tilted by `_tilt` around the middle of the body.
+func _apply_visual() -> void:
+	var middle := Vector3.UP * (HEIGHT * 0.5)
+	_visual.basis = Basis(_tilt * Quaternion(Vector3.UP, _face_yaw))
+	_visual.position = middle - Basis(_tilt) * middle
