@@ -244,21 +244,23 @@ func _test_ice() -> void:
 	await _load(_surface_level(Platform.ICE))
 	rig.yaw = 0.0
 	var normal := await _slide_distance(-25.0, -12.0)
-	var ice := await _slide_distance(2.0, 10.0)
+	var ice := await _slide_distance(2.0, 14.0)
 	_check(normal < 0.8, "on normal ground you stop almost at once (%.2f units)" % normal)
-	_check(ice > 3.0, "on ice you keep sliding (%.2f units)" % ice)
+	_check(ice > 9.0, "on ice you keep sliding a long way (%.2f units)" % ice)
 	player.teleport(Vector3(4, 0.6, 0), true)
 	await _frames(10)
 	Input.action_press("move_right")
 	await _frames(12)
 	Input.action_release("move_right")
 	var speed_on_ice := player.velocity.length()
-	_check(speed_on_ice < 2.0, "and it takes a while to get going on ice (%.1f of %.0f speed after 0.2 s)" % [speed_on_ice, player.move_speed])
+	_check(speed_on_ice < 1.0, "and it takes a while to get going on ice (%.1f of %.0f speed after 0.2 s)" % [speed_on_ice, player.move_speed])
 	await _tap("switch_dimension")
 	await _frames(45)
 	_check(player.is_flat(), "flattened on ice")
-	var flat_ice := await _slide_distance(4.0, 12.0)
-	_check(flat_ice > 3.0, "ice is just as slippery in 2D (%.2f units)" % flat_ice)
+	var flat_ice := await _slide_distance(2.0, 14.0)
+	_check(absf(flat_ice - ice) < 1.0, "ice is just as slippery in 2D (%.2f units)" % flat_ice)
+	var ice_top := await _top_speed(2.0, 270)
+	_check(ice_top > player.move_speed * 1.15, "and you get going faster on ice in the end (%.1f)" % ice_top)
 	_unload()
 
 	# Level 13: running straight at the corner and letting go just before it slides you off.
@@ -290,11 +292,11 @@ func _test_ice() -> void:
 # --- Honey -------------------------------------------------------------------------------------
 
 ## Top running speed starting from x = `from_x`.
-func _top_speed(from_x: float) -> float:
+func _top_speed(from_x: float, frames: int = 40) -> float:
 	player.teleport(Vector3(from_x, 0.6, 0), true)
 	await _frames(10)
 	Input.action_press("move_right")
-	await _frames(40)
+	await _frames(frames)
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
 	Input.action_release("move_right")
 	await _frames(20)
@@ -327,12 +329,31 @@ func _test_honey() -> void:
 	var normal_jump := await _jump_height(-20.0)
 	var honey_jump := await _jump_height(10.0)
 	_check(normal_jump > 1.1, "a normal jump clears a 1-unit step (%.2f high)" % normal_jump)
-	_check(honey_jump < 0.75 and honey_jump > 0.4, "a jump from honey is about half as high (%.2f)" % honey_jump)
+	_check(honey_jump < 0.5 and honey_jump > 0.25, "a jump from honey is under a third as high (%.2f)" % honey_jump)
 	await _tap("switch_dimension")
 	await _frames(45)
 	_check(player.is_flat(), "flattened on honey")
 	var flat_jump := await _jump_height(12.0)
 	_check(absf(flat_jump - honey_jump) < 0.05, "honey works the same in 2D (%.2f)" % flat_jump)
+	_unload()
+
+	# Landing on honey grabs you: run off normal ground and jump onto it.
+	await _load(_surface_level(Platform.HONEY))
+	rig.yaw = 0.0
+	player.teleport(Vector3(-6, 0.6, 0), true)
+	await _frames(10)
+	Input.action_press("move_right")
+	await _frames(40)
+	Input.action_press("jump")
+	var landed_speed := INF
+	for i in 120:
+		await physics_frame
+		if i > 5 and player.is_on_floor() and player.floor_surface() == Platform.HONEY:
+			landed_speed = absf(player.velocity.x)
+			break
+	Input.action_release("jump")
+	Input.action_release("move_right")
+	_check(landed_speed < player.move_speed * player.honey_speed + 0.1, "landing on honey stops you dead (%.2f)" % landed_speed)
 	_unload()
 
 	# Level 14: crossing the honey in 3D and jumping at the step never gets you up it.

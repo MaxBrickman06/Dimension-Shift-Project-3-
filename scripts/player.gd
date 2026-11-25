@@ -14,13 +14,18 @@ const HEIGHT: float = 1.6
 @export var coyote_time: float = 0.1
 ## A jump pressed this long before landing still happens on landing.
 @export var jump_buffer_time: float = 0.12
-## On ice, speeding up and slowing down happen this many times as fast as normal.
-@export var ice_grip: float = 0.08
+## On ice, speeding up and slowing down happen this many times as fast as normal: you take
+## ages to get going, can barely steer, and slide a long way after letting go.
+@export var ice_grip: float = 0.04
+## On ice, top speed is this many times normal (slipping and sliding, you go faster).
+@export var ice_speed: float = 1.25
 ## On honey, top speed is this fraction of normal.
-@export var honey_speed: float = 0.45
+@export var honey_speed: float = 0.3
 ## Jumping from honey launches at this fraction of the normal jump speed
-## (height goes with its square: 0.7 gives about half the height).
-@export var honey_jump: float = 0.7
+## (height goes with its square: 0.55 gives about 30% of the height).
+@export var honey_jump: float = 0.55
+## Landing on honey keeps only this fraction of your speed along the ground: it grabs you.
+@export var honey_landing_keep: float = 0.2
 ## A one-way platform is solid only while the player's feet are no more than this far below
 ## its top (so standing on one that's rising doesn't drop you through it).
 const ONE_WAY_TOLERANCE: float = 0.12
@@ -65,6 +70,7 @@ var _coyote: float = 0.0
 ## Surface of the last thing stood on, so a coyote-time jump just off honey is still weak.
 var _last_floor_surface: String = Platform.NORMAL
 var _jump_buffer: float = 0.0
+var _was_on_floor: bool = false
 var _probe_shape: CapsuleShape3D
 ## The middle of the body, well inside the capsule's surface: a moving platform reaching this
 ## far into the player means they're being crushed, not just stood on or brushed against.
@@ -179,7 +185,7 @@ func _physics_process(delta: float) -> void:
 	wish = wish.limit_length(1.0)
 
 	var accel := acceleration * surface_grip()
-	var top_speed := move_speed * (honey_speed if floor_surface() == Platform.HONEY else 1.0)
+	var top_speed := move_speed * surface_speed()
 	if is_wrapped():
 		# Only speed along the wall matters; its direction is re-aimed every frame so the
 		# player follows the curve instead of flying off along a straight line.
@@ -212,6 +218,11 @@ func _physics_process(delta: float) -> void:
 		global_position = wrap_wall.project_to_radius(global_position, wrap_radius)
 
 	_update_floor_platform()
+	if is_on_floor() and not _was_on_floor and floor_surface() == Platform.HONEY:
+		# Honey grabs you as you land: most of your speed along the ground is gone at once.
+		var rise_now := velocity.dot(up())
+		velocity = (velocity - up() * rise_now) * honey_landing_keep + up() * rise_now
+	_was_on_floor = is_on_floor()
 	_face(wish)
 	_tilt = _tilt.slerp(Quaternion.IDENTITY, 1.0 - exp(-10.0 * delta))
 	_apply_visual()
@@ -319,6 +330,16 @@ func floor_surface() -> String:
 	if not is_instance_valid(source):  # Freed when the level is being unloaded.
 		return Platform.NORMAL
 	return (source as Platform).surface if source is Platform else Platform.NORMAL
+
+
+## Top speed on the current surface, as a fraction of normal (slower on honey, faster on ice).
+func surface_speed() -> float:
+	match floor_surface():
+		Platform.HONEY:
+			return honey_speed
+		Platform.ICE:
+			return ice_speed
+	return 1.0
 
 
 ## How much grip the current surface gives (1 = normal). Mid-air control is normal.

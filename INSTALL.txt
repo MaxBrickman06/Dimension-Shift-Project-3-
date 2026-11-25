@@ -98,6 +98,9 @@ WHAT'S NEW
 25 Nov 2026 (later)
   - Round walls: blocks are solid exactly where you see them. You no longer
     bump into (or stand on) invisible parts of blocks far out from the tower.
+  - Ice and honey are much stronger: ice is far more slippery (and faster),
+    honey grabs you when you land, slows you right down and barely lets you
+    jump.
 
 25 Nov 2026 (install update)
   - The game downloads now come straight from GitHub (the "INSTALL" branch)

@@ -298,11 +298,14 @@ pick it in the editor. Special surfaces (ice, honey, one way) keep their own loo
 Pick a platform's **Surface** in the editor. Special surfaces have a fixed look so they're easy to
 spot, and they work the same in 3D, in 2D and on round walls.
 
-- **Ice** (pale blue and glossy, covered in white scratches and little frozen bubbles): almost no grip. Speeding up and slowing down take about 12 times
-  as long, so you keep sliding after you let go. Control in mid-air is normal.
-- **Honey** (glowing amber with bubbles, darker blobs and orange specks): sticky. Top speed drops to 45%, and jumps launch at 70% strength,
-  which is about half the height (roughly 0.65 instead of 1.3 units), so you can't climb a
-  1-unit step from it. A jump just after stepping off honey is still weak.
+- **Ice** (pale blue and glossy, covered in white scratches and little frozen bubbles): almost
+  no grip. Speeding up and slowing down take 25 times as long, so you can barely steer and slide
+  a long way after letting go (about 15 units from full speed), but your top speed on ice is
+  25% higher. Get onto ice slowly if you need to stop somewhere. Control in mid-air is normal.
+- **Honey** (glowing amber with bubbles, darker blobs and orange specks): very sticky. Landing on
+  it grabs you (you keep only a fifth of your speed), top speed drops to 30%, and jumps launch
+  at 55% strength, about 30% of the height (roughly 0.4 instead of 1.3 units), so you can't
+  climb a 1-unit step from it. A jump just after stepping off honey is still weak.
 
 - **One way** (diagonal stripes of the platform's own color with empty gaps between them, like
   Minecraft's world border, with a solid frame around each face): you can jump up through it from

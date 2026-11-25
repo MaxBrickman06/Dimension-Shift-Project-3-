@@ -286,7 +286,14 @@ func _route_level_19() -> void:  # Going Up: ride a lift up through a one-way pl
 
 func _route_level_20() -> void:  # Turning Point: slide to a stop on ice between two locks, then turn.
 	await _flatten(0)
-	await _run_2d(1, "Platform3", 200)
+	await _run_2d(1, "Platform2", 200)
+	# Ice is very slippery: get onto it slowly, or you slide straight through the gap.
+	await _walk_2d_to(3.6)
+	Input.action_press("jump")
+	Input.action_press("move_right", 0.45)
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform3", "hopped gently onto the ice")
+	Input.action_release("move_right")
+	Input.action_release("jump")
 	await _tap("rotate_left")
 	await _frames(35)
 	_check(player.flat_axis == Vector3.AXIS_Z, "can't turn at the start of the ice (locked)")
@@ -756,8 +763,9 @@ func _slide_to(target: Vector2) -> void:
 		var v := Vector2(player.velocity.x, player.velocity.z)
 		if d.length() < 0.25 and v.length() < 0.3:
 			break
-		var speed := minf(player.move_speed, sqrt(2.0 * brake * d.length()) * 0.8)
-		var want := d.normalized() * speed / player.move_speed
+		var top := player.move_speed * player.ice_speed
+		var speed := minf(top, sqrt(2.0 * brake * d.length()) * 0.8)
+		var want := d.normalized() * _stick(speed / top)
 		_set_axis("move_right", "move_left", want.x)
 		_set_axis("move_back", "move_forward", want.y)
 	for a in ["move_right", "move_left", "move_back", "move_forward"]:
@@ -765,6 +773,12 @@ func _slide_to(target: Vector2) -> void:
 	await _frames(20)
 	var pos := Vector2(player.global_position.x, player.global_position.z)
 	_check(pos.distance_to(target) < 0.6, "slid to %s and stopped (at %s)" % [target, _fmt(player.global_position)])
+
+
+## How far to push a direction key to move at `fraction` of top speed: the input's dead zone
+## (0.2) is taken off before the rest is scaled up to 1.
+func _stick(fraction: float) -> float:
+	return 0.0 if fraction < 0.01 else 0.2 + 0.8 * clampf(fraction, 0.0, 1.0)
 
 
 ## In 2D, walks (no jumping) onto a platform, possibly a moving one, until near its middle.
@@ -791,8 +805,9 @@ func _slide_2d_to(x: float) -> void:
 		var d := x - player.global_position.x
 		if absf(d) < 0.25 and absf(player.velocity.x) < 0.3:
 			break
-		var speed := minf(player.move_speed, sqrt(2.0 * brake * absf(d)) * 0.8)
-		_set_axis("move_right", "move_left", signf(d) * speed / player.move_speed)
+		var top := player.move_speed * player.ice_speed
+		var speed := minf(top, sqrt(2.0 * brake * absf(d)) * 0.8)
+		_set_axis("move_right", "move_left", signf(d) * _stick(speed / top))
 	for a in ["move_right", "move_left"]:
 		Input.action_release(a)
 	await _frames(20)
