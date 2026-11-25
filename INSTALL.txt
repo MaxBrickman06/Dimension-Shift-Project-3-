@@ -1,17 +1,26 @@
 DIMENSION SHIFT - how to get the current version
 =================================================
 
-Current version: 25 Nov 2026 (art update)
+Current version: 25 Nov 2026 (art update, downloads moved to GitHub)
 See "What's new" at the bottom for what changed.
 
 You don't need Godot or any other software to play. Pick your computer below.
+
+Where the downloads live: the "INSTALL" branch of the GitHub repository
+  https://github.com/MaxBrickman06/Dimension-Shift-Project-3-/tree/INSTALL
+holds the ready-to-install zips, one for Windows and one for Mac. It always has
+the current version, so the links below never change.
 
 
 WINDOWS (10 or 11, 64-bit)
 --------------------------
 Download
-  1. Open the Dimension Shift folder on the shared Google Drive.
-  2. Download "DimensionShift_Windows.zip".
+  1. Click this link (or paste it into your browser) and the download starts:
+       https://github.com/MaxBrickman06/Dimension-Shift-Project-3-/raw/INSTALL/DimensionShift_Windows.zip
+     (Or: open the repository on GitHub, switch the branch menu from "main"
+     to "INSTALL", click "DimensionShift_Windows.zip", then the download
+     button on the right.)
+  2. You now have "DimensionShift_Windows.zip" in your Downloads folder.
 
 Install
   3. Right-click the zip and choose "Extract All", then "Extract".
@@ -25,7 +34,7 @@ Install
      (it's also in the Start menu).
 
 Update to a newer version
-  Just download the new zip and install it the same way. It replaces the old
+  Download the zip again from the same link and install it the same way. It replaces the old
   version, and your settings, controls and edited levels are kept.
 
 Uninstall
@@ -37,8 +46,12 @@ Uninstall
 MAC (Apple Silicon or Intel)
 ----------------------------
 Download
-  1. Open the Dimension Shift folder on the shared Google Drive.
-  2. Download "DimensionShift_Mac.zip".
+  1. Click this link (or paste it into your browser) and the download starts:
+       https://github.com/MaxBrickman06/Dimension-Shift-Project-3-/raw/INSTALL/DimensionShift_Mac.zip
+     (Or: open the repository on GitHub, switch the branch menu from "main"
+     to "INSTALL", click "DimensionShift_Mac.zip", then the download button
+     on the right.)
+  2. You now have "DimensionShift_Mac.zip" in your Downloads folder.
 
 Install
   3. Double-click the zip to unzip it (Safari may have done this already).
@@ -57,7 +70,7 @@ Install
      then open the game again.
 
 Update to a newer version
-  Download the new zip, unzip it, drag the new app into Applications and
+  Download the zip again from the same link, unzip it, drag the new app into Applications and
   choose "Replace". Your settings and edited levels are kept.
 
 Uninstall
@@ -82,6 +95,10 @@ CONTROLS (change them any time in Settings > Controls)
 
 WHAT'S NEW
 ----------
+25 Nov 2026 (install update)
+  - The game downloads now come straight from GitHub (the "INSTALL" branch)
+    instead of Google Drive. Same installers, same steps after downloading.
+
 25 Nov 2026
   - Platforms can now be grass (grass and dirt layers, with grass tufts and
     flowers), metal beams or brick with vines. Pick the look and colours in

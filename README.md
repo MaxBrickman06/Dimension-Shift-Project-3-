@@ -427,3 +427,17 @@ It isn't notarized (that needs a paid Apple developer account), so the first lau
 "Open Anyway" in System Settings > Privacy & Security; the install guide walks through it.
 The macOS export needs the ETC2/ASTC texture format, which is turned on in Project Settings
 (Rendering > Textures > VRAM Compression).
+
+### Publishing the downloads
+
+Players download the zips from the repository's `INSTALL` branch (the links are in `INSTALL.txt`).
+After building both zips, run:
+
+```
+installer/publish_install_branch.sh
+```
+
+It replaces the `INSTALL` branch with a single commit holding just `DimensionShift_Windows.zip`,
+`DimensionShift_Mac.zip` and a copy of `INSTALL.txt`. Rebuilding the branch each time keeps old
+installers (about 90 MB per version) out of git history, so cloning `main` stays fast.
+
