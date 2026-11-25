@@ -67,7 +67,7 @@ vec3 grass_side(vec2 uv, vec2 half_size) {
 
 vec3 grass_top(vec2 uv) {
 	float n = noise(uv * 1.7) * 0.6 + noise(uv * 7.0) * 0.4;
-	vec3 c = base_color.rgb * (0.82 + 0.3 * n);
+	vec3 c = base_color.rgb * (0.7 + 0.26 * n);  // A little darker than the sides: the sun hits it.
 	if (dots(uv, 0.45, 0.06, 0.25, 9.0) > 0.5) {
 		c = mix(c, base_color.rgb * 1.25, 0.6);  // Lighter grass patches.
 	}

@@ -86,6 +86,9 @@ WHAT'S NEW
   - Platforms can now be grass (grass and dirt layers, with grass tufts and
     flowers), metal beams or brick with vines. Pick the look and colours in
     the level editor ("Material", "Grass", "Dirt").
+  - Every built-in level got the new looks: grass for most platforms (golden
+    grass for the goals), brick for walls and pillars, metal beams for
+    moving platforms, planks and long bridges.
   - Gravity fields: purple boxes of arrows that change which way gravity
     pulls (walk on walls and ceilings; in 2D, gravity into the screen makes a
     top-down maze). Three new levels (25-27) use them.

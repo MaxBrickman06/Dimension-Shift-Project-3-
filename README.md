@@ -273,6 +273,9 @@ pick it in the editor. Special surfaces (ice, honey, one way) keep their own loo
 - **Brick**: staggered bricks of slightly varied colour (with the odd dark or pale one), vines
   hanging down the sides and moss on top; pick its colour.
 - **Plain**: a flat colour, the original look. Older level files without a material load as plain.
+- **The built-in levels** use grass for most platforms (green for the start, golden grass for the
+  goal), brick for walls and pillars (tinted toward their old colours), and metal beams for moving
+  platforms, thin planks and long narrow bridges (in their old colours).
 
 ## Surfaces
 

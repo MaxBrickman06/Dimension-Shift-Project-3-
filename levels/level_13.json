@@ -25,7 +25,9 @@
 				1,
 				6
 			],
-			"color": "#73b373"
+			"color": "#60b754",
+			"material": "grass",
+			"dirt_color": "#784a29"
 		},
 		{
 			"position": [
@@ -66,7 +68,9 @@
 				1,
 				4
 			],
-			"color": "#e6bf59"
+			"color": "#e6bf59",
+			"material": "grass",
+			"dirt_color": "#784a29"
 		},
 		{
 			"position": [
@@ -79,7 +83,8 @@
 				9,
 				5
 			],
-			"color": "#a9c4d6"
+			"color": "#a9827f",
+			"material": "brick"
 		}
 	],
 	"hints": [

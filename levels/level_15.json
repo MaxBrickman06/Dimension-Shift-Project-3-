@@ -25,7 +25,9 @@
 				1,
 				6
 			],
-			"color": "#73b373"
+			"color": "#60b754",
+			"material": "grass",
+			"dirt_color": "#784a29"
 		},
 		{
 			"position": [
@@ -38,7 +40,9 @@
 				1,
 				6
 			],
-			"color": "#7a8a6a"
+			"color": "#62ae52",
+			"material": "grass",
+			"dirt_color": "#784a29"
 		},
 		{
 			"position": [
@@ -51,7 +55,9 @@
 				1,
 				2
 			],
-			"color": "#6f8fd1"
+			"color": "#60af67",
+			"material": "grass",
+			"dirt_color": "#784a29"
 		},
 		{
 			"position": [
@@ -64,7 +70,9 @@
 				1,
 				2
 			],
-			"color": "#7f7fd6"
+			"color": "#63ac68",
+			"material": "grass",
+			"dirt_color": "#784a29"
 		},
 		{
 			"position": [
@@ -77,7 +85,9 @@
 				1,
 				6
 			],
-			"color": "#8c99b3"
+			"color": "#65b161",
+			"material": "grass",
+			"dirt_color": "#784a29"
 		},
 		{
 			"position": [
@@ -132,7 +142,8 @@
 				5.5,
 				4
 			],
-			"color": "#e6bf59"
+			"color": "#c48047",
+			"material": "brick"
 		}
 	],
 	"hints": [

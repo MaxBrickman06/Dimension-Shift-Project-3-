@@ -25,7 +25,9 @@
 				1,
 				6
 			],
-			"color": "#73b373"
+			"color": "#60b754",
+			"material": "grass",
+			"dirt_color": "#784a29"
 		},
 		{
 			"position": [
@@ -52,7 +54,8 @@
 				1,
 				2.0
 			],
-			"color": "#6f8fd1"
+			"color": "#6f8fd1",
+			"material": "metal"
 		},
 		{
 			"position": [
@@ -93,7 +96,8 @@
 				1,
 				17.09
 			],
-			"color": "#e6bf59"
+			"color": "#e6bf59",
+			"material": "metal"
 		}
 	],
 	"hints": [
