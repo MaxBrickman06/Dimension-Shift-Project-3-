@@ -183,8 +183,8 @@ Open **Settings** from the main menu or the pause menu (Esc). Everything is save
 
 - **General:** **Music** and **Sound effects** volume sliders, and on/off toggles for the
   **Compass** (on by default) and **Fullscreen**. The volumes drive two audio buses, `Music` and
-  `SFX` (created at startup if the project doesn't define them). The game has no music or sound
-  effects yet, so put any you add on those buses and the sliders will control them.
+  `SFX` (created at startup if the project doesn't define them). Every sound effect plays on
+  `SFX` (see Sounds).
 - **Controls:** every control with its keys, mouse buttons and gamepad buttons. Each action has
   three key slots. Click one, then press the new key or mouse button: **Esc** cancels,
   **Delete / Backspace** clears the slot, and clicking with the left button cancels (it runs the
@@ -275,6 +275,27 @@ In the editor:
 - **In 2D, depth still exists:** a platform sliding toward or away from the camera looks still,
   but leaving 2D puts you onto it wherever it has got to.
 - **In the editor** they stay put and show a see-through copy at the far end of their path.
+
+## Sounds
+
+Every sound is original, made from scratch for Dimension Shift by `tools/make_sounds.py`
+(sine waves, noise and filters; nothing recorded or downloaded), so there's nothing to credit
+or license. Rebuild them with `python3 tools/make_sounds.py` (needs numpy, scipy and ffmpeg).
+They're played by the `Sfx` autoload (`scripts/sfx.gd`).
+
+- **Ambient:** soft gusting wind, all the time, on every screen.
+- **You:** a jump, a brighter whoosh for the double jump, a landing thump (louder the harder you
+  land), a swoosh when switching between 3D and 2D.
+- **Surfaces:** a hiss while sliding on ice (louder and higher the faster you slide); squelches
+  while moving on honey and a stretchy "schlorp" when jumping off it.
+- **The level:** moving platforms hum (positional: louder up close); a deep whoom going into a
+  gravity field (lower and quieter back out); a latch clunk going into a camera lock field.
+- **Pickups:** a two-note ding for coins, a rising arpeggio for the double jump power-up, a
+  little fanfare at the goal.
+- **Ouch:** a splat when squished, a metallic stab when impaled on spikes, a falling whistle when
+  you fall out of the world.
+- **Volume:** every sound plays on the `SFX` bus, so **Settings ▸ Sound effects** controls all
+  of them (positional ones included).
 
 ## Platform materials
 
@@ -371,6 +392,9 @@ shaders/sky.gdshader        Blue sky with clouds and a sun with rays (game, edit
 scripts/round_wall.gd       Round wall (cylinder) with 3D + flat collision and circle math
 scripts/wrap_space.gd       Wrapped collision used while flattened onto a round wall
 scripts/settings.gd         Saved settings: fullscreen, volumes + audio buses, compass (autoload)
+scripts/sfx.gd              Plays the sounds (autoload): one-shots, the wind, loops for ice and platforms
+sounds/                     The sounds (.ogg), all made by tools/make_sounds.py
+tools/make_sounds.py        Synthesises every sound from scratch
 scripts/settings_menu.gd    The settings screen (General and Controls pages, key rebinding)
 scripts/character_menu.gd   The Character screen (face text, rotate, colour, live preview)
 scripts/goal.gd             Level exit
@@ -396,6 +420,8 @@ godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landi
 godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes, one-way
 godot --headless -s res://tests/gravity_test.gd  # gravity fields: ceilings and walls in 3D, turned 2D side views, top-down 2D, falling the wrong way, saving
 godot --headless -s res://tests/character_test.gd  # Character menu: face, rotate, colour, saving, the player wearing it
+godot --headless -s res://tests/audio_test.gd     # sounds: every file loads, each event plays its sound, all on the SFX bus
+godot --headless -s res://tests/wrap_collision_test.gd  # round walls: blocks are solid exactly where they appear on screen
 godot --headless -s res://tests/settings_test.gd # settings: volumes, compass toggle, rebinding, saving, reset
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)

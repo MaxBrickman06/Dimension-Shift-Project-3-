@@ -101,6 +101,9 @@ WHAT'S NEW
   - Ice and honey are much stronger: ice is far more slippery (and faster),
     honey grabs you when you land, slows you right down and barely lets you
     jump.
+  - Sound effects! Wind, jumps, landings, ice and honey, moving platforms,
+    fields, coins, the power-up, the goal, spikes, squishing and falling.
+    Settings > Sound effects sets how loud they are.
 
 25 Nov 2026 (install update)
   - The game downloads now come straight from GitHub (the "INSTALL" branch)

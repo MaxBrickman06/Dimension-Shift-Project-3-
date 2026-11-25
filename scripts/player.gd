@@ -71,6 +71,11 @@ var _coyote: float = 0.0
 var _last_floor_surface: String = Platform.NORMAL
 var _jump_buffer: float = 0.0
 var _was_on_floor: bool = false
+## Sounds: the looping hiss of sliding on ice, and time until the next squelch on honey.
+var _ice_hiss: AudioStreamPlayer
+var _honey_step_timer: float = 0.0
+## Honey squelches come this often while moving on it (seconds).
+const HONEY_STEP_TIME: float = 0.3
 var _probe_shape: CapsuleShape3D
 ## The middle of the body, well inside the capsule's surface: a moving platform reaching this
 ## far into the player means they're being crushed, not just stood on or brushed against.
@@ -129,6 +134,7 @@ func _physics_process(delta: float) -> void:
 		# Camera transitions freeze the player; keep riding a moving platform meanwhile.
 		if floor_platform != null and is_instance_valid(floor_platform):
 			global_position += floor_platform.last_delta
+		_update_ice_hiss(0.0, delta)
 		return
 
 	if is_wrapped():
@@ -156,6 +162,7 @@ func _physics_process(delta: float) -> void:
 		if _coyote <= 0.0 and has_double_jump and not air_jump_used:
 			# Double jump: a fresh, full-strength jump in mid-air (honey doesn't weaken it).
 			_set_rise(jump_velocity * double_jump_strength)
+			_sound("double_jump", -2.0, 0.05)
 			air_jump_used = true
 			_jump_buffer = 0.0
 			_double_jump_puff()
@@ -164,6 +171,10 @@ func _physics_process(delta: float) -> void:
 			_jump_buffer = jump_buffer_time
 	if _jump_buffer > 0.0 and _coyote > 0.0:
 		_set_rise(jump_velocity * (honey_jump if _last_floor_surface == Platform.HONEY else 1.0))
+		if _last_floor_surface == Platform.HONEY:
+			_sound("honey_jump", 0.0, 0.08)
+		else:
+			_sound("jump", -4.0, 0.06)
 		_jump_buffer = 0.0
 		_coyote = 0.0
 	if Input.is_action_just_released("jump") and velocity.dot(up_dir) > 0.0 and not top_down:
@@ -208,6 +219,7 @@ func _physics_process(delta: float) -> void:
 		velocity = v
 
 	_update_one_way(bottom_y())
+	var landing_speed := -velocity.dot(up())  # How fast we're falling, for the landing thump.
 	move_and_slide()
 
 	if is_flat():
@@ -218,6 +230,12 @@ func _physics_process(delta: float) -> void:
 		global_position = wrap_wall.project_to_radius(global_position, wrap_radius)
 
 	_update_floor_platform()
+	if is_on_floor() and not _was_on_floor and landing_speed > 3.0:
+		if floor_surface() == Platform.HONEY:
+			_sound("honey_step_%d" % (randi() % 3), 0.0, 0.05)
+		else:
+			_sound("land", linear_to_db(clampf(landing_speed / 14.0, 0.3, 1.0)) - 3.0, 0.08)
+	_play_surface_sounds(delta)
 	if is_on_floor() and not _was_on_floor and floor_surface() == Platform.HONEY:
 		# Honey grabs you as you land: most of your speed along the ground is gone at once.
 		var rise_now := velocity.dot(up())
@@ -226,6 +244,46 @@ func _physics_process(delta: float) -> void:
 	_face(wish)
 	_tilt = _tilt.slerp(Quaternion.IDENTITY, 1.0 - exp(-10.0 * delta))
 	_apply_visual()
+
+
+## Plays a sound effect through the Sfx autoload (if there is one).
+func _sound(sound_name: String, volume_db: float = 0.0, pitch_jitter: float = 0.0) -> void:
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx != null:
+		sfx.play(sound_name, volume_db, 1.0, pitch_jitter)
+
+
+## Sounds of the ground underfoot: the ice hiss follows how fast you slide on ice, and honey
+## squelches every so often while you move on it.
+func _play_surface_sounds(delta: float) -> void:
+	var speed := (velocity - up() * velocity.dot(up())).length()
+	var surface := floor_surface()
+	_update_ice_hiss(speed if surface == Platform.ICE else 0.0, delta)
+	if surface == Platform.HONEY and speed > 0.3:
+		_honey_step_timer -= delta
+		if _honey_step_timer <= 0.0:
+			_honey_step_timer = HONEY_STEP_TIME
+			_sound("honey_step_%d" % (randi() % 3), -5.0, 0.1)
+	else:
+		_honey_step_timer = 0.0
+
+
+## Fades the ice-sliding hiss toward the loudness and pitch that go with `speed`.
+func _update_ice_hiss(speed: float, delta: float) -> void:
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx == null:
+		return
+	if _ice_hiss == null:
+		if speed <= 0.2:
+			return
+		_ice_hiss = sfx.loop_player("ice_slide", -80.0)
+		add_child(_ice_hiss)
+		_ice_hiss.play()
+	var target := clampf(speed / (move_speed * ice_speed), 0.0, 1.0)
+	var current := db_to_linear(_ice_hiss.volume_db)
+	var level := move_toward(current, target * 0.9, delta * 3.0)
+	_ice_hiss.volume_db = linear_to_db(maxf(level, 0.0001))
+	_ice_hiss.pitch_scale = 0.8 + 0.4 * target
 
 
 ## "Up" for the player: the opposite of gravity.

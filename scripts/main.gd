@@ -41,6 +41,10 @@ var kill_height: float = -25.0
 ## the level, plus a wide margin) also counts as falling off the world.
 var _world_box: AABB
 var _has_gravity_fields: bool = false
+## Sounds: whether the falling whistle has played for this fall, and whether the camera was
+## locked last frame (the latch sound plays on the way in).
+var _fall_sounded: bool = false
+var _was_locked: bool = false
 ## How far outside the level counts as fallen off, in levels with gravity fields.
 const FALL_MARGIN: float = 30.0
 
@@ -129,14 +133,23 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _busy:
 		return
+	# Falling off: the whistle starts a little below the level, and you respawn further down.
+	if not _fall_sounded and player.global_position.y < kill_height + 16.0:
+		_fall_sounded = true
+		_sound("fall")
 	if player.global_position.y < kill_height \
 			or (_has_gravity_fields and not _world_box.has_point(player.center())):
+		if not _fall_sounded:
+			_sound("fall")
 		_respawn()
 		return
 	_update_gravity()
 	if _won:
 		return
 	var locked := camera_locked()
+	if locked and not _was_locked:
+		_sound("camera_lock", -2.0)
+	_was_locked = locked
 	hud.show_camera_lock(locked, player.is_flat() or player.is_wrapped())
 	if locked and Input.is_action_just_pressed("switch_dimension"):
 		hud.flash("The camera is locked here: you can't switch to %s" % ("3D" if player.is_flat() or player.is_wrapped() else "2D"))
@@ -212,6 +225,7 @@ func _enter_flat() -> void:
 	_busy = true
 	player.frozen = true
 	_view_turns = turns
+	_sound("flatten", -4.0)
 	await rig.transition_to_flat(turns * PI * 0.5)
 	player.enter_flat(axis)
 	_show_flat_hud()
@@ -248,6 +262,8 @@ func _update_gravity() -> void:
 	if dir.is_equal_approx(player.gravity_dir):
 		return
 	var was_top_down := player.is_top_down()
+	# Into a field: a deep whoom; back to normal gravity: the same, lower and quieter.
+	_sound("gravity_field", 0.0 if not dir.is_equal_approx(Vector3.DOWN) else -6.0, 1.0 if not dir.is_equal_approx(Vector3.DOWN) else 0.75)
 	player.set_gravity(dir)
 	rig.set_gravity(player.up())
 	if player.is_flat():
@@ -268,6 +284,7 @@ func _exit_flat() -> void:
 	p[axis] = depth
 	player.exit_flat()
 	player.teleport(p)
+	_sound("flatten", -4.0, 0.8)
 	await rig.transition_to_3d()
 	hud.show_3d()
 	player.frozen = false
@@ -380,6 +397,7 @@ func _enter_wrap(wall: RoundWall) -> void:
 	player.frozen = true
 	player.teleport(spot)
 	player.enter_wrap(wall, radius)
+	_sound("flatten", -4.0)
 	await rig.transition_to_wrap(wall)
 	hud.show_wrap()
 	player.frozen = false
@@ -419,6 +437,7 @@ func _exit_wrap(over_top: bool = false) -> void:
 	player.exit_wrap()
 	player.teleport(pos)
 	_clear_wrap_space()
+	_sound("flatten", -4.0, 0.8)
 	await rig.transition_to_3d()
 	hud.show_3d()
 	player.frozen = false
@@ -625,6 +644,7 @@ func _respawn() -> void:
 	_clear_wrap_space()
 	player.reset_gravity()
 	player.teleport(pos, true)
+	_fall_sounded = false
 	player.floor_platform = null
 	player.floor_round_wall = null
 	rig.reset_to_3d(spawn_yaw)
@@ -635,13 +655,22 @@ func _respawn() -> void:
 
 
 ## The player was crushed by a moving platform: flatten them, say so, then restart the level.
+## Plays a sound effect through the Sfx autoload (if there is one).
+func _sound(sound_name: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+	var sfx := get_node_or_null("/root/Sfx")
+	if sfx != null:
+		sfx.play(sound_name, volume_db, pitch)
+
+
 func _squish() -> void:
 	squished = true
+	_sound("squish")
 	_die(Vector3(1.5, 0.15, 1.5), "Squished!")
 
 
 ## The player touched spikes: they pop, then the level restarts like being squished.
 func _spiked() -> void:
+	_sound("spikes")
 	var red := StandardMaterial3D.new()
 	red.albedo_color = Spikes.COLOR
 	red.emission_enabled = true
@@ -670,11 +699,13 @@ func _restart() -> void:
 
 
 func _on_coin_collected() -> void:
+	_sound("coin", -2.0)
 	coins_collected += 1
 	hud.show_coins(coins_collected, coins_total)
 
 
 func _on_double_jump_collected() -> void:
+	_sound("powerup")
 	player.has_double_jump = true
 	hud.show_double_jump(true)
 	hud.flash("Double jump! Press %s again in mid-air" % get_node("/root/GameInput").binding_text("jump"))
@@ -687,6 +718,7 @@ func coin_summary() -> String:
 
 func _on_goal_reached() -> void:
 	_won = true
+	_sound("goal", -2.0)
 	if GameState.playtesting:
 		hud.banner("Level complete!\n%s\nEnter: back to the editor  ·  R: play again" % coin_summary())
 	elif GameState.next_file() != "":

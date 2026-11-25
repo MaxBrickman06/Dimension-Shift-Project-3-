@@ -127,6 +127,14 @@ func _ready() -> void:
 	add_to_group("platforms")
 	if surface == ONE_WAY:
 		add_to_group("one_way")
+	if animate and is_moving():
+		# A moving platform's motor hums, louder as you get near it.
+		var sfx := get_node_or_null("/root/Sfx")
+		if sfx != null:
+			var hum: AudioStreamPlayer3D = sfx.loop_player_3d("platform_hum", -8.0)
+			hum.name = "Hum"
+			add_child(hum)
+			hum.play(randf() * 2.0)  # Out of step with the others.
 
 
 func is_one_way() -> bool:
