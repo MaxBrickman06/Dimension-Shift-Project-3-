@@ -88,7 +88,8 @@ and checks that its route picks up every coin.
 
 ## Camera lock fields
 
-- **A see-through red box with no collision.** While you're inside one, the camera is locked:
+- **A see-through red box with no collision.** Everything seen through it is tinted red and
+  ripples like the heat shimmer above a fire (`shaders/heat_haze.gdshader`). While you're inside one, the camera is locked:
   F can't switch between 3D and 2D, and in 2D Q / E can't rotate the view (in 3D you can still
   orbit the camera). A red camera-and-padlock icon appears under the compass, saying which view
   you're locked to, and trying to switch or rotate explains why nothing happens.
@@ -344,6 +345,7 @@ scripts/platform.gd         Box platform with 3D + flat collision
 shaders/one_way.gdshader    The striped look of one-way platforms
 shaders/platform_material.gdshader  Grass, metal, brick, ice and honey looks
 shaders/spikes.gdshader     Grey steel spikes with a shine streak
+shaders/heat_haze.gdshader  Camera lock fields: red tint and heat-wave ripple of what's behind
 shaders/sky.gdshader        Blue sky with clouds and a sun with rays (game, editor, thumbnails, menu)
 scripts/round_wall.gd       Round wall (cylinder) with 3D + flat collision and circle math
 scripts/wrap_space.gd       Wrapped collision used while flattened onto a round wall

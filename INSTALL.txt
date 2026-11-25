@@ -94,6 +94,8 @@ WHAT'S NEW
   - Coins are gold with a raised rim, an inner ring and a diamond.
   - A new sky everywhere: blue, with puffy clouds (above and below the
     levels) and a sun with rays.
+  - Camera lock fields are a red zone that makes everything seen through it
+    ripple, like the heat above a fire.
   - Gravity fields: purple boxes of arrows that change which way gravity
     pulls (walk on walls and ceilings; in 2D, gravity into the screen makes a
     top-down maze). Three new levels (25-27) use them.

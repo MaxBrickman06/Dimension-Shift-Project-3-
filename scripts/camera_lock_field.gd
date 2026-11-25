@@ -1,8 +1,9 @@
 @tool
 class_name CameraLockField
 extends Node3D
-## A see-through box with no collision. While the player is inside it, the camera is locked:
-## F can't switch between 3D and 2D, and in 2D Q / E can't rotate the view. A red camera-and-lock
+## A see-through red box with no collision; things seen through it ripple like heat haze.
+## While the player is inside it, the camera is locked: F can't switch between 3D and 2D,
+## and in 2D Q / E can't rotate the view. A red camera-and-lock
 ## icon at the top of the screen shows when this is happening (see Hud).
 ##
 ## "Inside" follows the same rules as everything else in this game: in 3D the middle of the
@@ -10,6 +11,7 @@ extends Node3D
 ## with the box on screen; on a round wall only the angle around the wall and the height count.
 
 const COLOR: Color = Color(1.0, 0.28, 0.28)
+const HAZE_SHADER: Shader = preload("res://shaders/heat_haze.gdshader")
 
 @export var size: Vector3 = Vector3(6.0, 4.0, 6.0):
 	set(value):
@@ -56,16 +58,13 @@ func _rebuild() -> void:
 		_edges = MeshInstance3D.new()
 		_edges.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(_edges)
-	# A faint red tint, visible from inside too (no back-face culling), drawn unshaded so it reads
-	# the same in sun and shadow.
+	# A red tint that makes everything seen through the box ripple like heat above a fire
+	# (shaders/heat_haze.gdshader), drawn unshaded so it reads the same in sun and shadow.
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(COLOR, 0.13)
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var material := ShaderMaterial.new()
+	material.shader = HAZE_SHADER
+	material.set_shader_parameter("tint", Color(0.85, 0.08, 0.06))  # A deeper red than the edges, so it tints rather than washes out.
 	mesh.material = material
 	_box.mesh = mesh
 
