@@ -89,6 +89,8 @@ WHAT'S NEW
   - Every built-in level got the new looks: grass for most platforms (golden
     grass for the goals), brick for walls and pillars, metal beams for
     moving platforms, planks and long bridges.
+  - Ice now has scratches and frozen bubbles; honey has bubbles and blobs.
+  - Spikes are grey steel with a shine on each point (still deadly!).
   - Gravity fields: purple boxes of arrows that change which way gravity
     pulls (walk on walls and ceilings; in 2D, gravity into the screen makes a
     top-down maze). Three new levels (25-27) use them.

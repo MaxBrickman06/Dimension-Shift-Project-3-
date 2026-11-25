@@ -1,7 +1,7 @@
 @tool
 class_name Spikes
 extends Node3D
-## A strip of red spikes. Touching them kills the player (the level restarts, like being squished).
+## A strip of grey steel spikes. Touching them kills the player (the level restarts, like being squished).
 ##
 ## The strip fills an axis-aligned box (`size`, in world axes) with a grid of pyramids that all
 ## point the same way (`direction`): up for a floor, down for a ceiling, or north / south / east /
@@ -24,7 +24,9 @@ const EAST: String = "east"
 const WEST: String = "west"
 ## Every direction, in the order the editor lists them.
 const DIRECTIONS: Array[String] = [UP, DOWN, NORTH, SOUTH, EAST, WEST]
+## The red the player flashes when spikes kill them (the spikes themselves are grey steel).
 const COLOR: Color = Color(0.86, 0.08, 0.08)
+const SHADER: Shader = preload("res://shaders/spikes.gdshader")
 ## Roughly how wide each spike's base is; the strip is divided evenly into spikes about this wide.
 const SPIKE_WIDTH: float = 0.5
 
@@ -138,24 +140,23 @@ func _build_mesh(spikes: Array[PackedVector3Array]) -> void:
 			var b := p[(k + 1) % 4]
 			# Wind each side so it faces outward (away from the base's center).
 			var outward := ((a + b) * 0.5 - center)
-			if (b - a).cross(apex - a).dot(outward) >= 0.0:
-				st.add_vertex(a)
-				st.add_vertex(b)
-			else:
-				st.add_vertex(b)
-				st.add_vertex(a)
+			# UVs: base corners at (0, 0) and (1, 0), tip at (0.5, 1), for the shine streak.
+			var first := a
+			var second := b
+			if (b - a).cross(apex - a).dot(outward) < 0.0:
+				first = b
+				second = a
+			st.set_uv(Vector2(0, 0))
+			st.add_vertex(first)
+			st.set_uv(Vector2(1, 0))
+			st.add_vertex(second)
+			st.set_uv(Vector2(0.5, 1))
 			st.add_vertex(apex)
 	st.generate_normals()
 	var mesh := st.commit()
-	var material := StandardMaterial3D.new()
-	material.albedo_color = COLOR
-	material.roughness = 0.35
-	material.metallic = 0.3
-	material.emission_enabled = true
-	material.emission = Color(0.5, 0.02, 0.02)
-	material.emission_energy_multiplier = 0.35
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED  # Sides are wound outward, but be safe.
-	mesh.surface_set_material(0, material)
+	var steel := ShaderMaterial.new()
+	steel.shader = SHADER
+	mesh.surface_set_material(0, steel)
 	_mesh_instance.mesh = mesh
 
 

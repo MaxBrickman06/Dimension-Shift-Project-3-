@@ -69,7 +69,7 @@ and checks that its route picks up every coin.
 
 ## Spikes
 
-- **Red spikes kill you** when you touch them: you pop, turn red, "Ouch! Spikes!" shows and the
+- **Spikes kill you** (grey steel points, each with a white shine streak) when you touch them: you pop, turn red, "Ouch! Spikes!" shows and the
   level restarts, the same as being squished (coins and the double jump start over).
 - **They're pyramids in 3D and triangles in 2D** (a pyramid seen from the side). A strip of
   spikes fills a box with a grid of pyramids about 0.5 wide that all point the same way: **up**
