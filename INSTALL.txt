@@ -1,7 +1,7 @@
 DIMENSION SHIFT - how to get the current version
 =================================================
 
-Current version: 25 Nov 2026 (art update in progress)
+Current version: 25 Nov 2026 (art update)
 See "What's new" at the bottom for what changed.
 
 You don't need Godot or any other software to play. Pick your computer below.
