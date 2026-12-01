@@ -235,3 +235,15 @@ as sound effects for sliding on ice and moving/jumping on honey. Music is not ne
 you can find free to use music you can use that, just be sure to follow all proper rules for use,
 crediting where it came from. make sure the volume slider works for all of these sounds as well.
 
+
+[2026-12-01] Sounds not playing
+-------------------------------
+(Project instructions now also say: Always make sure my local copy of the code on my machine is
+up to date after any changes have been made, I don't want to have to pull from the repo each
+time, so make sure everything on my end is up to date at all times.)
+
+The music and sound effects aren't playing
+
+How are you running Dimension Shift when the sounds don't play?  -> Installed from the Drive zip
+I lied, I installed by pulling from the install branch on github
+
