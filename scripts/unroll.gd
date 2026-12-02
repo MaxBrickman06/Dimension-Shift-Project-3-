@@ -158,9 +158,11 @@ var _root: Node
 ## Original material -> its unrolling copy, and shader code -> converted Shader.
 var _materials: Dictionary = {}
 var _shaders: Dictionary = {}
-## [StandardMaterial3D, its copy] pairs, kept in step while unrolled.
+## [StandardMaterial3D, its copy, the colour last copied] triples, kept in step while unrolled.
 var _base_pairs: Array[Array] = []
-## Each sign's real position, while it is moved (see the class notes).
+## The level's signs (found once: none are added while playing), and each one's real position
+## while it is moved (see the class notes).
+var _signs: Array[Node] = []
 var _sign_homes: Dictionary = {}
 var _tween: Tween
 var _rescan: float = 0.0
@@ -186,6 +188,7 @@ func prepare(root: Node) -> void:
 	if _prepared:
 		return
 	_prepared = true
+	_signs = root.find_children("*", "Hint", true, false)
 	_convert_tree(root)
 	get_tree().node_added.connect(_on_node_added)
 
@@ -235,14 +238,20 @@ func _process(delta: float) -> void:
 	if amount <= 0.0 or wall == null:
 		return
 	_move_signs()
+	# shortcut: only the colour is synced (the one thing scripts change at run time, e.g. fades);
+	# sync the rest too if something starts animating metallic, roughness or emission.
 	for pair in _base_pairs:
-		if is_instance_valid(pair[0]):
-			_sync_base(pair[0], pair[1])
-	# Materials swapped in at run time (the red flash on spikes, say) are picked up here.
+		var from := pair[0] as BaseMaterial3D
+		if is_instance_valid(from) and from.albedo_color != pair[2]:
+			pair[2] = from.albedo_color
+			(pair[1] as ShaderMaterial).set_shader_parameter("albedo", from.albedo_color)
+	# Materials swapped in at run time are picked up here. Only the player does that (its colour
+	# and the red flash on spikes); new nodes are converted as they're added (_on_node_added).
 	_rescan -= delta
-	if _rescan <= 0.0 and _root != null and _prepared:
+	var player := get_tree().get_first_node_in_group("player")
+	if _rescan <= 0.0 and player != null and _prepared:
 		_rescan = 0.25
-		_convert_tree(_root)
+		_convert_tree(player)
 
 
 ## Sends the current state to the shaders.
@@ -280,10 +289,10 @@ static func bend_point(point: Vector3, center: Vector3, anchor_angle: float, cir
 
 
 func _move_signs() -> void:
-	if _root == null:
-		return
-	for node in _root.find_children("*", "Hint", true, false):
+	for node in _signs:
 		var sign_node := node as Node3D
+		if not is_instance_valid(sign_node):
+			continue
 		if not _sign_homes.has(sign_node):
 			_sign_homes[sign_node] = sign_node.global_position
 		sign_node.global_position = bend(_sign_homes[sign_node])
@@ -394,7 +403,7 @@ func _convert_base_material(material: BaseMaterial3D) -> Material:
 	var out := ShaderMaterial.new()
 	out.shader = shader
 	_sync_base(material, out)
-	_base_pairs.append([material, out])
+	_base_pairs.append([material, out, material.albedo_color])
 	return out
 
 

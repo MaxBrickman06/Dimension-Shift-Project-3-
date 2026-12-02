@@ -237,7 +237,7 @@ are shown at the bottom left. **Settings** opens over the moving background.
 
 ## Level select and editor
 
-The level select (**Play** on the main menu) shows a card for each level with its number, name and a live 3D thumbnail.
+The level select (**Play** on the main menu) shows a card for each level with its number, name and a 3D thumbnail (drawn once when the screen opens).
 **Play** starts it; **Edit** opens it in the in-game level editor; **+ New level** starts a fresh one.
 **← Menu** (or Esc) goes back to the main menu.
 **Fullscreen** (bottom right) switches to borderless fullscreen; the choice is remembered.
@@ -434,7 +434,7 @@ scripts/level_data.gd       Level format: load/save JSON, list levels, where sav
 scripts/level_builder.gd    Builds a level's nodes from data (game, editor, thumbnails) and back
 scripts/main_menu.gd        Main menu: random background level, sweeping camera, buttons
 scripts/level_select.gd     Level cards with thumbnails
-scripts/level_thumbnail.gd  Live miniature render of a level
+scripts/level_thumbnail.gd  Miniature render of a level (drawn once)
 scripts/level_editor.gd     The editor
 scripts/game_state.gd       Remembers the current level and moves between screens (autoload)
 scripts/platform.gd         Box platform with 3D + flat collision

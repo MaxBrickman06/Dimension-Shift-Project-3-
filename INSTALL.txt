@@ -100,6 +100,9 @@ WHAT'S NEW
     masks for your character. Each coin counts once, so replaying a level
     doesn't earn more. One hat, one outfit and one mask can be worn at once;
     a mask covers your face.
+  - Smoother: the level select draws its level pictures once instead of every
+    frame, and running round a tower in the flat view does much less work
+    each frame.
   - Three new levels to finish the game: 28 "Fault Lines", 29
     "Kaleidoscope" and 30 "Dimension Shift". Each uses every mechanic in
     the game and has 5 coins to find instead of 3.
