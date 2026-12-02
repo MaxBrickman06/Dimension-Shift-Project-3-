@@ -24,9 +24,12 @@ extends Node
 ## - The anchor is the camera's direction around the wall, so the camera always looks straight
 ##   at the unrolled plane; the player is drawn at (their angle - anchor) * radius, i.e. the
 ##   camera's smooth follow works as usual.
-## - A triangle that crosses the back of the wall (half a turn from the anchor) would be split in
-##   two halves at opposite edges of the strip, but a vertex shader can't split it: its pixels
-##   are thrown away instead (they would smear across the whole screen).
+## - The back of the wall (half a turn from the anchor) is where the strip's two edges meet. Each
+##   object's angles are measured from its own centre, so it never gets split there: it moves to
+##   the other edge as a whole. Each pixel fades out (dithered) as it nears the back, and an
+##   object fades briefly as its centre crosses, so the jump doesn't show. Measuring each corner on its own instead made platforms crossing the back lose
+##   whole faces, popping in and out at the screen edges. Objects on the wall's axis (the wall
+##   itself) are still measured point by point; their triangles that cross the back are dropped.
 ## - Things are culled by where they really are, so every converted mesh gets a wide cull margin.
 ## - Signs (Label3D) can't take a custom material, so they are moved instead.
 ## - Collision isn't touched: it already works by angle and height (WrapSpace).
@@ -48,14 +51,34 @@ global uniform float unroll_amount;
 global uniform vec4 unroll_frame;  // Wall axis x, wall axis z, anchor angle, radius.
 varying float unroll_d;
 varying vec2 unroll_sc;
+varying float unroll_whole;  // 1: angles measured from the object's centre (see unroll_ref).
+varying float unroll_edge;  // How far (in radians) the object's centre is from the back of the wall.
 
-vec3 unroll_point(vec3 p, out float turn, out float d) {
+// Where an object's angles are measured from: its own centre `o`, so none of its triangles ever
+// straddles the back of the wall (they'd be split across the strip); the whole object moves to
+// the other edge at once instead, while faded out. Objects on the axis (the wall itself) can't
+// do that and use the anchor, as single points.
+void unroll_ref(vec3 o, out float ca, out float cd, out float whole) {
+	vec2 rel = o.xz - unroll_frame.xy;
+	if (length(rel) > unroll_frame.w * 0.5) {
+		ca = atan(rel.x, rel.y);
+		cd = mod(ca - unroll_frame.z + PI, TAU) - PI;
+		whole = 1.0;
+	} else {
+		ca = unroll_frame.z;
+		cd = 0.0;
+		whole = 0.0;
+	}
+}
+
+// `p` bent: its angle is measured from `ca` and offset by `cd` (see unroll_ref).
+vec3 unroll_point(vec3 p, float ca, float cd, out float turn, out float d) {
 	vec2 c = unroll_frame.xy;
 	float a0 = unroll_frame.z;
 	float rad = unroll_frame.w;
 	vec2 rel = p.xz - c;
 	float r = length(rel);
-	d = r > 0.0001 ? mod(atan(rel.x, rel.y) - a0 + PI, TAU) - PI : 0.0;
+	d = (r > 0.0001 ? mod(atan(rel.x, rel.y) - ca + PI, TAU) - PI : 0.0) + cd;
 	float t = clamp(unroll_amount, 0.0, 1.0);
 	vec2 n = vec2(sin(a0), cos(a0));
 	vec2 tg = vec2(cos(a0), -sin(a0));
@@ -75,6 +98,13 @@ vec3 unroll_point(vec3 p, out float turn, out float d) {
 mat3 unroll_rotation(float a) {
 	return mat3(vec3(cos(a), 0.0, -sin(a)), vec3(0.0, 1.0, 0.0), vec3(sin(a), 0.0, cos(a)));
 }
+
+// A 4x4 ordered-dither threshold for screen pixel `p`, for fading opaque surfaces by discarding.
+float unroll_dither(vec2 p) {
+	int i = int(mod(p.x, 4.0)) + int(mod(p.y, 4.0)) * 4;
+	float m[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+	return (m[i] + 0.5) / 16.0;
+}
 // --- End of unroll. ---
 """
 
@@ -82,10 +112,14 @@ mat3 unroll_rotation(float a) {
 const VERTEX_MODEL: String = """
 	// Unroll (see the header).
 	float unroll_dd = 0.0;
+	float unroll_ca;
+	float unroll_cd;
+	float unroll_wh;
+	unroll_ref(MODEL_MATRIX[3].xyz, unroll_ca, unroll_cd, unroll_wh);
 	if (unroll_amount > 0.0) {
 		vec3 unroll_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float unroll_turn;
-		vec3 unroll_b = unroll_point(unroll_w, unroll_turn, unroll_dd);
+		vec3 unroll_b = unroll_point(unroll_w, unroll_ca, unroll_cd, unroll_turn, unroll_dd);
 		VERTEX = (inverse(MODEL_MATRIX) * vec4(unroll_b, 1.0)).xyz;
 		mat3 unroll_m = mat3(MODEL_MATRIX);
 		mat3 unroll_mi = inverse(unroll_m);
@@ -96,15 +130,21 @@ const VERTEX_MODEL: String = """
 	}
 	unroll_d = unroll_dd;
 	unroll_sc = vec2(sin(unroll_dd), cos(unroll_dd));
+	unroll_whole = unroll_wh;
+	unroll_edge = unroll_wh > 0.5 ? PI - abs(unroll_cd) : PI;
 """
 
 ## Appended to vertex() for shaders with render_mode world_vertex_coords.
 const VERTEX_WORLD: String = """
 	// Unroll (see the header).
 	float unroll_dd = 0.0;
+	float unroll_ca;
+	float unroll_cd;
+	float unroll_wh;
+	unroll_ref(MODEL_MATRIX[3].xyz, unroll_ca, unroll_cd, unroll_wh);
 	if (unroll_amount > 0.0) {
 		float unroll_turn;
-		VERTEX = unroll_point(VERTEX, unroll_turn, unroll_dd);
+		VERTEX = unroll_point(VERTEX, unroll_ca, unroll_cd, unroll_turn, unroll_dd);
 		mat3 unroll_r = unroll_rotation(unroll_turn);
 		NORMAL = normalize(unroll_r * NORMAL);
 		TANGENT = unroll_r * TANGENT;
@@ -112,6 +152,8 @@ const VERTEX_WORLD: String = """
 	}
 	unroll_d = unroll_dd;
 	unroll_sc = vec2(sin(unroll_dd), cos(unroll_dd));
+	unroll_whole = unroll_wh;
+	unroll_edge = unroll_wh > 0.5 ? PI - abs(unroll_cd) : PI;
 """
 
 ## Appended to vertex() for billboards (they set MODELVIEW_MATRIX): only their position moves.
@@ -121,20 +163,34 @@ const VERTEX_BILLBOARD: String = """
 	if (unroll_amount > 0.0) {
 		vec3 unroll_o = MODEL_MATRIX[3].xyz;
 		float unroll_turn;
-		vec3 unroll_b = unroll_point(unroll_o, unroll_turn, unroll_dd);
+		vec3 unroll_b = unroll_point(unroll_o, unroll_frame.z, 0.0, unroll_turn, unroll_dd);
 		MODELVIEW_MATRIX[3] = MODELVIEW_MATRIX[3] + vec4(mat3(VIEW_MATRIX) * (unroll_b - unroll_o), 0.0);
 	}
 	unroll_d = unroll_dd;
 	unroll_sc = vec2(sin(unroll_dd), cos(unroll_dd));
+	unroll_whole = 1.0;
+	unroll_edge = PI;
 """
 
-## Put at the start of fragment(): drops the pixels of triangles that cross the back of the wall.
-## Their corners' angles (unroll_d) jump from +PI to -PI, so the straight-line blend between them
-## no longer matches the angle of the point itself (from the blended sin / cos).
+## Put at the start of fragment(). Fades things out near the back of the wall, where they jump
+## from one edge of the strip to the other, by dithered discarding (so opaque materials can fade
+## too). And for objects measured point by point (on the axis), drops the pixels of triangles
+## that cross the back: their corners' angles (unroll_d) jump from +PI to -PI, so the straight-
+## line blend between them no longer matches the angle of the point itself (from the blended
+## sin / cos).
 const FRAGMENT: String = """
 	// Unroll (see the header).
-	if (unroll_amount > 0.0 && abs(atan(unroll_sc.x, unroll_sc.y) - unroll_d) > 0.5) {
-		discard;
+	if (unroll_amount > 0.0) {
+		if (unroll_whole < 0.5 && abs(atan(unroll_sc.x, unroll_sc.y) - unroll_d) > 0.5) {
+			discard;
+		}
+		// Each pixel fades as it nears the back (and past it, for an object reaching round), and a
+		// whole object fades quickly as its centre crosses, hiding its jump to the other edge.
+		float unroll_fade = smoothstep(-0.05, 0.3, PI - abs(unroll_d)) * smoothstep(0.0, 0.12, unroll_edge);
+		float unroll_keep = mix(1.0, unroll_fade, clamp(unroll_amount, 0.0, 1.0));
+		if (unroll_keep < 1.0 && unroll_dither(FRAGCOORD.xy) >= unroll_keep) {
+			discard;
+		}
 	}
 """
 

@@ -424,7 +424,7 @@ spot, and they work the same in 3D, in 2D and on round walls.
   to the side, at its real height, and its distance from the wall becomes its depth. So
   everything lined up with you around the wall lines up with you on screen. Blocks far out from
   the wall look narrower (they cover less angle), the back of the tower is the left and right
-  edges of the strip, and leaving rolls it all back up. With the setting off you get the
+  edges of the strip (things fade out as they reach it, rather than being cut in two), and leaving rolls it all back up. With the setting off you get the
   curved view described above. How it works: `scripts/unroll.gd` gives every material in the level a
   copy whose vertex shader bends the world (StandardMaterial3Ds are rebuilt as equivalent shader
   code), driven by two global shader parameters, `unroll_amount` and `unroll_frame`, declared in

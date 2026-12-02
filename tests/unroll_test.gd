@@ -79,6 +79,8 @@ func _check_converted(what: String, code: String) -> void:
 	var vertex := code.find("void vertex()")
 	_check(code.find("unroll_point(", vertex) > vertex, "%s: vertex() bends" % what)
 	_check(code.find("discard", code.find("void fragment()")) > 0, "%s: fragment() drops pixels across the back of the wall" % what)
+	_check(code.find("unroll_ref(", vertex) > vertex, "%s: vertex() measures angles from the object's centre (no splits at the back)" % what)
+	_check(code.find("unroll_dither(", code.find("void fragment()")) > 0, "%s: fragment() fades things near the back of the wall" % what)
 
 
 func _test_in_game() -> void:

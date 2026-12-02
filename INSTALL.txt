@@ -99,6 +99,9 @@ WHAT'S NEW
   - The level select shows your progress on each level: a checkmark once
     you've cleared it, how many of its coins you've found, and your best
     clear time. Finishing a level shows your time and any new best.
+  - Flat round walls: platforms near the left and right edges of the strip
+    no longer flicker in and out. They fade smoothly as they go round the
+    back of the tower and come back on the other side.
   - The Store (main menu): spend the coins you collect on hats, masks and
     outfits. Each coin counts once, so replaying a level doesn't earn more.
   - The Locker (Character screen, hanger button): wear what you bought, one
