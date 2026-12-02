@@ -13,6 +13,8 @@ extends Node3D
 ##   from the camera counts as solid (see WrapSpace). Leaving moves you onto whatever you were
 ##   standing on, the same way normal 2D does. Jumping above the top of the wall pops you out
 ##   onto its top; falling below its bottom drops you back into 3D.
+##   With Settings' "flat round walls" on (the default) the wall is also drawn unrolled into a
+##   flat strip while you're on it (see Unroll), and the blocks' collision follows that picture.
 ## - Gravity fields (see GravityField) turn gravity while you're inside them. Under turned gravity
 ##   F flattens to the side view the camera is nearest to, as usual; if that view would look
 ##   along "up" (gravity sideways, camera looking along the wall you stand on) it takes the
@@ -66,6 +68,8 @@ var coins_total: int = 0
 @onready var rig: CameraRig = $CameraRig
 @onready var hud: Hud = $HUD
 @onready var pause_menu: PauseMenu = $PauseMenu
+## Draws round walls unrolled (see Unroll). Created in _ready.
+var unroll: Unroll
 
 var level: Node3D
 
@@ -85,6 +89,14 @@ func _ready() -> void:
 	kill_height = LevelBuilder.lowest_point(_data) - 20.0
 	_has_gravity_fields = not _data.gravity_fields.is_empty()
 	_world_box = LevelBuilder.bounds(_data).grow(FALL_MARGIN)
+	unroll = Unroll.new()
+	unroll.name = "Unroll"
+	unroll.rig = rig
+	add_child(unroll)
+	if not _data.round_walls.is_empty() and _flat_round_walls():
+		# Convert the materials now (once everything has built its meshes), so their shaders
+		# compile while the level loads rather than with a stutter on the first wrap.
+		unroll.prepare.call_deferred(self)
 
 	rig.target = player
 	for goal: Goal in get_tree().get_nodes_in_group("goal"):
@@ -381,9 +393,17 @@ func _at_edge_facing(wall: RoundWall) -> bool:
 	return WrapSpace.span_has(WrapSpace.box_span(wall, box), wall.angle_of(pos))
 
 
+## Whether round walls are shown unrolled (Settings > Flat round walls).
+func _flat_round_walls() -> bool:
+	var settings := get_node_or_null("/root/Settings")
+	return settings == null or bool(settings.get("flat_round_walls"))
+
+
 func _enter_wrap(wall: RoundWall) -> void:
 	_busy = true
 	var radius := wall.radius + Player.RADIUS + WRAP_GAP
+	var flat := _flat_round_walls()
+	WrapSpace.flat_view = flat  # The collision follows the picture (see WrapSpace).
 	_clear_wrap_space()
 	_wrap_space = WrapSpace.create(wall, level.get_children(), radius)
 	add_child(_wrap_space)
@@ -398,7 +418,13 @@ func _enter_wrap(wall: RoundWall) -> void:
 	player.teleport(spot)
 	player.enter_wrap(wall, radius)
 	_sound("flatten", -4.0)
+	if flat:
+		# The wall opens out into a flat strip while the camera flattens.
+		unroll.prepare(self)
+		unroll.open(wall, radius, wall.angle_of(player.global_position))
 	await rig.transition_to_wrap(wall)
+	while unroll.wall != null and unroll.amount < 1.0:
+		await get_tree().process_frame
 	hud.show_wrap()
 	player.frozen = false
 	_busy = false
@@ -438,7 +464,11 @@ func _exit_wrap(over_top: bool = false) -> void:
 	player.teleport(pos)
 	_clear_wrap_space()
 	_sound("flatten", -4.0, 0.8)
+	if unroll.wall != null:
+		unroll.close()  # Rolls the world back up while the camera returns to 3D.
 	await rig.transition_to_3d()
+	while unroll.wall != null:
+		await get_tree().process_frame
 	hud.show_3d()
 	player.frozen = false
 	_busy = false
@@ -642,6 +672,8 @@ func _respawn() -> void:
 	player.exit_flat()
 	player.exit_wrap()
 	_clear_wrap_space()
+	if unroll != null:
+		unroll.reset()
 	player.reset_gravity()
 	player.teleport(pos, true)
 	_fall_sounded = false

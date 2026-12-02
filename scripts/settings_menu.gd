@@ -2,8 +2,8 @@ class_name SettingsMenu
 extends Control
 ## The settings screen, shown over the main menu or the pause menu.
 ##
-## General: music and sound effect volume sliders, and on / off toggles for the compass and
-## fullscreen. Controls: every control in the game with its keys, mouse buttons and gamepad
+## General: music and sound effect volume sliders, and on / off toggles for the compass, flat
+## round walls and fullscreen. Controls: every control in the game with its keys, mouse buttons and gamepad
 ## buttons. Click a key to rebind it: press the new key or mouse button, Esc to cancel, or
 ## Delete / Backspace to clear that slot. A key already used elsewhere moves to the new action.
 ## Everything is saved as soon as it changes.
@@ -23,6 +23,7 @@ var _sfx: HSlider
 var _music_label: Label
 var _sfx_label: Label
 var _compass_toggle: CheckButton
+var _flat_walls_toggle: CheckButton
 var _fullscreen_toggle: CheckButton
 var _slot_buttons: Dictionary = {}  # action -> Array[Button]
 var _status: Label
@@ -145,6 +146,9 @@ func _build_general() -> Control:
 	box.add_child(_heading("Display"))
 	_compass_toggle = _toggle_row(box, "Compass", "The direction strip at the top of the screen while playing.")
 	_compass_toggle.toggled.connect(func(on: bool) -> void: _settings().set_show_compass(on))
+	_flat_walls_toggle = _toggle_row(box, "Flat round walls",
+		"In 2D on a round wall, unroll it into a flat strip. Off: the view curves around the wall.")
+	_flat_walls_toggle.toggled.connect(func(on: bool) -> void: _settings().set_flat_round_walls(on))
 	_fullscreen_toggle = _toggle_row(box, "Fullscreen", "Also F11 or Alt+Enter, on any screen.")
 	_fullscreen_toggle.toggled.connect(func(on: bool) -> void:
 		if on != _settings().is_fullscreen():
@@ -160,6 +164,7 @@ func _refresh_general() -> void:
 	_sfx.set_value_no_signal(roundf(settings.sfx_volume * 100.0))
 	_sfx_label.text = "%d%%" % roundi(settings.sfx_volume * 100.0)
 	_compass_toggle.set_pressed_no_signal(settings.show_compass)
+	_flat_walls_toggle.set_pressed_no_signal(settings.flat_round_walls)
 	_fullscreen_toggle.set_pressed_no_signal(settings.is_fullscreen())
 
 

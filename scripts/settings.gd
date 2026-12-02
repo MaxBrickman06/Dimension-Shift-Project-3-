@@ -1,6 +1,6 @@
 extends Node
 ## Autoload for player settings that persist between sessions: fullscreen, music and sound
-## effect volume, and whether the compass is shown. (Key bindings are saved by GameInput, in the
+## effect volume, whether the compass is shown, and how round walls look in 2D. (Key bindings are saved by GameInput, in the
 ## same file.) F11 or Alt+Enter toggles fullscreen from any screen, including while paused.
 ##
 ## Volumes are applied to two audio buses, "Music" and "SFX", created here if the project
@@ -36,6 +36,9 @@ var music_volume: float = 0.8
 var sfx_volume: float = 0.8
 ## Whether the compass strip is shown at the top of the screen.
 var show_compass: bool = true
+## On a round wall, whether the view unrolls the wall into a flat strip (see Unroll) rather
+## than curving around it with an orbiting camera. Takes effect the next time you wrap.
+var flat_round_walls: bool = true
 ## The player's look, set in the Character menu: the text on the face (up to FACE_MAX
 ## characters), how many quarter turns clockwise it's rotated (0-3), and the body colour.
 var face: String = DEFAULT_FACE
@@ -56,6 +59,7 @@ func _ready() -> void:
 	if config.load(PATH) == OK:
 		fullscreen = bool(config.get_value("display", "fullscreen", false))
 		show_compass = bool(config.get_value("display", "compass", true))
+		flat_round_walls = bool(config.get_value("display", "flat_round_walls", true))
 		music_volume = clampf(float(config.get_value("audio", "music", 0.8)), 0.0, 1.0)
 		sfx_volume = clampf(float(config.get_value("audio", "sfx", 0.8)), 0.0, 1.0)
 		menu_level = str(config.get_value("menu", "last_level", ""))
@@ -116,6 +120,11 @@ func set_sfx_volume(value: float) -> void:
 	sfx_volume = clampf(value, 0.0, 1.0)
 	_apply_volume(SFX_BUS, sfx_volume)
 	_store("audio", "sfx", sfx_volume)
+
+
+func set_flat_round_walls(on: bool) -> void:
+	flat_round_walls = on
+	_store("display", "flat_round_walls", on)
 
 
 func set_show_compass(on: bool) -> void:

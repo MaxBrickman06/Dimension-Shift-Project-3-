@@ -43,6 +43,17 @@ window/stretch/aspect="expand"
 3d_physics/layer_8="hazard_flat_z"
 3d_physics/layer_9="hazard_flat_x"
 
+[shader_globals]
+
+unroll_amount={
+"type": "float",
+"value": 0.0
+}
+unroll_frame={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 1)
+}
+
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true

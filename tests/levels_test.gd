@@ -1,6 +1,7 @@
 extends SceneTree
 ## Headless test: plays through every built-in level with simulated input.
 ## Run: godot --headless -s res://tests/levels_test.gd
+## Round walls are played in the flat view (the default); add "-- --curved" for the curved one.
 
 var main: Node
 var player: Player
@@ -21,6 +22,9 @@ func _run_all() -> void:
 		if _record and player != null and is_instance_valid(player):
 			_path.append(player.center()))
 	await process_frame
+	# "-- --curved" plays round walls in the curved view (Settings > Flat round walls off).
+	# Set after the first frame, once Settings has loaded the saved settings.
+	root.get_node("Settings").set("flat_round_walls", not OS.get_cmdline_user_args().has("--curved"))
 	# "-- --only=15" (or "--only=15,16") plays just those levels.
 	var only: Array[int] = []
 	for arg in OS.get_cmdline_user_args():
@@ -157,7 +161,7 @@ func _route_level_10() -> void:  # Dimension Shift: everything.
 func _route_level_11() -> void:  # Round Wall: wrap onto a tower and climb blocks lined up with it.
 	await _walk_to(Vector2(0.0, 4.4))
 	await _tap("switch_dimension")
-	await _frames(45)
+	await _settle()
 	_check(player.is_wrapped(), "F next to the round wall wraps onto it (%s)" % _fmt(player.global_position))
 	await _run_wrap("Platform2", 300)
 	await _run_wrap("Platform3", 300)
@@ -234,7 +238,7 @@ func _route_level_16() -> void:  # Lockdown: flatten before the lock, ride a dis
 	var shuttle := _platform("Platform3")
 	await _walk_to(Vector2(4.5, 1.5))
 	await _tap("switch_dimension")
-	await _frames(45)
+	await _settle()
 	_check(not player.is_flat() and main.call("camera_locked"), "inside the red box F does nothing")
 	await _walk_to(Vector2(0.0, 1.5))
 	await _flatten(0)
@@ -263,7 +267,7 @@ func _route_level_17() -> void:  # Second Wind: grab the double jump in 2D, then
 func _route_level_18() -> void:  # Frozen Tower: a spiral of ice and stone ledges around a round wall.
 	await _walk_to(Vector2(0.0, 4.4))
 	await _tap("switch_dimension")
-	await _frames(45)
+	await _settle()
 	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
 	for ledge in ["Platform2", "Platform3", "Platform4", "Platform5", "Platform6"]:
 		await _run_wrap(ledge, 300)
@@ -312,7 +316,7 @@ func _route_level_21() -> void:  # Honeycomb: double jumps up a tower of honey l
 	_check_climb("Platform5", "Platform6")
 	await _walk_to(Vector2(0.0, 4.4))
 	await _tap("switch_dimension")
-	await _frames(45)
+	await _settle()
 	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
 	for ledge in ["Platform2", "Platform3", "Platform4", "Platform5"]:
 		await _run_wrap(ledge, 400, true)
@@ -326,7 +330,7 @@ func _route_level_22() -> void:  # Carousel: ride a shuttle round a round wall, 
 	var lift := _platform("Platform5")
 	await _walk_to(Vector2(0.0, 3.9))
 	await _tap("switch_dimension")
-	await _frames(45)
+	await _settle()
 	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
 	await _run_wrap("Platform2", 300)
 	var ledge := _platform("Platform2")
@@ -371,7 +375,7 @@ func _route_level_24() -> void:  # Grand Finale: ice, a tower climb with double 
 	await _hop_to(Vector2(5.0, -14.0), "Platform3")
 	await _walk_to(Vector2(7.7, -14.0))
 	await _tap("switch_dimension")
-	await _frames(45)
+	await _settle()
 	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
 	await _run_wrap("Platform4", 400, true)
 	_check(player.has_double_jump, "picked up the double jump on the tower")
@@ -561,7 +565,7 @@ func _jump_flatten(turns: int) -> void:
 	Input.action_press("jump")
 	await _frames(18)
 	await _tap("switch_dimension")
-	await _frames(45)
+	await _settle()
 	Input.action_release("jump")
 	await _frames(30)
 	_check(player.is_flat() and player.is_on_floor(), "flattened in mid-air and landed (%s, floor %s)" % [_fmt(player.global_position), _floor_name()])
@@ -582,16 +586,27 @@ func _load(file: String) -> void:
 	_check(player.is_on_floor(), "spawned on the floor")
 
 
+## Waits for a switch between 2D and 3D to finish (the camera and, on a round wall, the unroll
+## animations take real time; headless frames are much faster than that).
+func _settle() -> void:
+	await physics_frame
+	for i in 300:
+		if not main.get("_busy"):
+			break
+		await physics_frame
+	await _frames(5)
+
+
 func _flatten(turns: int) -> void:
 	rig.yaw = turns * PI * 0.5
 	await _tap("switch_dimension")
-	await _frames(45)
+	await _settle()
 	_check(player.is_flat(), "flattened (%s)" % _fmt(player.global_position))
 
 
 func _unflatten() -> void:
 	await _tap("switch_dimension")
-	await _frames(45)
+	await _settle()
 	_check(not player.is_flat(), "back in 3D (%s)" % _fmt(player.global_position))
 
 
@@ -655,15 +670,18 @@ func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> vo
 			break
 		if target == "^top" and not player.is_wrapped():  # Jumped over the top of the wall.
 			Input.action_release("move_right")
-			await _frames(60)
+			await _settle()
+			await _frames(30)
 			reached = player.is_on_floor()
 			break
 		var source := player.wrap_floor_source
 		if player.is_on_floor():
 			Input.action_press("move_right")
 			_left_source = source
-		elif _wrap_landing_below() != null:
-			Input.action_release("move_right")  # Over a block: ease off and drop onto it.
+		elif _wrap_landing_below() != null and not player.is_on_wall():
+			# Over a block: ease off and drop onto it. (Not while pressed against a step on the
+			# way up: in the flat view a block far below can line up there too.)
+			Input.action_release("move_right")
 		if player.is_on_floor() and source is Platform:
 			var span := WrapSpace.band_span(player.wrap_wall, (source as Platform).get_world_aabb(), player.wrap_radius)
 			var angle := player.wrap_wall.angle_of(player.global_position)

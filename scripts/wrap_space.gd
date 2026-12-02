@@ -22,6 +22,13 @@ extends Node3D
 ##   at angle a, appears d * sin(a - player's angle) from the player on screen. Each band's
 ##   edges are moved so the player touches a block exactly when they touch it on screen,
 ##   instead of stopping short of far blocks (or standing on air past their edges).
+##   In the flat (unrolled) view the picture is drawn by angle instead, so there the bands span
+##   exactly the angles the blocks cover (see flat_view).
+
+## True while round walls are shown unrolled (see Unroll): blocks are then drawn exactly at the
+## angles they cover, so each band spans exactly those (no on-screen correction). Set by main.gd
+## when the player wraps, from Settings.
+static var flat_view: bool = false
 
 ## Largest angle one convex piece of a band covers. Smaller = smoother curve, more shapes.
 const SEGMENT: float = PI / 24.0
@@ -136,7 +143,7 @@ static func _box_extremes(round_wall: RoundWall, box: AABB) -> Vector4:
 ## (see the class notes).
 static func band_span(round_wall: RoundWall, box: AABB, circle_radius: float) -> Vector2:
 	var e := _box_extremes(round_wall, box)
-	if e.y - e.x >= TAU - 0.001:
+	if e.y - e.x >= TAU - 0.001 or flat_view:
 		return Vector2(e.x, e.y)
 	return _on_screen(Vector2(e.x, e.y), e.z, e.w, circle_radius)
 
@@ -144,7 +151,7 @@ static func band_span(round_wall: RoundWall, box: AABB, circle_radius: float) ->
 ## Like band_span, for another round wall (a disc at `center`).
 static func disc_band_span(round_wall: RoundWall, center: Vector3, disc_radius: float, circle_radius: float) -> Vector2:
 	var span := disc_span(round_wall, center, disc_radius)
-	if span.y - span.x >= TAU - 0.001:
+	if span.y - span.x >= TAU - 0.001 or flat_view:
 		return span
 	var d := Vector2(center.x - round_wall.global_position.x, center.z - round_wall.global_position.z).length()
 	var tangent := sqrt(maxf(d * d - disc_radius * disc_radius, 0.0))

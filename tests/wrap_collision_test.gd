@@ -2,6 +2,9 @@ extends SceneTree
 ## Wrapped onto a round wall, blocks must be solid exactly where they are on screen: running into a
 ## block far out from the wall, or close to it, stops the player when they touch it on screen
 ## (not before), and a block that runs into the tower isn't widened by its hidden part.
+## Checked in both round-wall views (Settings > Flat round walls): the curved view, where the
+## camera orbits the wall, and the flat view, where the wall is unrolled and blocks are drawn
+## exactly at the angles they cover.
 ## Run: godot --headless -s res://tests/wrap_collision_test.gd
 
 var main: Node
@@ -19,8 +22,10 @@ func _run() -> void:
 	# Blocks east of a tower (wall radius 2.5, centred at the origin), at the player's height:
 	# one far out, one between the wall and the player's circle. The player starts south of the
 	# tower and runs anticlockwise (screen right), toward the east, into each.
-	for test: Array in [["far out", Vector3(9.5, 1.5, 0), Vector3(2, 2, 2)], ["close in", Vector3(3.3, 1.5, 0), Vector3(1.0, 2, 1.0)]]:
-		await _run_into(test[0], test[1], test[2])
+	for flat in [false, true]:
+		root.get_node("Settings").set("flat_round_walls", flat)
+		for test: Array in [["far out", Vector3(9.5, 1.5, 0), Vector3(2, 2, 2)], ["close in", Vector3(3.3, 1.5, 0), Vector3(1.0, 2, 1.0)]]:
+			await _run_into(test[0], test[1], test[2], flat)
 	await _test_hidden_part()
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
@@ -37,12 +42,17 @@ func _level(block_pos: Vector3, block_size: Vector3) -> LevelData:
 	return data
 
 
-## The gap on screen between the player's side and the block's nearest edge (the orbiting camera
-## looks straight in at the wall through the player).
-func _screen_gap(block: Platform) -> float:
+## The gap on screen between the player's side and the block's nearest edge. Curved view: the
+## orbiting camera looks straight in at the wall through the player. Flat view: sideways on
+## screen is angle times the player's circle.
+func _screen_gap(block: Platform, flat: bool) -> float:
 	var wall := player.wrap_wall
 	var p := wall.angle_of(player.global_position)
 	var box := block.get_world_aabb()
+	if flat:
+		var span := WrapSpace.box_span(wall, box)
+		var to_edge := minf(absf(wrapf(span.x - p, -PI, PI)), absf(wrapf(span.y - p, -PI, PI)))
+		return to_edge * player.wrap_radius - Player.RADIUS
 	var nearest := INF
 	for x in [box.position.x, box.end.x]:
 		for z in [box.position.z, box.end.z]:
@@ -52,8 +62,8 @@ func _screen_gap(block: Platform) -> float:
 	return nearest - Player.RADIUS
 
 
-func _run_into(what: String, block_pos: Vector3, block_size: Vector3) -> void:
-	print("\n== a block %s ==" % what)
+func _run_into(what: String, block_pos: Vector3, block_size: Vector3, flat: bool) -> void:
+	print("\n== a block %s (%s view) ==" % [what, "flat" if flat else "curved"])
 	await _load(_level(block_pos, block_size))
 	rig.yaw = 0.0
 	await _tap("switch_dimension")
@@ -71,7 +81,7 @@ func _run_into(what: String, block_pos: Vector3, block_size: Vector3) -> void:
 			break
 		last = a
 	Input.action_release("move_right")
-	var gap := _screen_gap(main.get_node("Level/Platform2") as Platform)
+	var gap := _screen_gap(main.get_node("Level/Platform2") as Platform, flat)
 	_check(stopped and absf(gap) < 0.12, "stopped right as it touches the block on screen (gap %.2f)" % gap)
 	_unload()
 

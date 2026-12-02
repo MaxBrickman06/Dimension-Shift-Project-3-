@@ -184,7 +184,9 @@ Open **Settings** from the main menu or the pause menu (Esc). Everything is save
 `user://settings.cfg`, together with fullscreen).
 
 - **General:** **Music** and **Sound effects** volume sliders, and on/off toggles for the
-  **Compass** (on by default) and **Fullscreen**. The volumes drive two audio buses, `Music` and
+  **Compass** (on by default), **Flat round walls** (on by default: on a round wall the view
+  unrolls the wall into a flat strip; off, it curves around it, see Round walls) and
+  **Fullscreen**. The volumes drive two audio buses, `Music` and
   `SFX` (created at startup if the project doesn't define them). Every sound effect plays on
   `SFX` and the music on `Music` (see Sounds and music).
 - **Controls:** every control with its keys, mouse buttons and gamepad buttons. Each action has
@@ -360,13 +362,27 @@ spot, and they work the same in 3D, in 2D and on round walls.
 - **You run around the wall** and the camera orbits with you, always on the line from the wall's
   center through you, looking straight at the wall (like Mario Odyssey's 2D tower sections).
   The view stays flat (orthographic), just like normal 2D.
+- **The wall unrolls into a flat strip** (Settings > **Flat round walls**, on by default). As you
+  attach, the tower's curved surface opens out into a flat rectangle facing the camera and the
+  rest of the world stretches with it, so you see everything wrapped around the tower at once:
+  a point at angle *a* around the wall is drawn (*a* − the camera's angle) × your circle's radius
+  to the side, at its real height, and its distance from the wall becomes its depth. So
+  everything lined up with you around the wall lines up with you on screen. Blocks far out from
+  the wall look narrower (they cover less angle), the back of the tower is the left and right
+  edges of the strip, and leaving rolls it all back up. With the setting off you get the
+  curved view described above. How it works: `scripts/unroll.gd` gives every material in the level a
+  copy whose vertex shader bends the world (StandardMaterial3Ds are rebuilt as equivalent shader
+  code), driven by two global shader parameters, `unroll_amount` and `unroll_frame`, declared in
+  `project.godot`. Signs are moved instead, since they draw their own text.
 - **Depth means distance from the wall.** The normal 2D rule carries over: anything that lines up
   with the wall from the camera (same angle around it, same height) is solid, however far out it
   floats. This is done with a wrapped copy of the level's collision (`scripts/wrap_space.gd`).
-- **Solid exactly where it's drawn.** Because the camera orbits with you, a block far out from
-  the wall looks narrower than one close in (a point d from the axis appears d × sin(angle
-  apart) from you). Each block's band is trimmed or widened so you touch it exactly when you
-  touch it on screen, and the part of a block hidden inside the tower doesn't count.
+- **Solid exactly where it's drawn.** In the curved view the camera orbits with you, so a block
+  far out from the wall looks wider than its angle suggests (a point d from the axis appears
+  d × sin(angle apart) from you). Each block's band is trimmed or widened so you touch it exactly
+  when you touch it on screen. In the flat view blocks are drawn exactly at the angles they cover,
+  so their bands span exactly those angles. Either way, the part of a block hidden inside the
+  tower doesn't count.
 - **Leaving** (F again) moves you straight out from the wall onto the real thing you were
   standing on. Jumping above the top of the wall pops you out onto its top; falling below its
   bottom drops you back into 3D.
@@ -400,7 +416,8 @@ shaders/heat_haze.gdshader  Camera lock fields: red tint and heat-wave ripple of
 shaders/sky.gdshader        Blue sky with clouds and a sun with rays (game, editor, thumbnails, menu)
 scripts/round_wall.gd       Round wall (cylinder) with 3D + flat collision and circle math
 scripts/wrap_space.gd       Wrapped collision used while flattened onto a round wall
-scripts/settings.gd         Saved settings: fullscreen, volumes + audio buses, compass (autoload)
+scripts/unroll.gd           The flat round-wall view: bends every material so the wall unrolls into a strip
+scripts/settings.gd         Saved settings: fullscreen, volumes + audio buses, compass, flat round walls (autoload)
 scripts/sfx.gd              Plays the sounds (autoload): one-shots, the wind and music, loops for ice and platforms
 sounds/                     The sounds and music (.ogg), all made by tools/make_sounds.py
 tools/make_sounds.py        Synthesises every sound and the music from scratch
@@ -423,18 +440,20 @@ tests/                      Automated tests (see below)
 ## Testing
 
 ```
-godot --headless -s res://tests/levels_test.gd   # plays through every level
+godot --headless -s res://tests/levels_test.gd   # plays through every level (round walls in the flat view; add "-- --curved" for the curved one)
 godot --headless -s res://tests/flow_test.gd     # main menu (random background, sweep, buttons) -> level select -> game -> next level, editor <-> playtest, squish restart, fullscreen
 godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landing, top/bottom, no shortcuts
 godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes, one-way
 godot --headless -s res://tests/gravity_test.gd  # gravity fields: ceilings and walls in 3D, turned 2D side views, top-down 2D, falling the wrong way, saving
 godot --headless -s res://tests/character_test.gd  # Character menu: face, rotate, colour, saving, the player wearing it
 godot --headless -s res://tests/audio_test.gd     # sounds: every file loads, each event plays its sound, all on the SFX bus
-godot --headless -s res://tests/wrap_collision_test.gd  # round walls: blocks are solid exactly where they appear on screen
+godot --headless -s res://tests/wrap_collision_test.gd  # round walls: blocks are solid exactly where they appear on screen (both views)
+godot --headless -s res://tests/unroll_test.gd   # flat round walls: the bend, converting every shader and material, opening and closing
 godot --headless -s res://tests/settings_test.gd # settings: volumes, compass toggle, rebinding, saving, reset
 godot -s res://tests/editor_test.gd              # editor: click, drag, resize, round walls, save, delete level (needs a window)
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)
+godot -s res://tests/unroll_shots.gd -- <folder> # renders the flat round-wall view opening, around the tower and closing, and the curved view (needs a window)
 ```
 
 For an exported build, add `*.json` to the export preset's "Filters to export non-resource

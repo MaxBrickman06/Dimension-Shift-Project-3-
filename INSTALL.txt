@@ -1,7 +1,7 @@
 DIMENSION SHIFT - how to get the current version
 =================================================
 
-Current version: 2 Dec 2026 (level 21 fixed)
+Current version: 2 Dec 2026 (flat round walls, level 21 fixed)
 See "What's new" at the bottom for what changed.
 
 You don't need Godot or any other software to play. Pick your computer below.
@@ -96,6 +96,11 @@ CONTROLS (change them any time in Settings > Controls)
 WHAT'S NEW
 ----------
 2 Dec 2026
+  - Round walls now unroll into a flat 2D strip. When you flatten onto a
+    tower, its curved surface opens out flat and the world stretches with
+    it, so you can see every ledge around the tower at once. The far side
+    of the tower is at the left and right edges. Prefer the old curved
+    view? Settings > Flat round walls turns it off.
   - Level 21 (Honeycomb) can be finished now. The blue metal ledge was
     too high to reach from the honey ledge below it, even with the double
     jump, and so was the plank further up. The top half of the tower is
