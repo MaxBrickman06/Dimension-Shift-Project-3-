@@ -247,3 +247,10 @@ The music and sound effects aren't playing
 How are you running Dimension Shift when the sounds don't play?  -> Installed from the Drive zip
 I lied, I installed by pulling from the install branch on github
 
+[2026-12-02] Level 21 too high; unroll the round-wall view
+----------------------------------------------------------
+level 21 is currently impossible, the blue metal platform is too high up to reach. I also had an
+idea to flatten out the cylinder view and map it to a rectangle, granting the player a flat 2d
+view of what is wrapped around the cylinder. graphically this can look like the surface of the
+cylinder flattening to a plane and the world stretching with it.
+

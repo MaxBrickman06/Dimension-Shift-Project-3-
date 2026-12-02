@@ -305,6 +305,11 @@ func _route_level_20() -> void:  # Turning Point: slide to a stop on ice between
 
 
 func _route_level_21() -> void:  # Honeycomb: double jumps up a tower of honey ledges and a one-way plank.
+	_check_climb("Platform1", "Platform2")
+	_check_climb("Platform2", "Platform3")
+	_check_climb("Platform3", "Platform4")
+	_check_climb("Platform4", "Platform5")
+	_check_climb("Platform5", "Platform6")
 	await _walk_to(Vector2(0.0, 4.4))
 	await _tap("switch_dimension")
 	await _frames(45)
@@ -359,6 +364,9 @@ func _route_level_23() -> void:  # Gauntlet: in a locked 2D corridor, time runs 
 
 
 func _route_level_24() -> void:  # Grand Finale: ice, a tower climb with double jumps, then a long 2D run.
+	_check_climb("Platform3", "Platform4", false)
+	_check_climb("Platform4", "Platform5", false)
+	_check_climb("Platform5", "Platform6", false)
 	await _slide_to(Vector2(0.0, -14.0))
 	await _hop_to(Vector2(5.0, -14.0), "Platform3")
 	await _walk_to(Vector2(7.7, -14.0))
@@ -368,7 +376,7 @@ func _route_level_24() -> void:  # Grand Finale: ice, a tower climb with double 
 	await _run_wrap("Platform4", 400, true)
 	_check(player.has_double_jump, "picked up the double jump on the tower")
 	await _run_wrap("Platform5", 400, true)
-	await _run_wrap("Platform6", 400)
+	await _run_wrap("Platform6", 400, true)
 	await _run_wrap("^top", 300, true)
 	_check(not player.is_wrapped() and player.floor_round_wall != null, "jumped over the top onto the tower (%s)" % _fmt(player.global_position))
 	await _flatten(0)
@@ -674,6 +682,32 @@ func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> vo
 	await _frames(15)
 	var on := String(player.wrap_floor_source.name) if player.wrap_floor_source != null else "<none>"
 	_check(reached, "ran around the wall to %s (on %s, %s)" % [target if target != "" else "the goal", on, _fmt(player.global_position)])
+
+
+## A double jump that a person can time: pressed while still rising at this speed, a little
+## before the top of the first jump. The bot's routes double jump right at the top, which
+## reaches a bit higher, so a step only that frame-perfect timing clears would still pass
+## them; level 21 first shipped with two such steps.
+const HUMAN_DOUBLE_JUMP_SPEED: float = 3.0
+## Room to spare above a step's top that a double jump has to reach.
+const CLIMB_MARGIN: float = 0.15
+
+
+## Checks that the step up from block `from` to block `to` is climbable with one jump and a
+## human-timed double jump (see HUMAN_DOUBLE_JUMP_SPEED), and (with `needs_double`) that a
+## single jump is not enough.
+func _check_climb(from: String, to: String, needs_double: bool = true) -> void:
+	var low := _platform(from)
+	var high := _platform(to)
+	var step := high.get_world_aabb().end.y - low.get_world_aabb().end.y
+	var g := player.gravity
+	var first := player.jump_velocity * (player.honey_jump if low.surface == Platform.HONEY else 1.0)
+	var second := player.jump_velocity * player.double_jump_strength
+	var early := minf(HUMAN_DOUBLE_JUMP_SPEED, first)
+	var reach := (first * first - early * early) / (2.0 * g) + second * second / (2.0 * g)
+	_check(reach >= step + CLIMB_MARGIN, "%s -> %s (step %.2f) is reachable with a human-timed double jump (%.2f)" % [from, to, step, reach])
+	if needs_double:
+		_check(first * first / (2.0 * g) < step, "%s -> %s needs the double jump (one jump reaches %.2f)" % [from, to, first * first / (2.0 * g)])
 
 
 ## The block the player last stood on while running round a wall.

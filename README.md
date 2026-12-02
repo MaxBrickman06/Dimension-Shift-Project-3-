@@ -41,7 +41,9 @@ fields: in 3D (ceilings and walls), in a 2D side view, and top-down 2D.
 | 27 | Bird's-Eye View | In 2D, a field far back pulls into the screen, so 2D turns top-down: weave up a maze of side-on bars and past spikes, then walk out of its right side and drop onto the goal |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
-and checks that its route picks up every coin.
+and checks that its route picks up every coin. On the double-jump towers (levels 21 and 24) it also works out from the
+jump physics that each step up can be cleared with a double jump pressed a little before the top of the first jump, the
+way a person times it; the bot itself jumps frame-perfectly, so on its own it would pass steps nobody could make.
 
 ## Coins
 
