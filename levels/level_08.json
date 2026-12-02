@@ -89,32 +89,6 @@
 			"dirt_color": "#784a29"
 		}
 	],
-	"hints": [
-		{
-			"position": [
-				0,
-				2.6,
-				-2.6
-			],
-			"text": "Flatten (F) and head right."
-		},
-		{
-			"position": [
-				6.5,
-				2.8,
-				-12
-			],
-			"text": "A wall blocks this view... but walls are thin.\nRotate (Q / E) to look from the side and slip past it."
-		},
-		{
-			"position": [
-				14.5,
-				2.8,
-				-17
-			],
-			"text": "You're past it. Rotate back and finish."
-		}
-	],
 	"coins": [
 		[
 			5.0,

@@ -94,15 +94,7 @@
 				2.6,
 				-2.4
 			],
-			"text": "Ice! Once you're moving, you keep sliding.\nEase off early and stop before the corner.\n(The tall pillar blocks every 2D shortcut: this one's on foot.)"
-		},
-		{
-			"position": [
-				2.5,
-				2.6,
-				-12.2
-			],
-			"text": "Now head right,\nand jump the gap at the end."
+			"text": "Ice! Once you're moving, you keep sliding.\nEase off early to stop in time."
 		}
 	],
 	"coins": [

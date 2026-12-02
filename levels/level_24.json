@@ -183,27 +183,11 @@
 	"hints": [
 		{
 			"position": [
-				0,
-				2.6,
-				-2.4
-			],
-			"text": "The last one: everything you've learned.\nFirst, don't slide off the ice."
-		},
-		{
-			"position": [
-				5,
-				2.6,
-				-11.6
-			],
-			"text": "Wrap onto the tower (F), grab the double jump\nand climb. Jump right over the top at the end."
-		},
-		{
-			"position": [
 				13.5,
 				8.6,
 				-14
 			],
-			"text": "From the top, flatten (F), then double jump\nup to the path far behind."
+			"text": "Thin air up here."
 		}
 	],
 	"coins": [

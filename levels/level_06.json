@@ -76,14 +76,6 @@
 				2.6
 			],
 			"text": "Turn the camera to look toward the left platform,\nthen flatten."
-		},
-		{
-			"position": [
-				-14,
-				2.6,
-				-6.5
-			],
-			"text": "Now go back to 3D, face the golden platform,\nand flatten again."
 		}
 	],
 	"coins": [

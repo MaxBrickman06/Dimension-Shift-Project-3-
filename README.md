@@ -40,6 +40,12 @@ fields: in 3D (ceilings and walls), in a 2D side view, and top-down 2D.
 | 26 | Wall Run | A field pulling north lets you walk up a wall; step off its side onto a high ledge. Then flatten: a field far back in depth pulls east, so jump into it and fall sideways across a pit (walking in drops you onto spikes) into a backstop |
 | 27 | Overhead | In 2D, a field far back pulls into the screen, so 2D turns top-down: weave up a maze of side-on bars and past spikes, then walk out of its right side and drop onto the goal |
 
+Signs (floating text) only teach: the tutorial levels 1-5 explain the controls and flattening, and after that a
+level has a sign only when it introduces something new (6 and 7 the camera and rotating, 9 mid-air flattening, 11
+round walls, 12 moving platforms, 13 ice, 14 honey, 15 spikes and one-way planks, 16 camera locks, 17 the double
+jump, 25 gravity fields, 27 the top-down 2D view), saying what it does rather than how to beat the level. A few
+other levels have a line of flavor text (10, 21, 23, 24) and the rest have none.
+
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
 and checks that its route picks up every coin. On the double-jump towers (levels 21 and 24) it also works out from the
 jump physics that each step up can be cleared with a double jump pressed a little before the top of the first jump, the

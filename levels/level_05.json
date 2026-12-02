@@ -155,14 +155,6 @@
 				-8.4
 			],
 			"text": "Walls work both ways: in 2D, those distant\npillars become ledges you can climb."
-		},
-		{
-			"position": [
-				21,
-				6,
-				-8.4
-			],
-			"text": "Another wall. You know what to do."
 		}
 	],
 	"coins": [

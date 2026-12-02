@@ -136,7 +136,7 @@
 				2.4,
 				0.5
 			],
-			"text": "Flatten facing north and jump up into the field.\nIt pulls into the screen, so 2D turns top-down:\nwalk anywhere, but walls are walls."
+			"text": "This field pulls into the screen,\nso in 2D the view turns top-down.\nWalk anywhere, but walls are walls."
 		}
 	],
 	"spikes": [

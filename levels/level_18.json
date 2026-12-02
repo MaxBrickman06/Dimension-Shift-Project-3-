@@ -114,16 +114,6 @@
 			"material": "metal"
 		}
 	],
-	"hints": [
-		{
-			"position": [
-				0,
-				2.6,
-				5.3
-			],
-			"text": "Wrap onto the tower (F) and climb the ledges around it.\nSome are ice: jump before you slide off."
-		}
-	],
 	"coins": [
 		[
 			3.9,

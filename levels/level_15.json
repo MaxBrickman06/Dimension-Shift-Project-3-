@@ -153,7 +153,7 @@
 				2.6,
 				-2.4
 			],
-			"text": "Spikes everywhere! Flatten (F) and use the stepping stones far behind.\nCareful: in 2D, spikes anywhere in line with you hurt too."
+			"text": "Spikes hurt. Careful: in 2D,\nspikes anywhere in line with you hurt too."
 		},
 		{
 			"position": [
@@ -161,7 +161,7 @@
 				3.4,
 				2.4
 			],
-			"text": "Pale planks are one-way: stand under one\nand jump straight up through it.\nClimb the stack to reach the goal."
+			"text": "Pale planks are one-way:\nstand under one and jump straight up through it."
 		}
 	],
 	"coins": [

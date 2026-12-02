@@ -112,14 +112,6 @@
 				-2.4
 			],
 			"text": "Far too wide to jump.\nWait for the moving platform, hop on and ride it across."
-		},
-		{
-			"position": [
-				16.5,
-				2.6,
-				-2.4
-			],
-			"text": "This one's a lift.\nRide it up to the goal."
 		}
 	],
 	"coins": [

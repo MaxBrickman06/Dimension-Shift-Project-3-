@@ -131,16 +131,6 @@
 			"dirt_color": "#784a29"
 		}
 	],
-	"hints": [
-		{
-			"position": [
-				0,
-				2.6,
-				5.3
-			],
-			"text": "Wrap onto the tower (F). The platforms out here move:\nwait for one to swing by, hop on and ride it round."
-		}
-	],
 	"coins": [
 		[
 			2.9,

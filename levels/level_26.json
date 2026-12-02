@@ -88,24 +88,6 @@
 			"material": "brick"
 		}
 	],
-	"hints": [
-		{
-			"position": [
-				0,
-				2.4,
-				7.5
-			],
-			"text": "This field pulls north, into the wall.\nJump in, then walk up it!"
-		},
-		{
-			"position": [
-				7,
-				16.4,
-				1
-			],
-			"text": "Flatten facing north.\nA field far back pulls east:\njump into it to fall across the pit."
-		}
-	],
 	"spikes": [
 		{
 			"position": [

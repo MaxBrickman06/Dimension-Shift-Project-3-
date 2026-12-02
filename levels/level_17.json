@@ -92,14 +92,6 @@
 	"hints": [
 		{
 			"position": [
-				0,
-				2.6,
-				-2.4
-			],
-			"text": "Honey is too sticky to jump up that step.\nThe power-up floats far behind: flatten (F) to line up with it."
-		},
-		{
-			"position": [
 				15.5,
 				4,
 				2.4

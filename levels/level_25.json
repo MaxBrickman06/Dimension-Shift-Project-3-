@@ -67,7 +67,7 @@
 				2.4,
 				0.5
 			],
-			"text": "Purple boxes are gravity fields:\ninside one, gravity pulls the way its arrows point.\nJump up into this one!"
+			"text": "Purple boxes are gravity fields:\ninside one, gravity pulls the way its arrows point."
 		},
 		{
 			"position": [
@@ -75,7 +75,7 @@
 				7.6,
 				-7
 			],
-			"text": "Jumping goes \"down\" now.\nHop the spikes, then walk off the end of the field."
+			"text": "Jumping goes the other way now."
 		}
 	],
 	"spikes": [

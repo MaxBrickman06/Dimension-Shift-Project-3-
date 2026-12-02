@@ -111,24 +111,6 @@
 			"dirt_color": "#784a29"
 		}
 	],
-	"hints": [
-		{
-			"position": [
-				0,
-				2.6,
-				-2.4
-			],
-			"text": "Ride the lift up through the one-way plank,\nthen step off onto it before the spikes get you."
-		},
-		{
-			"position": [
-				8,
-				5.6,
-				1.6
-			],
-			"text": "Flatten (F) for the blocks far behind."
-		}
-	],
 	"coins": [
 		[
 			4.5,

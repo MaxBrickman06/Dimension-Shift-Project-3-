@@ -113,14 +113,6 @@
 				-2.5
 			],
 			"text": "No need to leave 2D to change sides:\nwhile flat, press Q or E to rotate the view."
-		},
-		{
-			"position": [
-				5,
-				2.6,
-				-12
-			],
-			"text": "Each platform lines up from a different side.\nRotate, cross, rotate again."
 		}
 	],
 	"coins": [

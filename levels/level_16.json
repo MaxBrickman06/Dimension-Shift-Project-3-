@@ -118,15 +118,7 @@
 				2.6,
 				-2.4
 			],
-			"text": "Red boxes lock the camera: inside, F does nothing.\nThe only way across is in 2D, so decide before you go in."
-		},
-		{
-			"position": [
-				19.5,
-				2.6,
-				2.6
-			],
-			"text": "Out of the lock! A wall like this\nonly blocks you in 2D."
+			"text": "Red boxes lock the camera:\ninside one, F does nothing."
 		}
 	],
 	"coins": [

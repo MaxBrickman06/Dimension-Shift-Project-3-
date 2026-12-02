@@ -88,16 +88,6 @@
 			"dirt_color": "#784a29"
 		}
 	],
-	"hints": [
-		{
-			"position": [
-				0,
-				2.6,
-				-2.4
-			],
-			"text": "Flatten (F) and get onto the ice. You can only turn (Q / E)\nin the gap between the red boxes, so stop right there!"
-		}
-	],
 	"coins": [
 		[
 			5.1,
