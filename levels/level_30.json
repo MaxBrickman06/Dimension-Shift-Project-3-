@@ -1,0 +1,495 @@
+{
+	"name": "Dimension Shift",
+	"spawn": {
+		"position": [
+			0,
+			1,
+			8
+		],
+		"yaw_degrees": 0
+	},
+	"goal": [
+		77.5,
+		28.1,
+		-10
+	],
+	"platforms": [
+		{
+			"position": [
+				0.0,
+				0.0,
+				6.0
+			],
+			"size": [
+				6,
+				1.0,
+				8
+			],
+			"color": "#60b754",
+			"material": "grass",
+			"dirt_color": "#784a29"
+		},
+		{
+			"position": [
+				6.973,
+				1.1,
+				0.61
+			],
+			"size": [
+				2.0,
+				1.0,
+				5.0
+			],
+			"color": "#8c99b3",
+			"surface": "ice"
+		},
+		{
+			"position": [
+				4.821,
+				2.2,
+				-5.745
+			],
+			"size": [
+				6.0,
+				1.0,
+				2.0
+			],
+			"color": "#8c99b3",
+			"surface": "honey"
+		},
+		{
+			"position": [
+				-1.812,
+				3.3,
+				-6.761
+			],
+			"size": [
+				5.5,
+				1.0,
+				2.0
+			],
+			"color": "#6f8fd1",
+			"material": "metal"
+		},
+		{
+			"position": [
+				-6.578,
+				4.7,
+				-2.394
+			],
+			"size": [
+				2.0,
+				1.0,
+				5.5
+			],
+			"color": "#6f8fd1",
+			"material": "metal"
+		},
+		{
+			"position": [
+				-5.324,
+				6.1,
+				3.728
+			],
+			"size": [
+				2.0,
+				1.0,
+				5.5
+			],
+			"color": "#6f8fd1",
+			"material": "metal"
+		},
+		{
+			"position": [
+				-2,
+				13.0,
+				-25
+			],
+			"size": [
+				12,
+				1,
+				2
+			],
+			"color": "#6f8fd1",
+			"material": "metal"
+		},
+		{
+			"position": [
+				2,
+				17.0,
+				-25
+			],
+			"size": [
+				12,
+				1,
+				2
+			],
+			"color": "#6f8fd1",
+			"material": "metal"
+		},
+		{
+			"position": [
+				-2,
+				21.0,
+				-25
+			],
+			"size": [
+				12,
+				1,
+				2
+			],
+			"color": "#6f8fd1",
+			"material": "metal"
+		},
+		{
+			"position": [
+				-8.5,
+				17.5,
+				-25
+			],
+			"size": [
+				1,
+				17,
+				2
+			],
+			"color": "#bb584d",
+			"material": "brick"
+		},
+		{
+			"position": [
+				0,
+				26.0,
+				-25
+			],
+			"size": [
+				18,
+				1,
+				2
+			],
+			"color": "#6f8fd1",
+			"material": "metal"
+		},
+		{
+			"position": [
+				8.5,
+				15.25,
+				-25
+			],
+			"size": [
+				1,
+				12.5,
+				2
+			],
+			"color": "#bb584d",
+			"material": "brick"
+		},
+		{
+			"position": [
+				12.5,
+				20.5,
+				-25.0
+			],
+			"size": [
+				7,
+				1.0,
+				4
+			],
+			"color": "#60b754",
+			"material": "grass",
+			"dirt_color": "#784a29"
+		},
+		{
+			"position": [
+				19,
+				20.5,
+				-25
+			],
+			"size": [
+				6,
+				1,
+				6
+			],
+			"color": "#60b754",
+			"material": "grass",
+			"dirt_color": "#784a29"
+		},
+		{
+			"position": [
+				25,
+				20.5,
+				-25
+			],
+			"size": [
+				6,
+				1,
+				6
+			],
+			"color": "#60b754",
+			"material": "grass",
+			"dirt_color": "#784a29"
+		},
+		{
+			"position": [
+				29.5,
+				20.5,
+				-37
+			],
+			"size": [
+				3,
+				1,
+				3
+			],
+			"color": "#6f8fd1",
+			"material": "metal",
+			"move": {
+				"offset": [
+					5,
+					0,
+					0
+				],
+				"time": 2.5
+			}
+		},
+		{
+			"position": [
+				40,
+				20.5,
+				-25
+			],
+			"size": [
+				8,
+				1,
+				6
+			],
+			"color": "#60b754",
+			"material": "grass",
+			"dirt_color": "#784a29"
+		},
+		{
+			"position": [
+				41.5,
+				23.5,
+				-26
+			],
+			"size": [
+				1,
+				5,
+				4
+			],
+			"color": "#bb584d",
+			"material": "brick"
+		},
+		{
+			"position": [
+				47,
+				21.5,
+				-25
+			],
+			"size": [
+				4,
+				1,
+				4
+			],
+			"color": "#60b754",
+			"material": "grass",
+			"dirt_color": "#784a29"
+		},
+		{
+			"position": [
+				53.0,
+				22.5,
+				-44.0
+			],
+			"size": [
+				14,
+				1.0,
+				2
+			],
+			"color": "#6f8fd1",
+			"material": "metal"
+		},
+		{
+			"position": [
+				58.0,
+				23.875,
+				-44.0
+			],
+			"size": [
+				4,
+				0.25,
+				2
+			],
+			"color": "#c9c2a8",
+			"surface": "one_way"
+		},
+		{
+			"position": [
+				58.0,
+				24.875,
+				-44.0
+			],
+			"size": [
+				4,
+				0.25,
+				2
+			],
+			"color": "#c9c2a8",
+			"surface": "one_way"
+		},
+		{
+			"position": [
+				58.0,
+				25.875,
+				-44.0
+			],
+			"size": [
+				4,
+				0.25,
+				2
+			],
+			"color": "#c9c2a8",
+			"surface": "one_way"
+		},
+		{
+			"position": [
+				72.0,
+				26.5,
+				-49.0
+			],
+			"size": [
+				4,
+				1.0,
+				6
+			],
+			"color": "#60b754",
+			"material": "grass",
+			"dirt_color": "#784a29"
+		},
+		{
+			"position": [
+				77.5,
+				26.5,
+				-10.0
+			],
+			"size": [
+				5,
+				1.0,
+				4
+			],
+			"color": "#e6bf59",
+			"material": "grass",
+			"dirt_color": "#784a29"
+		}
+	],
+	"hints": [
+		{
+			"position": [
+				2.4,
+				2.6,
+				8.5
+			],
+			"text": "Last one. Make it count."
+		}
+	],
+	"round_walls": [
+		{
+			"position": [
+				0.0,
+				4.0,
+				0.0
+			],
+			"radius": 3.0,
+			"height": 8.0,
+			"color": "#9e94b8"
+		}
+	],
+	"double_jump": [
+		1.75,
+		1.3,
+		3.03
+	],
+	"spikes": [
+		{
+			"position": [
+				1,
+				14.1,
+				-25
+			],
+			"size": [
+				2,
+				1.2,
+				2
+			],
+			"direction": "up"
+		},
+		{
+			"position": [
+				-5,
+				19.9,
+				-25
+			],
+			"size": [
+				2,
+				1.2,
+				2
+			],
+			"direction": "down"
+		}
+	],
+	"gravity_fields": [
+		{
+			"position": [
+				0,
+				17.5,
+				-24
+			],
+			"size": [
+				16,
+				16,
+				8
+			],
+			"direction": "north"
+		}
+	],
+	"camera_locks": [
+		{
+			"position": [
+				28.75,
+				24.5,
+				-25
+			],
+			"size": [
+				13.5,
+				8,
+				32
+			]
+		}
+	],
+	"coins": [
+		[
+			-2.5,
+			6.0,
+			-2.4
+		],
+		[
+			2.4,
+			15.4,
+			2.5
+		],
+		[
+			33.0,
+			21.8,
+			2.5
+		],
+		[
+			49.6,
+			23.8,
+			-24.0
+		],
+		[
+			72.5,
+			27.8,
+			-48.3
+		]
+	]
+}

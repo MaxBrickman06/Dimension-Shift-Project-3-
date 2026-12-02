@@ -107,7 +107,7 @@ func _run() -> void:
 	game.queue_free()
 	await _frames(2)
 
-	for n in range(1, 28):
+	for n in range(1, 31):
 		var file := "level_%02d.json" % n
 		state.current_file = file
 		state.play_data = LevelData.load_file(LevelData.path_for(file))

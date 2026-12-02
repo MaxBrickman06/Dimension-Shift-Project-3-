@@ -41,12 +41,14 @@ fields: in 3D (ceilings and walls), in a 2D side view, and top-down 2D.
 | 27 | Overhead | In 2D, a field far back pulls into the screen, so 2D turns top-down: weave up a maze of side-on bars and past spikes, then walk out of its right side and drop onto the goal |
 | 28 | Fault Lines | Every mechanic, 5 coins: slide the ice, flatten in mid-air onto a bar far behind, get round a wall in 3D, ride a shuttle under a camera lock, grab the double jump far behind a honey strip and leap a spiked pit, climb a round wall (metal, a one-way plank) and jump over its top, turn the view for a block that only lines up from the side, then walk a ceiling over spikes in a field that pulls up |
 | 29 | Kaleidoscope | Every mechanic, 5 coins: walk up a wall in a field, fling sideways across a spiked pit in 2D, walk round a backstop wall, stop on ice between two camera locks and turn the view, climb a round wall (the double jump on it, honey, a one-way plank), flatten in mid-air from its top onto a bar, then ride a lift up through a one-way plank and off before the spikes |
+| 30 | Dimension Shift | The finale, every mechanic, 5 coins: a round wall from the start (the double jump on it, ice, honey), a top-down maze with spikes inside a field far back, a shuttle under a camera lock and a wall to walk round, a mid-air flatten onto a bar, a stack of one-way planks, and a block that only lines up once you turn the view |
 
 Signs (floating text) only teach: the tutorial levels 1-5 explain the controls and flattening, and after that a
 level has a sign only when it introduces something new (6 and 7 the camera and rotating, 9 mid-air flattening, 11
 round walls, 12 moving platforms, 13 ice, 14 honey, 15 spikes and one-way planks, 16 camera locks, 17 the double
 jump, 25 gravity fields, 27 the top-down 2D view), saying what it does rather than how to beat the level. A few
-other levels have a line of flavor text (10, 21, 23, 24, 28, 29) and the rest have none.
+other levels have a line of flavor text (10, 21, 23, 24, and one each for the last three) and the rest have none.
+The last three levels (28-30) use every mechanic and have five coins each instead of three.
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
 and checks that its route picks up every coin. On the double-jump towers (levels 21 and 24) it also works out from the

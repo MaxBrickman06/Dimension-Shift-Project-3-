@@ -31,7 +31,7 @@ func _run_all() -> void:
 		if arg.begins_with("--only="):
 			for part in arg.trim_prefix("--only=").split(","):
 				only.append(int(part))
-	for n in range(1, 30):
+	for n in range(1, 31):
 		if not only.is_empty() and not only.has(n):
 			continue
 		var file := "level_%02d.json" % n
@@ -596,6 +596,71 @@ func _route_level_29() -> void:  # Kaleidoscope: every mechanic, turning every w
 	await _walk_2d_to(80.0)
 	_check(_floor_name() == "Platform16" and not main.get("dead"), "stepped off onto the plank before the spikes (%s)" % _fmt(player.global_position))
 	await _run_2d(1, "", 500)
+
+
+func _route_level_30() -> void:  # Dimension Shift: the finale, every mechanic.
+	_check_climb("Platform2", "Platform3", false)
+	_check_climb("Platform3", "Platform4")
+	_check_climb("Platform4", "Platform5")
+	_check_climb("Platform5", "Platform6")
+	# The tower: the double jump on the wall, ice, honey, metal, over the top.
+	await _walk_to(Vector2(0.0, 3.6))
+	await _tap("switch_dimension")
+	await _settle()
+	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
+	await _run_wrap("Platform2", 400, true)
+	_check(player.has_double_jump, "picked up the double jump on the tower")
+	for target in ["Platform3", "Platform4", "Platform5", "Platform6"]:
+		await _run_wrap(target, 400, true)
+	await _run_wrap("^top", 300, true)
+	_check(not player.is_wrapped() and player.floor_round_wall != null, "jumped over the top onto the tower (%s)" % _fmt(player.global_position))
+	# Jump up into the field far back: top-down 2D. Weave up the maze and walk out of its side.
+	await _flatten(0)
+	Input.action_press("jump")
+	await _wait_for(func() -> bool: return player.is_top_down(), "jumped up into the field: top-down")
+	Input.action_release("jump")
+	for point: Vector2 in [Vector2(6.0, 11.0), Vector2(6.0, 15.3), Vector2(-6.8, 15.3), Vector2(-6.8, 18.5),
+			Vector2(6.2, 18.5), Vector2(6.2, 23.5)]:
+		await _top_down_to(point)
+	_check(player.is_top_down(), "still top-down at the top of the maze")
+	await _move_until(Vector3.RIGHT, func() -> bool: return not player.is_top_down(), "walked out of the field's right side")
+	_release_moves()
+	await _run_2d(1, "Platform13", 200)
+	# Into the camera lock: a shuttle far back, then a wall to walk round in 3D.
+	var shuttle := _platform("Platform16")
+	await _run_2d(1, "Platform15", 300)
+	await _wait_for(func() -> bool: return shuttle.global_position.x < 29.7, "the shuttle comes to the edge")
+	await _walk_2d_onto(shuttle)
+	_check(main.call("camera_locked"), "the camera is locked on the shuttle")
+	await _wait_for(func() -> bool: return shuttle.global_position.x > 34.3, "the shuttle reaches the far side")
+	await _run_2d(1, "Platform17", 100)
+	await _push(1, 60)
+	_check(player.global_position.x < 41.0, "the wall blocks the way in 2D (x=%.2f)" % player.global_position.x)
+	await _unflatten()
+	await _walk_to(Vector2(40.5, -22.6))
+	await _walk_to(Vector2(43.5, -22.6))
+	await _hop_to(Vector2(47.0, -24.0), "Platform19")
+	# A bar far behind lines up with you: flatten in mid-air onto it.
+	await _tap("switch_dimension")
+	await _frames(20)
+	_check(not player.is_flat(), "flattening here is refused (the bar would be inside you)")
+	await _jump_flatten(0)
+	# Up the stack of one-way planks.
+	await _walk_2d_to(58.0)
+	for target in ["Platform21", "Platform22", "Platform23"]:
+		var plank := _platform(target)
+		_check(player.global_position.y < plank.get_world_aabb().position.y, "standing under %s" % target)
+		Input.action_press("jump")
+		await _frames(40)
+		Input.action_release("jump")
+		await _wait_for(func() -> bool: return player.is_on_floor(), "landing")
+		await _frames(10)
+		_check(_floor_name() == target, "jumped up through %s from below and landed on it (floor %s, %s)" % [target, _floor_name(), _fmt(player.global_position)])
+	# Turn the view: the next block only lines up from the side. Then turn back for the goal.
+	await _rotate(1)
+	await _run_2d(1, "Platform24", 300)
+	await _rotate(-1)
+	await _run_2d(1, "", 300)
 
 
 ## Holds the controls that move the player along world direction `dir` (under whatever gravity

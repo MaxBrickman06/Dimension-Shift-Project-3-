@@ -1,7 +1,7 @@
 DIMENSION SHIFT - how to get the current version
 =================================================
 
-Current version: 2 Dec 2026 (flat round walls, level 21 fixed)
+Current version: 2 Dec 2026 (3 new levels, new level names, fewer signs)
 See "What's new" at the bottom for what changed.
 
 You don't need Godot or any other software to play. Pick your computer below.
@@ -96,6 +96,9 @@ CONTROLS (change them any time in Settings > Controls)
 WHAT'S NEW
 ----------
 2 Dec 2026
+  - Three new levels to finish the game: 28 "Fault Lines", 29
+    "Kaleidoscope" and 30 "Dimension Shift". Each uses every mechanic in
+    the game and has 5 coins to find instead of 3.
   - Every level has a new name (level 1 is now "Starting Line", the old
     "Grand Finale" is "Summit", and so on).
   - Far fewer signs. Only the first five levels and the level that
