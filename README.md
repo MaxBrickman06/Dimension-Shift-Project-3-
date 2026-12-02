@@ -68,7 +68,7 @@ way a person times it; the bot itself jumps frame-perfectly, so on its own it wo
 - The built-in levels' coins were placed along each level's tested route (a quarter, half and
   three quarters of the way), so every coin is known to be reachable. To redo that after changing
   a level: `godot --headless -s res://tests/levels_test.gd -- --record-coins`.
-- **Coins buy things in the Store** (see below). Each coin counts once, the first time you
+- **Coins buy things in the Store** (see Store and Locker below). Each coin counts once, the first time you
   collect it, so replaying a level can't farm them; coins collected while playtesting in the
   editor don't count.
 
@@ -210,21 +210,42 @@ Open **Settings** from the main menu or the pause menu (Esc). Everything is save
   every key back. Tutorial signs in the built-in levels are plain text, so they still name the
   default keys.
 
-## Store
+## Store and Locker
 
-**Store** (main menu, between Character and Settings) spends coins on things for your character,
-shown on the same live preview as the Character screen. There are three slots, and you can wear
-one item in each at once:
+Designed from the author's Character Customizer design doc (hand-drawn sketches).
 
-- **Hats:** top hat, cowboy hat, winter hat, ball cap, Viking helmet.
-- **Outfits:** tie, bow tie, hero cape (the ties count as outfits).
-- **Masks:** domino mask, ninja mask, carnival mask. A mask replaces the face, and while one is
-  on, the Character screen's face controls are locked ("take it off in the Store to make a face").
+**Store** (main menu, between Character and Settings) only sells. It's drawn as a storefront: a
+red-and-white striped awning, a **Store** sign, and a two-row grid of item cards (a picture of the
+item on a plain grey figure, its name and its price) that scrolls sideways with **◀ ▶** arrows or
+the scroll bar. Click a card you can afford to buy it; cards you own say **Owned**.
 
-Click an item you can afford to buy it (it goes on straight away); click one you own to put it
-on or take it off. Prices run from 4 to 18 coins: everything together costs 94 of the game's 96.
-Coins found, coins spent, items owned and items worn are saved in `user://settings.cfg`
-(section `store`). The items are built from simple shapes in `scripts/outfits.gd`.
+**Locker** (Character screen, **hanger** button) is where you wear what you bought. It shows three
+slots, **Hat**, **Mask** and **Outfit**, each with a picture of what's worn (or **None**). Pick a
+slot to choose from the items you own for it (or **None**), and to recolour what's worn there.
+One item per slot, so a hat, a mask and an outfit can be worn together.
+
+| Item | Slot | Cost | Customize |
+|---|---|---|---|
+| Winter hat | Hat | 5 | Hat and trim colours |
+| Top hat | Hat | 8 | Band colour |
+| Viking helm | Hat | 8 | Trim colour |
+| Cowboy hat | Hat | 5 | - |
+| Ball cap | Hat | 3 | Colour |
+| Letter cap | Hat | 6 | Colour and the letter on its badge |
+| Ninja mask | Mask | 6 | Band colour; the eye slit shows your body colour |
+| Domino mask | Mask | 10 | Colour |
+| Carnival mask | Mask | 10 | Colour |
+| Tie | Outfit | 4 | Colour |
+| Bow tie | Outfit | 3 | Colour |
+| Suit | Outfit | 8 | Jacket, shirt and tie colours |
+| Cape | Outfit | 6 | Colour |
+
+Everything together costs 82 of the game's 96 coins. A mask replaces the face, and while one is
+on the Character screen's face controls are locked ("take it off in the Locker to make a face").
+Coins found, coins spent, items owned, items worn, item colours and the cap's letter are saved in
+`user://settings.cfg` (section `store`). The items are built from simple shapes in
+`scripts/outfits.gd`; hats sit with their rim at y 1.4 or higher so the face text never pokes
+through them.
 
 ## Main menu
 
@@ -451,9 +472,10 @@ scripts/sfx.gd              Plays the sounds (autoload): one-shots, the wind and
 sounds/                     The sounds and music (.ogg), all made by tools/make_sounds.py
 tools/make_sounds.py        Synthesises every sound and the music from scratch
 scripts/settings_menu.gd    The settings screen (General and Controls pages, key rebinding)
-scripts/character_menu.gd   The Character screen (face text, rotate, colour, live preview)
-scripts/store_menu.gd       The Store screen (buy and wear hats, outfits and masks with coins)
-scripts/outfits.gd          The Store's items: names, slots, prices and their 3D models
+scripts/character_menu.gd   The Character screen (face text, rotate, colour, live preview) and the Locker
+icons/hanger.svg            The Locker button's clothes-hanger icon
+scripts/store_menu.gd       The Store screen (storefront; buys hats, masks and outfits with coins)
+scripts/outfits.gd          The Store's items: names, slots, prices, colours, 3D models and card pictures
 scripts/goal.gd             Level exit
 scripts/coin.gd             Collectable coin
 scripts/double_jump_pickup.gd  Double jump power-up
@@ -477,7 +499,7 @@ godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landi
 godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes, one-way
 godot --headless -s res://tests/gravity_test.gd  # gravity fields: ceilings and walls in 3D, turned 2D side views, top-down 2D, falling the wrong way, saving
 godot --headless -s res://tests/character_test.gd  # Character menu: face, rotate, colour, saving, the player wearing it
-godot --headless -s res://tests/store_test.gd      # Store: coins count once, buying, one item per slot, masks hide and lock the face
+godot --headless -s res://tests/store_test.gd      # Store and Locker: coins count once, buying only in the Store, wearing and colours in the Locker, masks
 godot --headless -s res://tests/audio_test.gd     # sounds: every file loads, each event plays its sound, all on the SFX bus
 godot --headless -s res://tests/wrap_collision_test.gd  # round walls: blocks are solid exactly where they appear on screen (both views)
 godot --headless -s res://tests/unroll_test.gd   # flat round walls: the bend, converting every shader and material, opening and closing

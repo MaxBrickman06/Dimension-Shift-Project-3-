@@ -84,6 +84,8 @@ var _core_shape: CapsuleShape3D
 ## (the collision turns at once).
 var _tilt: Quaternion = Quaternion.IDENTITY
 var _face_yaw: float = 0.0
+## The body colour from apply_look (mask holes show it).
+var _body_color: Color = Color(0.95, 0.45, 0.25)
 
 @onready var _visual: Node3D = $Visual
 @onready var _face_label: Label3D = $Visual/Head/Face
@@ -105,7 +107,7 @@ func _ready() -> void:
 	var settings := get_node_or_null("/root/Settings")
 	if settings != null:
 		apply_look(settings.face, settings.face_turns, settings.player_color)
-		apply_outfits(settings.equipped)
+		apply_outfits(settings.equipped, settings.item_colors, settings.cap_letter)
 
 
 ## The player's look from the Character menu: `face` (up to 3 characters) written on the front of
@@ -115,6 +117,7 @@ func apply_look(face: String, turns: int, body_color: Color) -> void:
 	# Three characters don't fit across the head at full size.
 	_face_label.pixel_size = 0.0055 if face.length() <= 2 else 0.0042
 	_face_label.rotation.z = -posmod(turns, 4) * PI * 0.5
+	_body_color = body_color
 	var material := StandardMaterial3D.new()
 	material.albedo_color = body_color
 	material.roughness = 0.6
@@ -124,15 +127,16 @@ func apply_look(face: String, turns: int, body_color: Color) -> void:
 	_face_label.modulate = Color(0.95, 0.95, 0.95) if body_color.get_luminance() < 0.33 else Color(0.08, 0.08, 0.1)
 
 
-## Dresses the player in the Store items `ids` (see Outfits), replacing what they wore before.
-## A mask replaces the face.
-func apply_outfits(ids: PackedStringArray) -> void:
+## Dresses the player in the Store items `ids` (see Outfits), replacing what they wore before,
+## in their `colors` (item id -> colours; defaults otherwise) with the letter cap's `letter`.
+## A mask replaces the face; mask holes show the body colour (call apply_look first).
+func apply_outfits(ids: PackedStringArray, colors: Dictionary = {}, letter: String = Outfits.DEFAULT_LETTER) -> void:
 	_face_label.visible = not Array(ids).any(func(id: String) -> bool: return Outfits.ITEMS[id]["slot"] == "mask")
 	for old in $Visual.get_children():
 		if old.is_in_group(&"outfit"):
 			old.queue_free()
 	for id in ids:
-		var item := Outfits.build(id)
+		var item := Outfits.build(id, colors.get(id, []), _body_color, letter)
 		item.add_to_group(&"outfit")
 		$Visual.add_child(item)
 

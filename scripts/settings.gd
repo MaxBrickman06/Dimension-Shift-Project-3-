@@ -44,13 +44,16 @@ var flat_round_walls: bool = true
 var face: String = DEFAULT_FACE
 var face_turns: int = DEFAULT_FACE_TURNS
 var player_color: Color = DEFAULT_PLAYER_COLOR
-## The Store (see Outfits): every coin found so far, as "level_file#index" (each coin counts
-## once, the first time it's collected, so replaying a level can't farm coins), how many coins
-## have been spent, the items bought, and the items worn (one per slot).
+## The Store and Locker (see Outfits): every coin found so far, as "level_file#index" (each coin
+## counts once, the first time it's collected, so replaying a level can't farm coins), how many
+## coins have been spent, the items bought, the items worn (one per slot), each item's colours
+## (item id -> its colours, for the ones the player changed) and the letter cap's letter.
 var found_coins: PackedStringArray = []
 var coins_spent: int = 0
 var owned: PackedStringArray = []
 var equipped: PackedStringArray = []
+var item_colors: Dictionary = {}
+var cap_letter: String = Outfits.DEFAULT_LETTER
 ## The level last shown behind the main menu, so the next one is different.
 var menu_level: String = ""
 ## Tests set this to behave as if embedded in the editor's Game tab.
@@ -78,6 +81,14 @@ func _ready() -> void:
 		coins_spent = maxi(int(config.get_value("store", "spent", 0)), 0)
 		owned = _known_items(config.get_value("store", "owned", PackedStringArray()))
 		equipped = _known_items(config.get_value("store", "equipped", PackedStringArray()))
+		var saved_colors: Variant = config.get_value("store", "colors", {})
+		if saved_colors is Dictionary:
+			for id: Variant in saved_colors:
+				var list: Variant = saved_colors[id]
+				if Outfits.ITEMS.has(str(id)) and list is Array and list.size() == Outfits.ITEMS[str(id)]["colors"].size() \
+						and list.all(func(c: Variant) -> bool: return c is Color):
+					item_colors[str(id)] = list
+		cap_letter = _clean_letter(str(config.get_value("store", "letter", Outfits.DEFAULT_LETTER)))
 	_ensure_bus(MUSIC_BUS)
 	_ensure_bus(SFX_BUS)
 	_apply_volume(MUSIC_BUS, music_volume)
@@ -192,7 +203,8 @@ func find_coin(id: String) -> void:
 	_store("store", "found_coins", found_coins)
 
 
-## Buys item `id` and puts it on. False if it's already owned or there aren't enough coins.
+## Buys item `id` (put it on in the Locker). False if it's already owned or there aren't
+## enough coins.
 func buy(id: String) -> bool:
 	var price: int = Outfits.ITEMS[id]["price"]
 	if owned.has(id) or coin_balance() < price:
@@ -201,25 +213,56 @@ func buy(id: String) -> bool:
 	owned.append(id)
 	_store("store", "spent", coins_spent)
 	_store("store", "owned", owned)
-	toggle_wear(id)
+	character_changed.emit()
 	return true
 
 
-## Puts an owned item on (taking off whatever was in its slot), or takes it off.
-func toggle_wear(id: String) -> void:
-	if not owned.has(id):
+## What's worn in `slot` ("hat", "mask" or "outfit"), or "" for nothing.
+func worn(slot: String) -> String:
+	for id in equipped:
+		if Outfits.ITEMS[id]["slot"] == slot:
+			return id
+	return ""
+
+
+## Wears owned item `id` in `slot` instead of what was there; "" takes it off.
+func wear(slot: String, id: String) -> void:
+	if id != "" and (not owned.has(id) or Outfits.ITEMS[id]["slot"] != slot):
 		return
-	var slot: String = Outfits.ITEMS[id]["slot"]
-	var was_on := equipped.has(id)
 	var kept := PackedStringArray()
 	for other in equipped:
 		if Outfits.ITEMS[other]["slot"] != slot:
 			kept.append(other)
-	if not was_on:
+	if id != "":
 		kept.append(id)
 	equipped = kept
 	_store("store", "equipped", equipped)
 	character_changed.emit()
+
+
+## Item `id`'s colours: the player's, or its defaults.
+func colors_for(id: String) -> Array:
+	return item_colors.get(id, Outfits.default_colors(id))
+
+
+func set_item_color(id: String, index: int, color: Color) -> void:
+	var list := colors_for(id).duplicate()
+	list[index] = color
+	item_colors[id] = list
+	_store("store", "colors", item_colors)
+	character_changed.emit()
+
+
+func set_cap_letter(text: String) -> void:
+	cap_letter = _clean_letter(text)
+	_store("store", "letter", cap_letter)
+	character_changed.emit()
+
+
+## One letter or digit, upper case (the default if there's none).
+static func _clean_letter(text: String) -> String:
+	var t := text.strip_edges().substr(0, 1).to_upper()
+	return t if t != "" else Outfits.DEFAULT_LETTER
 
 
 ## Item ids from the settings file, minus any the game doesn't know (the file can be edited).

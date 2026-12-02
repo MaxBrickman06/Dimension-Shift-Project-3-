@@ -1,6 +1,7 @@
 extends SceneTree
-## Headless test for the Store: the item list, coins counting once, buying, wearing (one per
-## slot), the player's outfit models, banking coins in a level, and the Store screen.
+## Headless test for the Store and Locker: the item list, coins counting once, buying (the Store
+## only buys), wearing one item per slot (the Locker), colours and the cap letter, masks replacing
+## the face and locking the face editor, banking coins in a level, and both screens.
 ## Run: godot --headless -s res://tests/store_test.gd
 ## Restores the saved store state when it's done.
 
@@ -14,15 +15,16 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var s := root.get_node("Settings")
-	var saved := [s.found_coins.duplicate(), s.coins_spent, s.owned.duplicate(), s.equipped.duplicate()]
+	var saved := [s.found_coins.duplicate(), s.coins_spent, s.owned.duplicate(), s.equipped.duplicate(), s.item_colors.duplicate(), s.cap_letter]
 	_set_store(s, PackedStringArray(), 0, PackedStringArray(), PackedStringArray())
+	s.item_colors = {}
 
 	print("\n== items ==")
 	var total_price := 0
 	for id: String in Outfits.ITEMS:
 		var item: Dictionary = Outfits.ITEMS[id]
 		total_price += item["price"]
-		_check(item["slot"] in ["hat", "outfit", "mask"] and item["price"] > 0, "%s has a slot and a price" % id)
+		_check(item["slot"] in Outfits.SLOTS and item["price"] > 0, "%s has a slot and a price" % id)
 		var node := Outfits.build(id)
 		_check(node.get_child_count() > 0, "%s builds a model" % id)
 		node.free()
@@ -31,40 +33,65 @@ func _run() -> void:
 		coins_in_game += LevelData.load_file(LevelData.path_for(file)).coins.size()
 	_check(total_price <= coins_in_game, "everything costs %d, the game has %d coins" % [total_price, coins_in_game])
 
-	print("\n== coins and buying ==")
+	print("\n== buying (the Store) ==")
 	s.find_coin("a#0")
 	s.find_coin("a#0")
 	_check(s.coin_balance() == 1, "a coin counts once")
 	_check(not s.buy("top_hat"), "can't buy without enough coins")
-	for i in 30:
+	for i in 40:
 		s.find_coin("b#%d" % i)
-	_check(s.buy("top_hat") and s.coin_balance() == 23 and s.equipped.has("top_hat"), "bought the top hat: paid and wearing it")
-	_check(not s.buy("top_hat") and s.coin_balance() == 23, "can't buy it twice")
-	s.buy("cowboy_hat")
-	_check(s.equipped.has("cowboy_hat") and not s.equipped.has("top_hat"), "one hat at a time")
-	s.buy("tie")
-	_check(s.equipped.has("tie") and s.equipped.has("cowboy_hat"), "a tie and a hat together")
-	s.buy("bowtie")
-	_check(s.equipped.has("bowtie") and not s.equipped.has("tie"), "ties are outfits: one at a time")
-	s.buy("domino_mask")
-	_check(s.equipped.size() == 3, "a hat, an outfit and a mask together (%s)" % s.equipped)
-	s.toggle_wear("tie")
-	s.toggle_wear("tie")
-	_check(not s.equipped.has("tie") and s.owned.has("tie"), "took the tie off (still owned)")
-	s.toggle_wear("viking_hat")
-	_check(not s.equipped.has("viking_hat"), "can't wear what isn't owned")
+	_check(s.buy("top_hat") and s.coin_balance() == 33 and s.owned.has("top_hat"), "bought the top hat (8 coins)")
+	_check(not s.equipped.has("top_hat"), "buying doesn't put it on: that's the Locker's job")
+	_check(not s.buy("top_hat") and s.coin_balance() == 33, "can't buy it twice")
+
+	print("\n== wearing (the Locker) ==")
+	for id in ["cowboy_hat", "tie", "suit", "ninja_mask"]:
+		s.buy(id)
+	s.wear("hat", "top_hat")
+	s.wear("hat", "cowboy_hat")
+	_check(s.worn("hat") == "cowboy_hat" and not s.equipped.has("top_hat"), "one hat at a time")
+	s.wear("outfit", "tie")
+	s.wear("outfit", "suit")
+	_check(s.worn("outfit") == "suit", "ties and suits are both outfits: one at a time")
+	s.wear("mask", "ninja_mask")
+	_check(s.equipped.size() == 3, "a hat, a mask and an outfit together (%s)" % s.equipped)
+	s.wear("hat", "viking_hat")
+	_check(s.worn("hat") == "cowboy_hat", "can't wear what isn't owned")
+	s.wear("hat", "ninja_mask")
+	_check(s.worn("hat") == "cowboy_hat", "can't wear an item in the wrong slot")
+	s.wear("hat", "")
+	_check(s.worn("hat") == "" and s.owned.has("cowboy_hat"), "None takes it off (still owned)")
 	_check(s._known_items(["top_hat", "made_up", "top_hat"]) == PackedStringArray(["top_hat"]), "unknown or repeated items in the file are dropped")
+
+	print("\n== colours and the letter ==")
+	_check(s.colors_for("suit").size() == 3, "the suit has three colours")
+	s.set_item_color("suit", 2, Color.GREEN)
+	_check(s.colors_for("suit")[2] == Color.GREEN and s.colors_for("suit")[0] == Outfits.default_colors("suit")[0], "recolouring one part keeps the others")
+	s.set_cap_letter("  q ")
+	_check(s.cap_letter == "Q", "the cap letter is one capital (%s)" % s.cap_letter)
+	s.set_cap_letter("")
+	_check(s.cap_letter == Outfits.DEFAULT_LETTER, "an empty letter goes back to the default")
+	var cap := Outfits.build("letter_cap", [Color.BLUE], Color.WHITE, "Z")
+	var labels := cap.find_children("*", "Label3D", false, false)
+	_check(labels.size() == 1 and (labels[0] as Label3D).text == "Z", "the letter cap shows its letter")
+	cap.free()
 
 	print("\n== the player wears them ==")
 	var player := (load("res://scenes/player.tscn") as PackedScene).instantiate() as Player
 	root.add_child(player)
 	await process_frame
-	_check(player.get_node("Visual").get_children().filter(func(n: Node) -> bool: return n.is_in_group(&"outfit")).size() == s.equipped.size(), "a new player wears what's equipped")
-	player.apply_outfits(PackedStringArray(["viking_hat", "hero_cape", "ninja_mask"]))
-	await process_frame
 	var worn := player.get_node("Visual").get_children().filter(func(n: Node) -> bool: return n.is_in_group(&"outfit"))
-	_check(worn.size() == 3, "changing the outfit replaces it (%d items)" % worn.size())
+	_check(worn.size() == s.equipped.size(), "a new player wears what's equipped")
 	_check(not player.get_node("Visual/Head/Face").visible, "a mask replaces the face")
+	var suit_node := (worn.filter(func(n: Node) -> bool: return n.name == "suit")[0]) as Node3D
+	var tie_part := suit_node.get_child(2) as MeshInstance3D
+	_check(((tie_part.mesh as PrimitiveMesh).material as StandardMaterial3D).albedo_color == Color.GREEN, "the suit wears its chosen tie colour")
+	player.apply_look("XD", 0, Color(0.2, 0.4, 0.9))
+	player.apply_outfits(PackedStringArray(["ninja_mask"]))
+	await process_frame
+	var mask := player.get_node("Visual").get_children().filter(func(n: Node) -> bool: return n.is_in_group(&"outfit") and not n.is_queued_for_deletion())[0] as Node3D
+	var slit := mask.get_child(1) as MeshInstance3D
+	_check(((slit.mesh as PrimitiveMesh).material as StandardMaterial3D).albedo_color == Color(0.2, 0.4, 0.9), "the ninja mask's eye slit shows the body colour")
 	player.apply_outfits(PackedStringArray(["viking_hat"]))
 	_check(player.get_node("Visual/Head/Face").visible, "the face is back without a mask")
 	player.queue_free()
@@ -93,33 +120,48 @@ func _run() -> void:
 		await process_frame
 
 	print("\n== the Store screen ==")
-	for i in 10:
-		s.find_coin("c#%d" % i)  # 13 coins in all.
+	for i in 3:
+		s.find_coin("c#%d" % i)  # 6 coins in all.
 	var store := StoreMenu.new()
 	root.add_child(store)
 	await process_frame
 	store.open()
-	var buttons: Dictionary = store.get("_item_buttons")
-	_check(buttons.size() == Outfits.ITEMS.size(), "a button per item")
-	_check(not (buttons["tie"] as Button).disabled and (buttons["hero_cape"] as Button).disabled, "affordable items can be bought, the rest are greyed out")
-	(buttons["tie"] as Button).pressed.emit()
-	_check(s.coin_balance() == 9 and s.equipped.has("tie"), "clicking an item buys it and puts it on")
-	_check((buttons["tie"] as Button).text.ends_with("Wearing"), "and shows it's worn")
+	var cards: Dictionary = store.get("_cards")
+	_check(cards.size() == Outfits.ITEMS.size(), "a card per item")
+	_check(not (cards["ball_cap"] as Button).disabled and (cards["suit"] as Button).disabled, "affordable items can be bought, the rest are greyed out")
+	(cards["ball_cap"] as Button).pressed.emit()
+	_check(s.coin_balance() == 3 and s.owned.has("ball_cap") and not s.equipped.has("ball_cap"), "clicking a card buys it, without putting it on")
+	_check((cards["ball_cap"] as Button).disabled, "an owned item can't be bought again")
 	store.queue_free()
 
-	print("\n== a mask locks the face editor ==")
+	print("\n== the Locker ==")
+	s.owned.append("ninja_mask")
 	var character := CharacterMenu.new()
 	root.add_child(character)
 	await process_frame
-	s.owned.append("ninja_mask")
-	s.toggle_wear("ninja_mask")
 	character.open()
+	_check(not character.get("_locker").visible, "the Character screen opens on face and colour")
+	(character.get("_hanger") as Button).pressed.emit()
+	await process_frame
+	var locker: VBoxContainer = character.get("_locker")
+	_check(locker.visible and locker.get_child(0).get_child_count() == 3, "the hanger button opens the Locker: hat, mask and outfit slots")
+	var choices := locker.get_child(2)
+	var ball := choices.get_children().filter(func(b: Node) -> bool: return (b as Button).text == "Ball cap")
+	_check(ball.size() == 1, "the hat slot offers the hats you own")
+	(ball[0] as Button).pressed.emit()
+	await process_frame
+	_check(s.worn("hat") == "ball_cap", "picking it in the Locker puts it on")
+	_check(locker.find_children("*", "ColorPickerButton", true, false).size() == 1, "and offers its colour")
+	s.wear("mask", "ninja_mask")
 	_check(not character.face_edit.editable and character.rotate_button.disabled, "with a mask on, no making a face")
-	s.toggle_wear("ninja_mask")
+	s.wear("mask", "")
 	_check(character.face_edit.editable and not character.rotate_button.disabled, "mask off: faces are back")
 	character.queue_free()
 
 	_set_store(s, saved[0], saved[1], saved[2], saved[3])
+	s.item_colors = saved[4]
+	s._store("store", "colors", saved[4])
+	s.set_cap_letter(saved[5])
 	print("\n=== %s: %d failure(s) ===" % ["PASS" if failures == 0 else "FAIL", failures])
 	quit(1 if failures > 0 else 0)
 

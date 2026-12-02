@@ -7,6 +7,10 @@ extends Control
 ## quarter turn clockwise, like the face customiser in Landfall's Content Warning; and the body
 ## colour (a row of ready-made colours, plus a picker for any other). Everything is saved as soon
 ## as it changes (in user://settings.cfg, by Settings), and used the next time a level starts.
+##
+## The hanger button opens the Locker in place of those controls: a slot each for a hat, a mask
+## and an outfit, showing what's worn. Pick a slot to choose from the items you own for it (bought
+## in the Store) or none, and to recolour what's worn there.
 
 signal closed
 
@@ -23,6 +27,14 @@ var rotate_button: Button
 var color_button: ColorPickerButton
 
 var _preview: Player
+var _title_label: Label
+var _controls: Control
+var _locker: VBoxContainer
+var _hanger: Button
+var _slot: String = "hat"
+## What the Locker's chooser and colour pickers were built for, so recolouring (which refreshes
+## everything) doesn't rebuild a picker while it's open.
+var _locker_key: String = ""
 var _preview_viewport: SubViewport
 var _time: float = 0.0
 
@@ -53,14 +65,23 @@ func _ready() -> void:
 
 	var header := HBoxContainer.new()
 	column.add_child(header)
-	var title := Label.new()
-	title.text = _title()
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override("font_color", UiStyle.ACCENT)
-	header.add_child(title)
+	_title_label = Label.new()
+	_title_label.text = "Character"
+	_title_label.add_theme_font_size_override("font_size", 34)
+	_title_label.add_theme_color_override("font_color", UiStyle.ACCENT)
+	header.add_child(_title_label)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(spacer)
+	_hanger = Button.new()
+	_hanger.icon = load("res://icons/hanger.svg")
+	_hanger.expand_icon = true
+	_hanger.custom_minimum_size = Vector2(150, 44)
+	_hanger.pressed.connect(func() -> void: _show_locker(not _locker.visible))
+	header.add_child(_hanger)
+	var between := Control.new()
+	between.custom_minimum_size = Vector2(10, 0)
+	header.add_child(between)
 	var back := UiStyle.accent(Button.new())
 	back.text = "Back"
 	back.custom_minimum_size = Vector2(110, 0)
@@ -73,20 +94,31 @@ func _ready() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
 	body.add_child(_build_preview())
-	body.add_child(_build_controls())
+	_controls = _build_controls()
+	body.add_child(_controls)
+	_locker = VBoxContainer.new()
+	_locker.add_theme_constant_override("separation", 10)
+	_locker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(_locker)
 
 	_settings().character_changed.connect(_refresh)
 	visible = false
 
 
-func _title() -> String:
-	return "Character"
-
-
 func open() -> void:
-	_refresh()
+	_show_locker(false)
 	visible = true
 	face_edit.grab_focus.call_deferred()
+
+
+## Swaps the face and colour controls for the Locker (or back).
+func _show_locker(on: bool) -> void:
+	_locker.visible = on
+	_controls.visible = not on
+	_title_label.text = "Locker" if on else "Character"
+	_hanger.text = "Face & colour" if on else "Locker"
+	_locker_key = ""
+	_refresh()
 
 
 func close() -> void:
@@ -177,7 +209,7 @@ func _build_controls() -> Control:
 	rotate_button.pressed.connect(func() -> void: _settings().rotate_face())
 	face_row.add_child(rotate_button)
 	box.add_child(_note("Up to %d characters, written on the front of the head. ↻ turns them a quarter turn: try :) or XD turned once." % _settings().FACE_MAX))
-	_mask_note = _note("You're wearing a mask: take it off in the Store to make a face.")
+	_mask_note = _note("You're wearing a mask: take it off in the Locker to make a face.")
 	_mask_note.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
 	box.add_child(_mask_note)
 
@@ -237,7 +269,125 @@ func _refresh() -> void:
 	color_button.color = settings.player_color
 	if _preview != null:
 		_preview.apply_look(settings.face, settings.face_turns, settings.player_color)
-		_preview.apply_outfits(settings.equipped)
+		_preview.apply_outfits(settings.equipped, settings.item_colors, settings.cap_letter)
+	if _locker.visible:
+		_refresh_locker()
+
+
+## The Locker: three slot boxes (what's worn, or None), then for the picked slot the items you
+## own for it, and colour pickers (and the letter) for what's worn there.
+func _refresh_locker() -> void:
+	var settings := _settings()
+	var worn: String = settings.worn(_slot)
+	var key := "%s|%s|%s" % [_slot, worn, ",".join(settings.owned)]
+	var rebuild := key != _locker_key
+	_locker_key = key
+	if rebuild:
+		for child in _locker.get_children():
+			child.queue_free()
+	else:
+		# Only the slot pictures change (colours): swap them in place.
+		var slots := _locker.get_child(0)
+		for i in Outfits.SLOTS.size():
+			var box := slots.get_child(i).get_child(0)
+			box.get_child(0).queue_free()
+			var picture := _slot_picture(Outfits.SLOTS[i])
+			box.add_child(picture)
+			box.move_child(picture, 0)
+		return
+
+	var slots := HBoxContainer.new()
+	slots.add_theme_constant_override("separation", 10)
+	_locker.add_child(slots)
+	for slot in Outfits.SLOTS:
+		var button := Button.new()
+		button.toggle_mode = true
+		button.button_pressed = slot == _slot
+		button.custom_minimum_size = Vector2(118, 132)
+		button.pressed.connect(func() -> void:
+			_slot = slot
+			_refresh())
+		var box := VBoxContainer.new()
+		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 6)
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(_slot_picture(slot))
+		var label := Label.new()
+		label.text = slot.capitalize()
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(label)
+		button.add_child(box)
+		slots.add_child(button)
+
+	_locker.add_child(_heading("Wear a %s" % _slot))
+	var choices := HFlowContainer.new()
+	choices.add_theme_constant_override("h_separation", 6)
+	choices.add_theme_constant_override("v_separation", 6)
+	_locker.add_child(choices)
+	var options: Array[String] = [""]
+	for id in settings.owned:
+		if Outfits.ITEMS[id]["slot"] == _slot:
+			options.append(id)
+	for id in options:
+		var choice := Button.new()
+		choice.text = "None" if id == "" else Outfits.ITEMS[id]["name"]
+		choice.toggle_mode = true
+		choice.button_pressed = id == worn
+		choice.pressed.connect(func() -> void: _settings().wear(_slot, id))
+		choices.add_child(choice)
+	if options.size() == 1:
+		_locker.add_child(_note("You don't own any yet: buy them in the Store (main menu)."))
+
+	if worn != "":
+		var colors: Array = Outfits.ITEMS[worn]["colors"]
+		if not colors.is_empty() or Outfits.ITEMS[worn].has("letter"):
+			_locker.add_child(_heading("Customize"))
+		var row := HFlowContainer.new()
+		row.add_theme_constant_override("h_separation", 10)
+		_locker.add_child(row)
+		for i in colors.size():
+			var label := Label.new()
+			label.text = colors[i][0] + ":"
+			label.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+			row.add_child(label)
+			var picker := ColorPickerButton.new()
+			picker.edit_alpha = false
+			picker.custom_minimum_size = Vector2(70, 34)
+			picker.color = settings.colors_for(worn)[i]
+			picker.color_changed.connect(func(c: Color) -> void: _settings().set_item_color(worn, i, c))
+			row.add_child(picker)
+		if Outfits.ITEMS[worn].has("letter"):
+			var label := Label.new()
+			label.text = "Letter:"
+			label.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+			row.add_child(label)
+			var letter := LineEdit.new()
+			letter.text = settings.cap_letter
+			letter.max_length = 1
+			letter.custom_minimum_size = Vector2(50, 34)
+			letter.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			letter.text_changed.connect(func(t: String) -> void:
+				if t != "":
+					_settings().set_cap_letter(t))
+			row.add_child(letter)
+
+
+## What's worn in `slot`, as a picture, or "None".
+func _slot_picture(slot: String) -> Control:
+	var settings := _settings()
+	var id: String = settings.worn(slot)
+	if id == "":
+		var none := Label.new()
+		none.text = "None"
+		none.custom_minimum_size = Vector2(92, 92)
+		none.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		none.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		none.add_theme_color_override("font_color", UiStyle.TEXT_DIM)
+		return none
+	var picture := Outfits.icon(id, settings.colors_for(id), settings.cap_letter, Vector2i(92, 92))
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return picture
 
 
 func _heading(text: String) -> Label:

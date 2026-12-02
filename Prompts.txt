@@ -276,3 +276,13 @@ should stop the player from making a face. the ties should be treated as outfits
 Here's those skills:
 /ponytail
 
+[2026-12-02] Redesign the shop and items from the Character Customizer design doc; the Locker
+-----------------------------------------------------------------------------------------------
+@"/mnt/user-data/uploads/1ce9afd1-Character_Customizer_Design_Doc.pdf" I want you to redesign the
+shop interface, as well as the items you can buy. I have made sketches of how i want this
+completed. The shop should only allow you to buy items to equip, but they must be equipped in the
+locker found on the character menu, not the shop menu.
+(Attached: a two-page sketch sheet: the storefront Store page with scrolling item cards; the
+Locker on the Character page, opened by a clothes-hanger button, with Hat / Mask / Outfit slots;
+and each item with its cost and which colours can be customized.)
+
