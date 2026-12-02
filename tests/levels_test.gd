@@ -31,7 +31,7 @@ func _run_all() -> void:
 		if arg.begins_with("--only="):
 			for part in arg.trim_prefix("--only=").split(","):
 				only.append(int(part))
-	for n in range(1, 28):
+	for n in range(1, 29):
 		if not only.is_empty() and not only.has(n):
 			continue
 		var file := "level_%02d.json" % n
@@ -452,6 +452,72 @@ func _route_level_27() -> void:  # Overhead: 2D turns top-down inside a field pu
 	await _run_2d(1, "", 200)
 
 
+func _route_level_28() -> void:  # Fault Lines: every mechanic, in a line from the start to the sky.
+	_check_climb("Platform10", "Platform11", false)
+	_check_climb("Platform11", "Platform12")
+	_check_climb("Platform12", "Platform13", false)
+	_check_climb("Platform8", "Platform9")
+	# Ice, then a mid-air flatten onto a bar far behind.
+	await _slide_to(Vector2(0.0, -14.0))
+	await _hop_to(Vector2(5.0, -14.0), "Platform3")
+	await _walk_to(Vector2(7.4, -14.0))
+	await _tap("switch_dimension")
+	await _frames(20)
+	_check(not player.is_flat(), "flattening on the ledge is refused (the bar would be inside you)")
+	await _jump_flatten(0)
+	# A wall: blocked in 2D, round it in 3D.
+	await _run_2d(1, "Platform5", 300)
+	await _push(1, 60)
+	_check(player.global_position.x < 25.5, "the wall blocks the way in 2D (x=%.2f)" % player.global_position.x)
+	await _unflatten()
+	await _walk_to(Vector2(24.5, -6.5))
+	await _walk_to(Vector2(29.5, -6.5))
+	await _flatten(0)
+	# A shuttle far back, under a camera lock.
+	var shuttle := _platform("Platform7")
+	await _wait_for(func() -> bool: return shuttle.global_position.x < 31.7, "the shuttle comes back")
+	await _walk_2d_onto(shuttle)
+	await _wait_for(func() -> bool: return shuttle.global_position.x > 42.3, "the shuttle reaches the far side")
+	_check(main.call("camera_locked"), "the camera is locked on the shuttle")
+	# Honey with the double jump far behind it, up a step, over spikes.
+	await _run_2d(1, "Platform9", 900, true, true)
+	_check(player.has_double_jump, "picked up the double jump in 2D")
+	await _run_2d(1, "Platform10", 300)
+	# The tower: metal, a one-way plank, metal, over the top.
+	await _unflatten()
+	await _walk_to(Vector2(71.3, -6.0))
+	await _tap("switch_dimension")
+	await _settle()
+	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
+	await _run_wrap("Platform11", 400, true)
+	await _run_wrap("Platform12", 400, true)
+	await _run_wrap("Platform13", 400, true)
+	await _run_wrap("^top", 300, true)
+	_check(not player.is_wrapped() and player.floor_round_wall != null, "jumped over the top onto the tower (%s)" % _fmt(player.global_position))
+	# Turn the view to reach the block that only lines up from the side.
+	await _flatten(0)
+	await _run_2d(1, "Platform14", 300)
+	await _rotate(1)
+	await _run_2d(1, "Platform15", 300)
+	await _unflatten()
+	# Up into the field, along the ceiling over its spikes, out of its end onto the landing.
+	await _walk_to(Vector2(95.0, -32.0))
+	Input.action_press("jump")
+	await _wait_for(func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.UP), "the jump reaches the field")
+	Input.action_release("jump")
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform16", "fell up onto the ceiling")
+	await _frames(30)
+	await _move_until(Vector3.FORWARD, func() -> bool: return player.global_position.z < -39.3, "walked along the ceiling to the spikes")
+	Input.action_press("jump")
+	await _move_until(Vector3.FORWARD, func() -> bool: return player.global_position.z < -42.6, "jumped the spikes on the ceiling")
+	Input.action_release("jump")
+	await _move_until(Vector3.FORWARD, func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.DOWN), "walked out of the field")
+	_release_moves()
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform17", "dropped onto the landing")
+	await _frames(30)
+	await _hop_to(Vector2(95.0, -61.0), "")
+
+
 ## Holds the controls that move the player along world direction `dir` (under whatever gravity
 ## and view there is) until `done` is true.
 func _move_until(dir: Vector3, done: Callable, what: String, max_frames: int = 600) -> void:
@@ -506,16 +572,18 @@ func _release_moves() -> void:
 		Input.action_release(a)
 
 
-## Prints three spots spread along the recorded route (at a quarter, half and three quarters of
-## the distance travelled), at the middle of the player's body, as coin positions.
+## Prints coin spots spread evenly along the recorded route (three, at a quarter, half and three
+## quarters of the distance travelled; five for the last three levels, which have five coins), at
+## the middle of the player's body.
 func _print_coin_spots(file: String) -> void:
+	var count := 5 if int(file.get_basename().trim_prefix("level_")) >= 28 else 3
 	var lengths: PackedFloat32Array = [0.0]
 	for i in range(1, _path.size()):
 		var step := _path[i].distance_to(_path[i - 1])
 		lengths.append(lengths[i - 1] + (step if step < 0.5 else 0.0))  # Skip teleports (leaving 2D).
 	var spots: Array = []
-	for f in [0.25, 0.5, 0.75]:
-		var target: float = lengths[lengths.size() - 1] * f
+	for k in count:
+		var target: float = lengths[lengths.size() - 1] * (k + 1.0) / (count + 1.0)
 		var i := 0
 		while lengths[i] < target:
 			i += 1
@@ -589,7 +657,8 @@ func _load(file: String) -> void:
 ## Waits for a switch between 2D and 3D to finish (the camera and, on a round wall, the unroll
 ## animations take real time; headless frames are much faster than that).
 func _settle() -> void:
-	await physics_frame
+	for i in 3:  # Some switches (like popping out over the top of a round wall) start a frame later.
+		await physics_frame
 	for i in 300:
 		if not main.get("_busy"):
 			break
@@ -671,7 +740,11 @@ func _run_wrap(target: String, max_frames: int, double_jump: bool = false) -> vo
 		if target == "^top" and not player.is_wrapped():  # Jumped over the top of the wall.
 			Input.action_release("move_right")
 			await _settle()
-			await _frames(30)
+			for k in 120:  # Still finishing the jump: wait for the landing.
+				if player.is_on_floor():
+					break
+				await physics_frame
+			await _frames(5)
 			reached = player.is_on_floor()
 			break
 		var source := player.wrap_floor_source
