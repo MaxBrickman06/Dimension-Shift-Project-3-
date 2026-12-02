@@ -31,7 +31,7 @@ func _run_all() -> void:
 		if arg.begins_with("--only="):
 			for part in arg.trim_prefix("--only=").split(","):
 				only.append(int(part))
-	for n in range(1, 29):
+	for n in range(1, 30):
 		if not only.is_empty() and not only.has(n):
 			continue
 		var file := "level_%02d.json" % n
@@ -516,6 +516,86 @@ func _route_level_28() -> void:  # Fault Lines: every mechanic, in a line from t
 	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform17", "dropped onto the landing")
 	await _frames(30)
 	await _hop_to(Vector2(95.0, -61.0), "")
+
+
+func _route_level_29() -> void:  # Kaleidoscope: every mechanic, turning every which way.
+	_check_climb("Platform10", "Platform11", false)
+	_check_climb("Platform11", "Platform12")
+	_check_climb("Platform12", "Platform13")
+	# Up the wall in its field, off its side, then a 2D fling east across the spiked pit.
+	await _walk_to(Vector2(0.0, 0.3))
+	Input.action_press("jump")
+	await _wait_for(func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.FORWARD), "jumped into the wall's field")
+	Input.action_release("jump")
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform2", "fell onto the wall")
+	await _frames(30)
+	await _move_until(Vector3.UP, func() -> bool: return player.global_position.y > 16.0, "walked up the wall")
+	await _move_until(Vector3.RIGHT, func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.DOWN), "stepped off the wall's side")
+	_release_moves()
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform3", "landed on the ledge beside the wall")
+	await _frames(40)
+	await _walk_to(Vector2(8.6, 0.0))
+	await _flatten(0)
+	Input.action_press("move_right")
+	await _wait_for(func() -> bool: return player.global_position.x > 9.2, "ran to the ledge's edge")
+	Input.action_press("jump")
+	await _wait_for(func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.RIGHT), "jumped into the east field")
+	_release_moves()
+	await _frames(10)
+	Input.action_release("jump")
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform4", "fell east across the pit onto the landing")
+	# The backstop: a wall in 2D, walked round in 3D.
+	await _push(1, 60)
+	_check(player.global_position.x < 27.0, "the backstop blocks the way in 2D (x=%.2f)" % player.global_position.x)
+	await _unflatten()
+	await _walk_to(Vector2(25.5, 24.0))
+	await _walk_to(Vector2(29.5, 25.0))
+	# The ice runway between camera locks: stop in the gap, turn the view.
+	await _flatten(0)
+	await _run_2d(1, "Platform7", 200)
+	await _walk_2d_to(34.6)
+	Input.action_press("jump")
+	Input.action_press("move_right", 0.45)
+	await _wait_for(func() -> bool: return player.is_on_floor() and _floor_name() == "Platform8", "hopped gently onto the ice")
+	Input.action_release("move_right")
+	Input.action_release("jump")
+	await _tap("rotate_left")
+	await _frames(35)
+	_check(player.flat_axis == Vector3.AXIS_Z, "can't turn at the start of the ice (locked)")
+	await _slide_2d_to(41.5)
+	_check(not main.call("camera_locked"), "stopped in the gap between the locks (x=%.2f)" % player.global_position.x)
+	await _rotate(1)
+	await _run_2d(1, "Platform10", 400)
+	# The tower: the double jump on the wall, honey, a one-way plank, metal, over the top.
+	await _unflatten()
+	await _walk_to(Vector2(61.0, 7.0))
+	await _tap("switch_dimension")
+	await _settle()
+	_check(player.is_wrapped(), "wrapped onto the tower (%s)" % _fmt(player.global_position))
+	await _run_wrap("Platform11", 400, true)
+	_check(player.has_double_jump, "picked up the double jump on the tower")
+	await _run_wrap("Platform12", 400, true)
+	await _run_wrap("Platform13", 400, true)
+	await _run_wrap("^top", 300, true)
+	_check(not player.is_wrapped() and player.floor_round_wall != null, "jumped over the top onto the tower (%s)" % _fmt(player.global_position))
+	# A bar far off lines up with the tower top: flatten in mid-air onto it.
+	rig.yaw = 0.0
+	await _frames(10)
+	await _tap("switch_dimension")
+	await _frames(20)
+	_check(not player.is_flat(), "flattening on the tower top is refused (the bar would be inside you)")
+	await _jump_flatten(0)
+	# The lift up through the one-way plank, off before the spikes.
+	var lift := _platform("Platform15")
+	await _run_2d(1, "Platform14", 100)
+	await _walk_2d_to(74.4)
+	await _wait_for(func() -> bool: return lift.global_position.y < 23.3, "the lift comes down")
+	await _walk_2d_onto(lift)
+	await _wait_for(func() -> bool: return lift.global_position.y > 26.7, "the lift carries us up through the plank")
+	_check(player.floor_platform == lift and not main.get("squished"), "passed up through the one-way plank (%s)" % _fmt(player.global_position))
+	await _walk_2d_to(80.0)
+	_check(_floor_name() == "Platform16" and not main.get("dead"), "stepped off onto the plank before the spikes (%s)" % _fmt(player.global_position))
+	await _run_2d(1, "", 500)
 
 
 ## Holds the controls that move the player along world direction `dir` (under whatever gravity
