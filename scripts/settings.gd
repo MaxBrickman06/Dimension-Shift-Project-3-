@@ -53,6 +53,8 @@ var coins_spent: int = 0
 var owned: PackedStringArray = []
 var equipped: PackedStringArray = []
 var item_colors: Dictionary = {}
+## Level progress: each cleared level's file -> its best clear time in seconds (cleared = listed).
+var best_times: Dictionary = {}
 var cap_letter: String = Outfits.DEFAULT_LETTER
 ## The level last shown behind the main menu, so the next one is different.
 var menu_level: String = ""
@@ -89,6 +91,12 @@ func _ready() -> void:
 						and list.all(func(c: Variant) -> bool: return c is Color):
 					item_colors[str(id)] = list
 		cap_letter = _clean_letter(str(config.get_value("store", "letter", Outfits.DEFAULT_LETTER)))
+		var saved_times: Variant = config.get_value("progress", "best_times", {})
+		if saved_times is Dictionary:
+			for file: Variant in saved_times:
+				var t: Variant = saved_times[file]
+				if (t is float or t is int) and t > 0.0:
+					best_times[str(file)] = float(t)
 	_ensure_bus(MUSIC_BUS)
 	_ensure_bus(SFX_BUS)
 	_apply_volume(MUSIC_BUS, music_volume)
@@ -193,6 +201,31 @@ func reset_character() -> void:
 ## Coins found and not spent.
 func coin_balance() -> int:
 	return found_coins.size() - coins_spent
+
+
+## Records clearing level `file` in `seconds`. True if that's a new best (or the first clear).
+func record_clear(file: String, seconds: float) -> bool:
+	if best_times.has(file) and best_times[file] <= seconds:
+		return false
+	best_times[file] = seconds
+	_store("progress", "best_times", best_times)
+	return true
+
+
+## How many of level `file`'s coins have been found.
+func coins_found_in(file: String) -> int:
+	var prefix := file + "#"
+	var n := 0
+	for id in found_coins:
+		if id.begins_with(prefix):
+			n += 1
+	return n
+
+
+## A clear time as m:ss.cc.
+static func format_time(seconds: float) -> String:
+	var total := int(seconds * 100.0)
+	return "%d:%02d.%02d" % [total / 6000, (total / 100) % 60, total % 100]
 
 
 ## Counts coin `id` ("level_file#index") as found, unless it already was.

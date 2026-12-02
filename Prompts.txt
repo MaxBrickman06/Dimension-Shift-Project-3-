@@ -286,3 +286,10 @@ locker found on the character menu, not the shop menu.
 Locker on the Character page, opened by a clothes-hanger button, with Hat / Mask / Outfit slots;
 and each item with its cost and which colours can be customized.)
 
+[2026-12-02] Level progress on the level select; smooth the round-wall edges
+----------------------------------------------------------------------------
+Next I want you to ad checkmarks next to completed levels, and a counter showing how many coins you
+collected from that level and a best clear time for each level. I also noticed that when
+flattening a cylinder, the platforms at the edge of the screen appear and disappear, can you
+smooth that transition to make it look less buggy
+

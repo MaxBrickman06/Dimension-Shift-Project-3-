@@ -149,6 +149,26 @@ func _level_card(number: int, file_name: String, data: LevelData) -> Control:
 	name_label.add_theme_font_size_override("font_size", 22)
 	names.add_child(name_label)
 
+	# Progress: a checkmark once cleared, this level's coins found, and the best clear time.
+	var best: Variant = Settings.best_times.get(file_name)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
+	if best != null:
+		var check := TextureRect.new()
+		check.texture = load("res://icons/check.svg")
+		check.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		check.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		check.custom_minimum_size = Vector2(34, 34)
+		check.tooltip_text = "Cleared"
+		header.add_child(check)
+	var stats := Label.new()
+	var coins := "Coins %d / %d" % [Settings.coins_found_in(file_name), data.coins.size()]
+	stats.text = "%s   ·   Best %s" % [coins, Settings.format_time(best)] if best != null else "%s   ·   Not cleared yet" % coins
+	stats.add_theme_font_size_override("font_size", 15)
+	stats.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35) if best != null else UiStyle.TEXT_DIM)
+	box.add_child(stats)
+
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 10)
 	box.add_child(buttons)

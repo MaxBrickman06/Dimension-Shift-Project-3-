@@ -69,6 +69,8 @@ var coins_total: int = 0
 @onready var hud: Hud = $HUD
 @onready var pause_menu: PauseMenu = $PauseMenu
 ## Draws round walls unrolled (see Unroll). Created in _ready.
+## Seconds spent playing this attempt (see _physics_process); restarting starts over.
+var play_time: float = 0.0
 var unroll: Unroll
 
 var level: Node3D
@@ -131,8 +133,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	player.view_basis = rig.view_basis()
+	if not _won:
+		play_time += delta  # Stops while paused (the tree is paused) and once you've won.
 	if dead:
 		return
 	# Checked even mid-transition: a platform can come down on you while the view flattens,
@@ -752,15 +756,28 @@ func coin_summary() -> String:
 	return "Coins: %d / %d" % [coins_collected, coins_total]
 
 
+## "Time: 1:23.45", and whether it's a new best, for the level-complete banner. Records the clear
+## (not in playtests).
+func _time_summary() -> String:
+	var text := "Time: %s" % Settings.format_time(play_time)
+	var settings := get_node_or_null("/root/Settings")
+	if settings == null or GameState.playtesting:
+		return text
+	if settings.record_clear(GameState.current_file, play_time):
+		return text + "  ·  New best!"
+	return text + "  ·  Best: %s" % Settings.format_time(settings.best_times[GameState.current_file])
+
+
 func _on_goal_reached() -> void:
 	_won = true
 	_sound("goal", -2.0)
+	var summary := "%s  ·  %s" % [coin_summary(), _time_summary()]
 	if GameState.playtesting:
-		hud.banner("Level complete!\n%s\nEnter: back to the editor  ·  R: play again" % coin_summary())
+		hud.banner("Level complete!\n%s\nEnter: back to the editor  ·  R: play again" % summary)
 	elif GameState.next_file() != "":
-		hud.banner("Level complete!\n%s\nEnter: next level  ·  R: play again  ·  Esc: menu" % coin_summary())
+		hud.banner("Level complete!\n%s\nEnter: next level  ·  R: play again  ·  Esc: menu" % summary)
 	else:
-		hud.banner("You beat every level!\n%s\nEnter: level select  ·  R: play again" % coin_summary())
+		hud.banner("You beat every level!\n%s\nEnter: level select  ·  R: play again" % summary)
 
 
 func _continue_after_win() -> void:

@@ -1,5 +1,6 @@
 extends SceneTree
-## Headless test for the Store and Locker: the item list, coins counting once, buying (the Store
+## Headless test for the Store and Locker, and level progress (best times, coins per level, the
+## level select's checkmarks): the item list, coins counting once, buying (the Store
 ## only buys), wearing one item per slot (the Locker), colours and the cap letter, masks replacing
 ## the face and locking the face editor, banking coins in a level, and both screens.
 ## Run: godot --headless -s res://tests/store_test.gd
@@ -15,7 +16,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var s := root.get_node("Settings")
-	var saved := [s.found_coins.duplicate(), s.coins_spent, s.owned.duplicate(), s.equipped.duplicate(), s.item_colors.duplicate(), s.cap_letter]
+	var saved := [s.found_coins.duplicate(), s.coins_spent, s.owned.duplicate(), s.equipped.duplicate(), s.item_colors.duplicate(), s.cap_letter, s.best_times.duplicate()]
 	_set_store(s, PackedStringArray(), 0, PackedStringArray(), PackedStringArray())
 	s.item_colors = {}
 
@@ -158,7 +159,42 @@ func _run() -> void:
 	_check(character.face_edit.editable and not character.rotate_button.disabled, "mask off: faces are back")
 	character.queue_free()
 
+	print("\n== level progress ==")
+	s.best_times = {}
+	_check(s.record_clear("x.json", 70.5) and s.best_times["x.json"] == 70.5, "a first clear is recorded")
+	_check(not s.record_clear("x.json", 80.0) and s.best_times["x.json"] == 70.5, "a slower clear isn't")
+	_check(s.record_clear("x.json", 65.25) and s.best_times["x.json"] == 65.25, "a faster one is")
+	_check(s.format_time(65.25) == "1:05.25", "times read m:ss.cc (%s)" % s.format_time(65.25))
+	s.found_coins = PackedStringArray(["level_02.json#0", "level_02.json#2", "level_20.json#1"])
+	_check(s.coins_found_in("level_02.json") == 2 and s.coins_found_in("level_20.json") == 1, "coins found are counted per level")
+	var state := root.get_node("GameState")
+	state.current_file = "level_01.json"
+	state.play_data = LevelData.load_file(LevelData.path_for("level_01.json"))
+	var game := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	root.add_child(game)
+	for i in 30:
+		await physics_frame
+	game.call("_on_goal_reached")
+	_check(s.best_times.has("level_01.json") and absf(s.best_times["level_01.json"] - game.get("play_time")) < 0.001,
+		"clearing a level records its time (%s)" % s.best_times.get("level_01.json"))
+	var t: float = game.get("play_time")
+	for i in 10:
+		await physics_frame
+	_check(game.get("play_time") == t, "the clock stops once you've won")
+	game.queue_free()
+	await process_frame
+	var select := (load("res://scenes/level_select.tscn") as PackedScene).instantiate()
+	root.add_child(select)
+	await process_frame
+	var checks := select.find_children("*", "TextureRect", true, false).filter(func(n: Node) -> bool: return (n as TextureRect).tooltip_text == "Cleared")
+	_check(checks.size() == 1, "the level select ticks the one cleared level (%d)" % checks.size())
+	var card_texts := select.find_children("*", "Label", true, false).map(func(n: Node) -> String: return (n as Label).text)
+	_check(card_texts.any(func(t2: String) -> bool: return t2.begins_with("Coins 2 / 3   ·   Not cleared yet")), "level 2's card shows its coins")
+	select.queue_free()
+
 	_set_store(s, saved[0], saved[1], saved[2], saved[3])
+	s.best_times = saved[6]
+	s._store("progress", "best_times", saved[6])
 	s.item_colors = saved[4]
 	s._store("store", "colors", saved[4])
 	s.set_cap_letter(saved[5])

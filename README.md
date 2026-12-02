@@ -259,6 +259,11 @@ are shown at the bottom left. **Settings** opens over the moving background.
 ## Level select and editor
 
 The level select (**Play** on the main menu) shows a card for each level with its number, name and a 3D thumbnail (drawn once when the screen opens).
+Each card also shows your progress: a green **checkmark** once you've cleared the level, how many of its coins
+you've found (`Coins 2 / 3`) and your **best clear time** (`Best 1:05.25`), or "Not cleared yet". The clock
+runs from the start of an attempt to the goal: it stops while paused, keeps going when you fall and respawn,
+and starts over when you restart (R). The level-complete banner shows the time and whether it's a new best.
+Best times are saved in `user://settings.cfg` (section `progress`); playtests in the editor don't count.
 **Play** starts it; **Edit** opens it in the in-game level editor; **+ New level** starts a fresh one.
 **← Menu** (or Esc) goes back to the main menu.
 **Fullscreen** (bottom right) switches to borderless fullscreen; the choice is remembered.
@@ -474,6 +479,7 @@ tools/make_sounds.py        Synthesises every sound and the music from scratch
 scripts/settings_menu.gd    The settings screen (General and Controls pages, key rebinding)
 scripts/character_menu.gd   The Character screen (face text, rotate, colour, live preview) and the Locker
 icons/hanger.svg            The Locker button's clothes-hanger icon
+icons/check.svg             The level select's "cleared" checkmark
 scripts/store_menu.gd       The Store screen (storefront; buys hats, masks and outfits with coins)
 scripts/outfits.gd          The Store's items: names, slots, prices, colours, 3D models and card pictures
 scripts/goal.gd             Level exit
@@ -499,7 +505,7 @@ godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landi
 godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes, one-way
 godot --headless -s res://tests/gravity_test.gd  # gravity fields: ceilings and walls in 3D, turned 2D side views, top-down 2D, falling the wrong way, saving
 godot --headless -s res://tests/character_test.gd  # Character menu: face, rotate, colour, saving, the player wearing it
-godot --headless -s res://tests/store_test.gd      # Store and Locker: coins count once, buying only in the Store, wearing and colours in the Locker, masks
+godot --headless -s res://tests/store_test.gd      # Store and Locker (coins count once, buying, wearing, colours, masks) and level progress (best times, checkmarks)
 godot --headless -s res://tests/audio_test.gd     # sounds: every file loads, each event plays its sound, all on the SFX bus
 godot --headless -s res://tests/wrap_collision_test.gd  # round walls: blocks are solid exactly where they appear on screen (both views)
 godot --headless -s res://tests/unroll_test.gd   # flat round walls: the bend, converting every shader and material, opening and closing
