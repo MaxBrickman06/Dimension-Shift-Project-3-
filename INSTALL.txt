@@ -1,0 +1,174 @@
+DIMENSION SHIFT - how to get the current version
+=================================================
+
+Current version: 2 Dec 2026 (level progress, smoother round walls)
+See "What's new" at the bottom for what changed.
+
+You don't need Godot or any other software to play. Pick your computer below.
+
+Where the downloads live: the "INSTALL" branch of the GitHub repository
+  https://github.com/MaxBrickman06/Dimension-Shift-Project-3-/tree/INSTALL
+holds the ready-to-install zips, one for Windows and one for Mac. It always has
+the current version, so the links below never change.
+
+
+WINDOWS (10 or 11, 64-bit)
+--------------------------
+Download
+  1. Click this link (or paste it into your browser) and the download starts:
+       https://github.com/MaxBrickman06/Dimension-Shift-Project-3-/raw/INSTALL/DimensionShift_Windows.zip
+     (Or: open the repository on GitHub, switch the branch menu from "main"
+     to "INSTALL", click "DimensionShift_Windows.zip", then the download
+     button on the right.)
+  2. You now have "DimensionShift_Windows.zip" in your Downloads folder.
+
+Install
+  3. Right-click the zip and choose "Extract All", then "Extract".
+  4. In the new folder, double-click "DimensionShift_Setup.exe".
+  5. If Windows says "Windows protected your PC", click "More info", then
+     "Run anyway". (It says this because the game isn't from a paid,
+     registered publisher. It's safe.)
+  6. Click "Next" / "Install". No admin password is needed.
+  7. Leave "Play Dimension Shift now" ticked and click "Finish".
+     From now on, double-click the "Dimension Shift" icon on your desktop
+     (it's also in the Start menu).
+
+Update to a newer version
+  Download the zip again from the same link and install it the same way. It replaces the old
+  version, and your settings, controls and edited levels are kept.
+
+Uninstall
+  Start menu > Settings > Apps > Installed apps > "Dimension Shift" > "..." >
+  Uninstall. (Or Start menu > Dimension Shift > "Uninstall Dimension Shift".)
+  The desktop icon and Start menu entry are removed too.
+
+
+MAC (Apple Silicon or Intel)
+----------------------------
+Download
+  1. Click this link (or paste it into your browser) and the download starts:
+       https://github.com/MaxBrickman06/Dimension-Shift-Project-3-/raw/INSTALL/DimensionShift_Mac.zip
+     (Or: open the repository on GitHub, switch the branch menu from "main"
+     to "INSTALL", click "DimensionShift_Mac.zip", then the download button
+     on the right.)
+  2. You now have "DimensionShift_Mac.zip" in your Downloads folder.
+
+Install
+  3. Double-click the zip to unzip it (Safari may have done this already).
+     You'll get "Dimension Shift.app".
+  4. Drag "Dimension Shift.app" into your Applications folder.
+  5. Double-click it. The first time, macOS blocks it because the game isn't
+     from a paid, registered Apple developer. To allow it (only once):
+       macOS 15 Sequoia or newer: click "Done", open System Settings >
+         Privacy & Security, scroll down, click "Open Anyway", enter your
+         password, then click "Open".
+       macOS 14 Sonoma or older: right-click (or Control-click) the app,
+         choose "Open", then click "Open" again.
+  6. If macOS ever says the app "is damaged", it isn't. Open Terminal
+     (Applications > Utilities > Terminal), paste this and press Return:
+         xattr -cr "/Applications/Dimension Shift.app"
+     then open the game again.
+
+Update to a newer version
+  Download the zip again from the same link, unzip it, drag the new app into Applications and
+  choose "Replace". Your settings and edited levels are kept.
+
+Uninstall
+  Drag "Dimension Shift.app" from Applications to the Trash.
+
+
+PLAYING FROM THE SOURCE CODE (for developers)
+---------------------------------------------
+  1. Install Godot 4.7 from godotengine.org.
+  2. Download this repository (GitHub > Code > Download ZIP) and unzip it,
+     or run: git pull   in your existing copy.
+  3. Open Godot, click "Import", choose project.godot, then press F5.
+
+
+CONTROLS (change them any time in Settings > Controls)
+------------------------------------------------------
+  Move: WASD or arrow keys          Jump: Space
+  Switch 2D / 3D: F (or right-click / Tab)
+  Turn the 2D view: Q / E           Restart level: R
+  Fullscreen: F11 (fn+F11 on most Mac keyboards)     Pause: Esc
+
+
+WHAT'S NEW
+----------
+2 Dec 2026
+  - The level select shows your progress on each level: a checkmark once
+    you've cleared it, how many of its coins you've found, and your best
+    clear time. Finishing a level shows your time and any new best.
+  - Flat round walls: platforms near the left and right edges of the strip
+    no longer flicker in and out. They fade smoothly as they go round the
+    back of the tower and come back on the other side.
+  - The Store (main menu): spend the coins you collect on hats, masks and
+    outfits. Each coin counts once, so replaying a level doesn't earn more.
+  - The Locker (Character screen, hanger button): wear what you bought, one
+    hat, one mask and one outfit at a time, and change their colours. A mask
+    covers your face.
+  - Smoother: the level select draws its level pictures once instead of every
+    frame, and running round a tower in the flat view does much less work
+    each frame.
+  - Three new levels to finish the game: 28 "Fault Lines", 29
+    "Kaleidoscope" and 30 "Dimension Shift". Each uses every mechanic in
+    the game and has 5 coins to find instead of 3.
+  - Every level has a new name (level 1 is now "Starting Line", the old
+    "Grand Finale" is "Summit", and so on).
+  - Far fewer signs. Only the first five levels and the level that
+    introduces something new explain it; elsewhere there's at most a line
+    of flavor text, so you work the levels out yourself.
+  - Round walls now unroll into a flat 2D strip. When you flatten onto a
+    tower, its curved surface opens out flat and the world stretches with
+    it, so you can see every ledge around the tower at once. The far side
+    of the tower is at the left and right edges. Prefer the old curved
+    view? Settings > Flat round walls turns it off.
+  - Level 21 (Honeycomb) can be finished now. The blue metal ledge was
+    too high to reach from the honey ledge below it, even with the double
+    jump, and so was the plank further up. The top half of the tower is
+    lower, so each climb out of honey is comfortable with a double jump.
+  - Level 24 (Grand Finale) had the same too-high step from its honey
+    ledge, fixed the same way.
+
+1 Dec 2026
+  - The downloads are rebuilt from the current version. The ones before
+    were made before sound was added, so they had no sound effects or
+    music. If your game is silent, download and install it again (your
+    settings and edited levels are kept).
+
+25 Nov 2026 (later)
+  - Round walls: blocks are solid exactly where you see them. You no longer
+    bump into (or stand on) invisible parts of blocks far out from the tower.
+  - Ice and honey are much stronger: ice is far more slippery (and faster),
+    honey grabs you when you land, slows you right down and barely lets you
+    jump.
+  - Sound effects! Wind, jumps, landings, ice and honey, moving platforms,
+    fields, coins, the power-up, the goal, spikes, squishing and falling.
+    Settings > Sound effects sets how loud they are.
+  - Calm background music ("Floating Islands", made for the game).
+    Settings > Music sets how loud it is (all the way down turns it off).
+
+25 Nov 2026 (install update)
+  - The game downloads now come straight from GitHub (the "INSTALL" branch)
+    instead of Google Drive. Same installers, same steps after downloading.
+
+25 Nov 2026
+  - Platforms can now be grass (grass and dirt layers, with grass tufts and
+    flowers), metal beams or brick with vines. Pick the look and colours in
+    the level editor ("Material", "Grass", "Dirt").
+  - Every built-in level got the new looks: grass for most platforms (golden
+    grass for the goals), brick for walls and pillars, metal beams for
+    moving platforms, planks and long bridges.
+  - Ice now has scratches and frozen bubbles; honey has bubbles and blobs.
+  - Spikes are grey steel with a shine on each point (still deadly!).
+  - Coins are gold with a raised rim, an inner ring and a diamond.
+  - A new sky everywhere: blue, with puffy clouds (above and below the
+    levels) and a sun with rays.
+  - Camera lock fields are a red zone that makes everything seen through it
+    ripple, like the heat above a fire.
+  - Your character now has a head with a face. Main menu > Character: type
+    up to 3 characters for the face, turn it with the rotate button, and
+    pick a colour. It's saved and used in every level.
+  - Gravity fields: purple boxes of arrows that change which way gravity
+    pulls (walk on walls and ceilings; in 2D, gravity into the screen makes a
+    top-down maze). Three new levels (25-27) use them.
