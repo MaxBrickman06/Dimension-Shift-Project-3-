@@ -12,33 +12,33 @@ fields: in 3D (ceilings and walls), in a 2D side view, and top-down 2D.
 
 | # | Name | Teaches |
 |---|---|---|
-| 1 | First Steps | Moving, jumping and the camera, all in plain 3D |
-| 2 | Flatten | F flattens the world: a gap far too wide in 3D closes in 2D |
-| 3 | Stairs | Platforms scattered in depth line up into a staircase; F again returns to 3D |
-| 4 | Walls | In 2D a wall blocks you across all of depth, so step back into 3D and walk around it |
-| 5 | Pillars | Walls work both ways: distant pillars become ledges in 2D (plus two walls to get around) |
-| 6 | Pick a Side | The 2D view faces wherever the camera faces: turn first, then flatten |
-| 7 | Rotate | Q / E rotate the view while staying in 2D, crossing gaps that close from different sides |
-| 8 | Sidestep | Rotating to look from the side slips you past a wall without leaving 2D |
-| 9 | Leap | You can't flatten into something, so jump and flatten in mid-air to land on top of it |
-| 10 | Dimension Shift | Everything at once: mid-air flatten, a wall, rotating, and stairs |
-| 11 | Round Wall | F next to a round wall wraps you onto its curved surface; floating blocks line up into stairs around it. The start platform runs right under the wall, so there are no gaps beside it to fall into |
-| 12 | On the Move | Moving platforms: ride a shuttle across a gap far too wide to jump, then a lift up to the goal |
-| 13 | Thin Ice | Ice keeps you sliding: ease off early on an L-shaped ice bridge, then jump the gap at the end. A tall pillar in the corner of the L blocks every 2D shortcut, so it has to be done on foot |
-| 14 | Honey Trap | Honey is too sticky to jump up the step at its end, so flatten and hop across distant blocks instead |
-| 15 | Spike Garden | Spikes + 2D + one-way planks: cross a spike bed on distant stones (in 2D, spikes anywhere in line hurt too), then climb a stack of one-way planks by standing under each and jumping up through it, since the goal block is too high to jump |
-| 16 | Lockdown | Camera locks + moving platforms: flatten before the red lock box, ride a shuttle far back in depth across in 2D, then step back into 3D to get round a wall |
-| 17 | Second Wind | Double jump + honey + spikes: flatten to line up with a power-up far back in depth, then double jump off honey (which doesn't weaken the second jump) and over a spiked pit |
-| 18 | Frozen Tower | Round wall + ice + spikes: wrap onto a tall tower and climb a spiral of far-off ledges, some icy, with spikes under the gaps |
-| 19 | Going Up | Lift + one-way plank + spikes: ride a lift up through a one-way plank and step off before the ceiling spikes, then cross in 2D |
-| 20 | Turning Point | Ice + camera locks + rotate + spikes: slide to a stop in the one unlocked gap on an ice runway, turn the view there, and follow the path that lines up |
-| 21 | Honeycomb | Round wall + honey + double jump + one-way: every step up the tower needs a double jump, honey ledges included, and one ledge is a one-way plank you jump up through |
-| 22 | Carousel | Round wall + moving platforms + spikes: on the wall, a shuttle swings you round the tower and a lift carries you up, over spikes the whole way |
-| 23 | Gauntlet | Moving spikes + camera lock + double jump: in a locked 2D corridor, dash under spiked crushers far back in depth, then double jump a spiked pit |
-| 24 | Grand Finale | Everything: an ice slide, a tower climb (double jump, honey, one-way) and a jump over its top, then a 2D run with a shuttle through a camera lock, over spikes, up a one-way plank |
-| 25 | Upside Down | Gravity fields: jump up into a purple field that pulls up, walk along the ceiling (jumping now goes "down", over ceiling spikes), then walk out of the field's end and drop onto a landing far too high to jump to |
-| 26 | Sideways | A field pulling north lets you walk up a wall; step off its side onto a high ledge. Then flatten: a field far back in depth pulls east, so jump into it and fall sideways across a pit (walking in drops you onto spikes) into a backstop |
-| 27 | Bird's-Eye View | In 2D, a field far back pulls into the screen, so 2D turns top-down: weave up a maze of side-on bars and past spikes, then walk out of its right side and drop onto the goal |
+| 1 | Starting Line | Moving, jumping and the camera, all in plain 3D |
+| 2 | Paper Thin | F flattens the world: a gap far too wide in 3D closes in 2D |
+| 3 | Hidden Staircase | Platforms scattered in depth line up into a staircase; F again returns to 3D |
+| 4 | Brick by Brick | In 2D a wall blocks you across all of depth, so step back into 3D and walk around it |
+| 5 | Columns | Walls work both ways: distant pillars become ledges in 2D (plus two walls to get around) |
+| 6 | Point of View | The 2D view faces wherever the camera faces: turn first, then flatten |
+| 7 | Quarter Turn | Q / E rotate the view while staying in 2D, crossing gaps that close from different sides |
+| 8 | Slip Through | Rotating to look from the side slips you past a wall without leaving 2D |
+| 9 | Mid-Air Fold | You can't flatten into something, so jump and flatten in mid-air to land on top of it |
+| 10 | Crossroads | Everything at once: mid-air flatten, a wall, rotating, and stairs |
+| 11 | Lighthouse | F next to a round wall wraps you onto its curved surface; floating blocks line up into stairs around it. The start platform runs right under the wall, so there are no gaps beside it to fall into |
+| 12 | Ferry | Moving platforms: ride a shuttle across a gap far too wide to jump, then a lift up to the goal |
+| 13 | Frostbite | Ice keeps you sliding: ease off early on an L-shaped ice bridge, then jump the gap at the end. A tall pillar in the corner of the L blocks every 2D shortcut, so it has to be done on foot |
+| 14 | Sticky Situation | Honey is too sticky to jump up the step at its end, so flatten and hop across distant blocks instead |
+| 15 | Briar Patch | Spikes + 2D + one-way planks: cross a spike bed on distant stones (in 2D, spikes anywhere in line hurt too), then climb a stack of one-way planks by standing under each and jumping up through it, since the goal block is too high to jump |
+| 16 | Red Tape | Camera locks + moving platforms: flatten before the red lock box, ride a shuttle far back in depth across in 2D, then step back into 3D to get round a wall |
+| 17 | Updraft | Double jump + honey + spikes: flatten to line up with a power-up far back in depth, then double jump off honey (which doesn't weaken the second jump) and over a spiked pit |
+| 18 | Icicle Spire | Round wall + ice + spikes: wrap onto a tall tower and climb a spiral of far-off ledges, some icy, with spikes under the gaps |
+| 19 | Elevator Pitch | Lift + one-way plank + spikes: ride a lift up through a one-way plank and step off before the ceiling spikes, then cross in 2D |
+| 20 | Black Ice | Ice + camera locks + rotate + spikes: slide to a stop in the one unlocked gap on an ice runway, turn the view there, and follow the path that lines up |
+| 21 | Beehive | Round wall + honey + double jump + one-way: every step up the tower needs a double jump, honey ledges included, and one ledge is a one-way plank you jump up through |
+| 22 | Merry-Go-Round | Round wall + moving platforms + spikes: on the wall, a shuttle swings you round the tower and a lift carries you up, over spikes the whole way |
+| 23 | Crusher Alley | Moving spikes + camera lock + double jump: in a locked 2D corridor, dash under spiked crushers far back in depth, then double jump a spiked pit |
+| 24 | Summit | Everything: an ice slide, a tower climb (double jump, honey, one-way) and a jump over its top, then a 2D run with a shuttle through a camera lock, over spikes, up a one-way plank |
+| 25 | Ceiling Walk | Gravity fields: jump up into a purple field that pulls up, walk along the ceiling (jumping now goes "down", over ceiling spikes), then walk out of the field's end and drop onto a landing far too high to jump to |
+| 26 | Wall Run | A field pulling north lets you walk up a wall; step off its side onto a high ledge. Then flatten: a field far back in depth pulls east, so jump into it and fall sideways across a pit (walking in drops you onto spikes) into a backstop |
+| 27 | Overhead | In 2D, a field far back pulls into the screen, so 2D turns top-down: weave up a maze of side-on bars and past spikes, then walk out of its right side and drop onto the goal |
 
 `tests/levels_test.gd` plays through every built-in level with simulated input, so each one is known to be solvable,
 and checks that its route picks up every coin. On the double-jump towers (levels 21 and 24) it also works out from the

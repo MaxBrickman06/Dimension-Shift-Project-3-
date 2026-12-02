@@ -254,3 +254,12 @@ idea to flatten out the cylinder view and map it to a rectangle, granting the pl
 view of what is wrapped around the cylinder. graphically this can look like the surface of the
 cylinder flattening to a plane and the world stretching with it.
 
+[2026-12-02] Three all-mechanics levels, rename every level, trim the signs
+----------------------------------------------------------------------------
+Everything looks great, I want you to add 3 levels that use every introduced mechanic. Also,
+rename all of the existing levels and remove as many of the sign posts as you can. I want the
+tutorial levels at the beginning to be the only ones with floating text. you can add some flavor
+text here and there, but the only instruction should be in the first few levels and then the
+level a new mechanic is introduced, no other time. The last 3 levels should utilize all mechanics
+and have 5 coins each instead of 3.
+

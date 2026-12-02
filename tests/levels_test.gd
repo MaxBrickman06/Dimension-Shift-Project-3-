@@ -55,24 +55,24 @@ func _run_all() -> void:
 
 # --- Routes ------------------------------------------------------------------------------------
 
-func _route_level_01() -> void:  # First Steps: plain 3D jumping.
+func _route_level_01() -> void:  # Starting Line: plain 3D jumping.
 	await _hop_to(Vector2(0, -7), "Platform2")
 	await _hop_to(Vector2(0, -12), "Platform3")
 	await _hop_to(Vector2(5, -12), "Platform4")
 	await _hop_to(Vector2(10, -12), "")
 
 
-func _route_level_02() -> void:  # Flatten: one gap that only closes in 2D.
+func _route_level_02() -> void:  # Paper Thin: one gap that only closes in 2D.
 	await _flatten(0)
 	await _run_2d(1, "", 300)
 
 
-func _route_level_03() -> void:  # Stairs.
+func _route_level_03() -> void:  # Hidden Staircase.
 	await _flatten(0)
 	await _run_2d(1, "", 900)
 
 
-func _route_level_04() -> void:  # Walls.
+func _route_level_04() -> void:  # Brick by Brick.
 	await _flatten(0)
 	await _run_2d(1, "Platform2", 300)
 	await _push(1, 60)
@@ -83,7 +83,7 @@ func _route_level_04() -> void:  # Walls.
 	await _run_2d(1, "", 300)
 
 
-func _route_level_05() -> void:  # Pillars (walls + distant pillars as ledges).
+func _route_level_05() -> void:  # Columns (walls + distant pillars as ledges).
 	await _flatten(0)
 	await _run_2d(1, "Platform2", 300)
 	await _push(1, 60)
@@ -100,7 +100,7 @@ func _route_level_05() -> void:  # Pillars (walls + distant pillars as ledges).
 	await _run_2d(1, "", 300)
 
 
-func _route_level_06() -> void:  # Pick a Side: flatten facing west, then facing north.
+func _route_level_06() -> void:  # Point of View: flatten facing west, then facing north.
 	await _flatten(1)
 	await _run_2d(1, "Platform2", 300)
 	await _unflatten()
@@ -108,7 +108,7 @@ func _route_level_06() -> void:  # Pick a Side: flatten facing west, then facing
 	await _run_2d(1, "", 300)
 
 
-func _route_level_07() -> void:  # Rotate.
+func _route_level_07() -> void:  # Quarter Turn.
 	await _flatten(0)
 	await _run_2d(1, "Platform2", 300)
 	await _rotate(1)
@@ -121,7 +121,7 @@ func _route_level_07() -> void:  # Rotate.
 	await _run_2d(1, "", 300)
 
 
-func _route_level_08() -> void:  # Sidestep: rotate to slip past a wall.
+func _route_level_08() -> void:  # Slip Through: rotate to slip past a wall.
 	await _flatten(0)
 	await _run_2d(1, "Platform2", 300)
 	await _push(1, 60)
@@ -133,7 +133,7 @@ func _route_level_08() -> void:  # Sidestep: rotate to slip past a wall.
 	await _run_2d(1, "", 300)
 
 
-func _route_level_09() -> void:  # Leap: flatten in mid-air.
+func _route_level_09() -> void:  # Mid-Air Fold: flatten in mid-air.
 	await _tap("switch_dimension")
 	await _frames(20)
 	_check(not player.is_flat(), "flattening on the ground is refused")
@@ -141,7 +141,7 @@ func _route_level_09() -> void:  # Leap: flatten in mid-air.
 	await _run_2d(1, "", 400)
 
 
-func _route_level_10() -> void:  # Dimension Shift: everything.
+func _route_level_10() -> void:  # Crossroads: everything.
 	await _tap("switch_dimension")
 	await _frames(20)
 	_check(not player.is_flat(), "flattening on the ground is refused")
@@ -158,7 +158,7 @@ func _route_level_10() -> void:  # Dimension Shift: everything.
 	await _run_2d(1, "", 400)
 
 
-func _route_level_11() -> void:  # Round Wall: wrap onto a tower and climb blocks lined up with it.
+func _route_level_11() -> void:  # Lighthouse: wrap onto a tower and climb blocks lined up with it.
 	await _walk_to(Vector2(0.0, 4.4))
 	await _tap("switch_dimension")
 	await _settle()
@@ -169,7 +169,7 @@ func _route_level_11() -> void:  # Round Wall: wrap onto a tower and climb block
 	await _run_wrap("", 300)
 
 
-func _route_level_12() -> void:  # On the Move: ride a shuttle across a gap, then a lift up.
+func _route_level_12() -> void:  # Ferry: ride a shuttle across a gap, then a lift up.
 	var shuttle := _platform("Platform2")
 	var lift := _platform("Platform4")
 	await _wait_for(func() -> bool: return shuttle.global_position.x < 4.8, "the shuttle comes to the start")
@@ -184,7 +184,7 @@ func _route_level_12() -> void:  # On the Move: ride a shuttle across a gap, the
 	await _hop_to(Vector2(24.5, 0.0), "")
 
 
-func _route_level_13() -> void:  # Thin Ice: brake early on an ice bridge, then turn and jump.
+func _route_level_13() -> void:  # Frostbite: brake early on an ice bridge, then turn and jump.
 	# No 2D shortcut: the pillar blocks running straight to the goal facing north...
 	await _flatten(0)
 	await _push(1, 150)
@@ -206,14 +206,14 @@ func _route_level_13() -> void:  # Thin Ice: brake early on an ice bridge, then 
 	await _hop_to(Vector2(12.0, -14.0), "")
 
 
-func _route_level_14() -> void:  # Honey Trap: skip the honey by flattening onto distant blocks.
+func _route_level_14() -> void:  # Sticky Situation: skip the honey by flattening onto distant blocks.
 	await _flatten(0)
 	await _run_2d(1, "Platform4", 200, true)
 	await _run_2d(1, "", 500, true)
 
 
 
-func _route_level_15() -> void:  # Spike Garden: 2D over spikes on distant stones, one-way planks up.
+func _route_level_15() -> void:  # Briar Patch: 2D over spikes on distant stones, one-way planks up.
 	await _flatten(0)
 	await _run_2d(1, "Platform5", 600)
 	# The goal block is a wall far too high to jump from here...
@@ -234,7 +234,7 @@ func _route_level_15() -> void:  # Spike Garden: 2D over spikes on distant stone
 
 
 
-func _route_level_16() -> void:  # Lockdown: flatten before the lock, ride a distant shuttle, walk round a wall.
+func _route_level_16() -> void:  # Red Tape: flatten before the lock, ride a distant shuttle, walk round a wall.
 	var shuttle := _platform("Platform3")
 	await _walk_to(Vector2(4.5, 1.5))
 	await _tap("switch_dimension")
@@ -255,7 +255,7 @@ func _route_level_16() -> void:  # Lockdown: flatten before the lock, ride a dis
 
 
 
-func _route_level_17() -> void:  # Second Wind: grab the double jump in 2D, then double jump off honey.
+func _route_level_17() -> void:  # Updraft: grab the double jump in 2D, then double jump off honey.
 	_check(not player.has_double_jump, "no double jump at the start")
 	await _flatten(0)
 	await _run_2d(1, "Platform3", 600, true, true)
@@ -264,7 +264,7 @@ func _route_level_17() -> void:  # Second Wind: grab the double jump in 2D, then
 
 
 
-func _route_level_18() -> void:  # Frozen Tower: a spiral of ice and stone ledges around a round wall.
+func _route_level_18() -> void:  # Icicle Spire: a spiral of ice and stone ledges around a round wall.
 	await _walk_to(Vector2(0.0, 4.4))
 	await _tap("switch_dimension")
 	await _settle()
@@ -275,7 +275,7 @@ func _route_level_18() -> void:  # Frozen Tower: a spiral of ice and stone ledge
 
 
 
-func _route_level_19() -> void:  # Going Up: ride a lift up through a one-way plank, step off, then 2D.
+func _route_level_19() -> void:  # Elevator Pitch: ride a lift up through a one-way plank, step off, then 2D.
 	var lift := _platform("Platform2")
 	await _wait_for(func() -> bool: return lift.global_position.y < 0.2, "the lift comes down")
 	await _walk_onto(lift)
@@ -288,7 +288,7 @@ func _route_level_19() -> void:  # Going Up: ride a lift up through a one-way pl
 
 
 
-func _route_level_20() -> void:  # Turning Point: slide to a stop on ice between two locks, then turn.
+func _route_level_20() -> void:  # Black Ice: slide to a stop on ice between two locks, then turn.
 	await _flatten(0)
 	await _run_2d(1, "Platform2", 200)
 	# Ice is very slippery: get onto it slowly, or you slide straight through the gap.
@@ -308,7 +308,7 @@ func _route_level_20() -> void:  # Turning Point: slide to a stop on ice between
 
 
 
-func _route_level_21() -> void:  # Honeycomb: double jumps up a tower of honey ledges and a one-way plank.
+func _route_level_21() -> void:  # Beehive: double jumps up a tower of honey ledges and a one-way plank.
 	_check_climb("Platform1", "Platform2")
 	_check_climb("Platform2", "Platform3")
 	_check_climb("Platform3", "Platform4")
@@ -325,7 +325,7 @@ func _route_level_21() -> void:  # Honeycomb: double jumps up a tower of honey l
 
 
 
-func _route_level_22() -> void:  # Carousel: ride a shuttle round a round wall, then a lift up it.
+func _route_level_22() -> void:  # Merry-Go-Round: ride a shuttle round a round wall, then a lift up it.
 	var shuttle := _platform("Platform3")
 	var lift := _platform("Platform5")
 	await _walk_to(Vector2(0.0, 3.9))
@@ -353,7 +353,7 @@ func _route_level_22() -> void:  # Carousel: ride a shuttle round a round wall, 
 	await _run_wrap("", 300)
 
 
-func _route_level_23() -> void:  # Gauntlet: in a locked 2D corridor, time runs under spiked crushers, then double jump a pit.
+func _route_level_23() -> void:  # Crusher Alley: in a locked 2D corridor, time runs under spiked crushers, then double jump a pit.
 	var crusher_1 := _platform("Platform3")
 	var crusher_2 := _platform("Platform4")
 	await _flatten(0)
@@ -367,7 +367,7 @@ func _route_level_23() -> void:  # Gauntlet: in a locked 2D corridor, time runs 
 
 
 
-func _route_level_24() -> void:  # Grand Finale: ice, a tower climb with double jumps, then a long 2D run.
+func _route_level_24() -> void:  # Summit: ice, a tower climb with double jumps, then a long 2D run.
 	_check_climb("Platform3", "Platform4", false)
 	_check_climb("Platform4", "Platform5", false)
 	_check_climb("Platform5", "Platform6", false)
@@ -394,7 +394,7 @@ func _route_level_24() -> void:  # Grand Finale: ice, a tower climb with double 
 	await _run_2d(1, "", 400)
 
 
-func _route_level_25() -> void:  # Upside Down: jump into an up field, walk the ceiling over spikes, drop off the end.
+func _route_level_25() -> void:  # Ceiling Walk: jump into an up field, walk the ceiling over spikes, drop off the end.
 	await _walk_to(Vector2(0.0, -3.0))
 	Input.action_press("jump")
 	await _wait_for(func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.UP), "the jump reaches the field")
@@ -412,7 +412,7 @@ func _route_level_25() -> void:  # Upside Down: jump into an up field, walk the 
 	await _hop_to(Vector2(0.0, -32.0), "")
 
 
-func _route_level_26() -> void:  # Sideways: walk up a wall, step off its side, then a 2D fling east.
+func _route_level_26() -> void:  # Wall Run: walk up a wall, step off its side, then a 2D fling east.
 	await _walk_to(Vector2(0.0, 0.3))
 	Input.action_press("jump")
 	await _wait_for(func() -> bool: return player.gravity_dir.is_equal_approx(Vector3.FORWARD), "jumped into the wall's field")
@@ -438,7 +438,7 @@ func _route_level_26() -> void:  # Sideways: walk up a wall, step off its side, 
 	await _run_2d(1, "", 200)
 
 
-func _route_level_27() -> void:  # Bird's-Eye View: 2D turns top-down inside a field pulling into the screen.
+func _route_level_27() -> void:  # Overhead: 2D turns top-down inside a field pulling into the screen.
 	await _flatten(0)
 	Input.action_press("jump")
 	await _wait_for(func() -> bool: return player.is_top_down(), "jumped up into the field: top-down")

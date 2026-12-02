@@ -96,6 +96,8 @@ CONTROLS (change them any time in Settings > Controls)
 WHAT'S NEW
 ----------
 2 Dec 2026
+  - Every level has a new name (level 1 is now "Starting Line", the old
+    "Grand Finale" is "Summit", and so on).
   - Round walls now unroll into a flat 2D strip. When you flatten onto a
     tower, its curved surface opens out flat and the world stretches with
     it, so you can see every ledge around the tower at once. The far side
