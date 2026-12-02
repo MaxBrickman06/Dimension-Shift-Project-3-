@@ -18,6 +18,7 @@ const SWATCHES: Array[Color] = [
 ]
 
 var face_edit: LineEdit
+var _mask_note: Label
 var rotate_button: Button
 var color_button: ColorPickerButton
 
@@ -53,7 +54,7 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	column.add_child(header)
 	var title := Label.new()
-	title.text = "Character"
+	title.text = _title()
 	title.add_theme_font_size_override("font_size", 34)
 	title.add_theme_color_override("font_color", UiStyle.ACCENT)
 	header.add_child(title)
@@ -76,6 +77,10 @@ func _ready() -> void:
 
 	_settings().character_changed.connect(_refresh)
 	visible = false
+
+
+func _title() -> String:
+	return "Character"
 
 
 func open() -> void:
@@ -172,6 +177,9 @@ func _build_controls() -> Control:
 	rotate_button.pressed.connect(func() -> void: _settings().rotate_face())
 	face_row.add_child(rotate_button)
 	box.add_child(_note("Up to %d characters, written on the front of the head. ↻ turns them a quarter turn: try :) or XD turned once." % _settings().FACE_MAX))
+	_mask_note = _note("You're wearing a mask: take it off in the Store to make a face.")
+	_mask_note.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	box.add_child(_mask_note)
 
 	box.add_child(_heading("Color"))
 	var swatches := GridContainer.new()
@@ -218,6 +226,10 @@ func _build_controls() -> Control:
 ## Shows the saved look in the controls and the preview.
 func _refresh() -> void:
 	var settings := _settings()
+	var masked := Array(settings.equipped).any(func(id: String) -> bool: return Outfits.ITEMS[id]["slot"] == "mask")
+	face_edit.editable = not masked
+	rotate_button.disabled = masked
+	_mask_note.visible = masked
 	if face_edit.text != settings.face:
 		var caret := face_edit.caret_column
 		face_edit.text = settings.face
@@ -225,6 +237,7 @@ func _refresh() -> void:
 	color_button.color = settings.player_color
 	if _preview != null:
 		_preview.apply_look(settings.face, settings.face_turns, settings.player_color)
+		_preview.apply_outfits(settings.equipped)
 
 
 func _heading(text: String) -> Label:

@@ -103,8 +103,8 @@ func _ready() -> void:
 		goal.reached.connect(_on_goal_reached)
 	# Only this level's coins (a level being unloaded may still be in the tree for a frame).
 	for coin: Coin in level.find_children("*", "Coin", false, false):
+		coin.collected.connect(_on_coin_collected.bind(coins_total))
 		coins_total += 1
-		coin.collected.connect(_on_coin_collected)
 	hud.show_coins(0, coins_total)
 	for power: DoubleJumpPickup in level.find_children("*", "DoubleJumpPickup", false, false):
 		power.collected.connect(_on_double_jump_collected)
@@ -730,9 +730,13 @@ func _restart() -> void:
 	get_tree().reload_current_scene()
 
 
-func _on_coin_collected() -> void:
+## Coin number `index` in the level: counted for the Store (once ever, and not in playtests).
+func _on_coin_collected(index: int) -> void:
 	_sound("coin", -2.0)
 	coins_collected += 1
+	var settings := get_node_or_null("/root/Settings")
+	if settings != null and not GameState.playtesting:
+		settings.find_coin("%s#%d" % [GameState.current_file, index])
 	hud.show_coins(coins_collected, coins_total)
 
 

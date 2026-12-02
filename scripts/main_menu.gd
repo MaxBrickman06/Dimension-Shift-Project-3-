@@ -1,6 +1,7 @@
 extends Node3D
-## The main menu: the game's name and buttons (Play, Character, Settings, Quit) over a live
-## background. Character opens the CharacterMenu (face and colour).
+## The main menu: the game's name and buttons (Play, Character, Store, Settings, Quit) over a live
+## background. Character opens the CharacterMenu (face and colour), Store the StoreMenu (hats and
+## outfits bought with coins).
 ##
 ## The background is one of the levels, picked at random and never the same one twice in a row
 ## (the last one is remembered between launches too). It's built exactly as in play, so moving
@@ -15,6 +16,7 @@ const FOV: float = 55.0
 var background_file: String = ""
 var settings_menu: SettingsMenu
 var character_menu: CharacterMenu
+var store_menu: StoreMenu
 
 var _camera: Camera3D
 var _time: float = 0.0
@@ -162,6 +164,9 @@ func _build_ui(data: LevelData) -> void:
 	var play := UiStyle.accent(_menu_button("Play"))
 	play.pressed.connect(GameState.to_level_select)
 	_menu_button("Character").pressed.connect(_open_character)
+	_menu_button("Store").pressed.connect(func() -> void:
+		_buttons.visible = false
+		store_menu.open())
 	_menu_button("Settings").pressed.connect(_open_settings)
 	if not OS.has_feature("web"):
 		_menu_button("Quit").pressed.connect(func() -> void: get_tree().quit())
@@ -185,13 +190,19 @@ func _build_ui(data: LevelData) -> void:
 	ui.add_child(settings_menu)
 	settings_menu.closed.connect(func() -> void:
 		_buttons.visible = true
-		(_buttons.get_child(2) as Button).grab_focus())
+		(_buttons.get_child(3) as Button).grab_focus())
 
 	character_menu = CharacterMenu.new()
 	ui.add_child(character_menu)
 	character_menu.closed.connect(func() -> void:
 		_buttons.visible = true
 		(_buttons.get_child(1) as Button).grab_focus())
+
+	store_menu = StoreMenu.new()
+	ui.add_child(store_menu)
+	store_menu.closed.connect(func() -> void:
+		_buttons.visible = true
+		(_buttons.get_child(2) as Button).grab_focus())
 
 
 func _menu_button(text: String) -> Button:

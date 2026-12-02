@@ -105,6 +105,7 @@ func _ready() -> void:
 	var settings := get_node_or_null("/root/Settings")
 	if settings != null:
 		apply_look(settings.face, settings.face_turns, settings.player_color)
+		apply_outfits(settings.equipped)
 
 
 ## The player's look from the Character menu: `face` (up to 3 characters) written on the front of
@@ -121,6 +122,19 @@ func apply_look(face: String, turns: int, body_color: Color) -> void:
 		part.material_override = material
 	# A light face colour on a dark body, so it can always be read.
 	_face_label.modulate = Color(0.95, 0.95, 0.95) if body_color.get_luminance() < 0.33 else Color(0.08, 0.08, 0.1)
+
+
+## Dresses the player in the Store items `ids` (see Outfits), replacing what they wore before.
+## A mask replaces the face.
+func apply_outfits(ids: PackedStringArray) -> void:
+	_face_label.visible = not Array(ids).any(func(id: String) -> bool: return Outfits.ITEMS[id]["slot"] == "mask")
+	for old in $Visual.get_children():
+		if old.is_in_group(&"outfit"):
+			old.queue_free()
+	for id in ids:
+		var item := Outfits.build(id)
+		item.add_to_group(&"outfit")
+		$Visual.add_child(item)
 
 
 ## Paints the whole body (head included) with `material` (used for the red flash on spikes).

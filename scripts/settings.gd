@@ -44,6 +44,13 @@ var flat_round_walls: bool = true
 var face: String = DEFAULT_FACE
 var face_turns: int = DEFAULT_FACE_TURNS
 var player_color: Color = DEFAULT_PLAYER_COLOR
+## The Store (see Outfits): every coin found so far, as "level_file#index" (each coin counts
+## once, the first time it's collected, so replaying a level can't farm coins), how many coins
+## have been spent, the items bought, and the items worn (one per slot).
+var found_coins: PackedStringArray = []
+var coins_spent: int = 0
+var owned: PackedStringArray = []
+var equipped: PackedStringArray = []
 ## The level last shown behind the main menu, so the next one is different.
 var menu_level: String = ""
 ## Tests set this to behave as if embedded in the editor's Game tab.
@@ -67,6 +74,10 @@ func _ready() -> void:
 		face_turns = posmod(int(config.get_value("character", "face_turns", DEFAULT_FACE_TURNS)), 4)
 		var saved_color: Variant = config.get_value("character", "color", DEFAULT_PLAYER_COLOR)
 		player_color = saved_color if saved_color is Color else DEFAULT_PLAYER_COLOR
+		found_coins = PackedStringArray(config.get_value("store", "found_coins", PackedStringArray()))
+		coins_spent = maxi(int(config.get_value("store", "spent", 0)), 0)
+		owned = _known_items(config.get_value("store", "owned", PackedStringArray()))
+		equipped = _known_items(config.get_value("store", "equipped", PackedStringArray()))
 	_ensure_bus(MUSIC_BUS)
 	_ensure_bus(SFX_BUS)
 	_apply_volume(MUSIC_BUS, music_volume)
@@ -166,6 +177,59 @@ func reset_character() -> void:
 	_store("character", "face_turns", face_turns)
 	_store("character", "color", player_color)
 	character_changed.emit()
+
+
+## Coins found and not spent.
+func coin_balance() -> int:
+	return found_coins.size() - coins_spent
+
+
+## Counts coin `id` ("level_file#index") as found, unless it already was.
+func find_coin(id: String) -> void:
+	if found_coins.has(id):
+		return
+	found_coins.append(id)
+	_store("store", "found_coins", found_coins)
+
+
+## Buys item `id` and puts it on. False if it's already owned or there aren't enough coins.
+func buy(id: String) -> bool:
+	var price: int = Outfits.ITEMS[id]["price"]
+	if owned.has(id) or coin_balance() < price:
+		return false
+	coins_spent += price
+	owned.append(id)
+	_store("store", "spent", coins_spent)
+	_store("store", "owned", owned)
+	toggle_wear(id)
+	return true
+
+
+## Puts an owned item on (taking off whatever was in its slot), or takes it off.
+func toggle_wear(id: String) -> void:
+	if not owned.has(id):
+		return
+	var slot: String = Outfits.ITEMS[id]["slot"]
+	var was_on := equipped.has(id)
+	var kept := PackedStringArray()
+	for other in equipped:
+		if Outfits.ITEMS[other]["slot"] != slot:
+			kept.append(other)
+	if not was_on:
+		kept.append(id)
+	equipped = kept
+	_store("store", "equipped", equipped)
+	character_changed.emit()
+
+
+## Item ids from the settings file, minus any the game doesn't know (the file can be edited).
+static func _known_items(saved: Variant) -> PackedStringArray:
+	var out := PackedStringArray()
+	if saved is PackedStringArray or saved is Array:
+		for id in saved:
+			if Outfits.ITEMS.has(str(id)) and not out.has(str(id)):
+				out.append(str(id))
+	return out
 
 
 func set_menu_level(file_name: String) -> void:

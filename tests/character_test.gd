@@ -19,8 +19,8 @@ func _run() -> void:
 	await _frames(5)
 	var buttons := menu_scene.get("_buttons") as VBoxContainer
 	var names: Array = buttons.get_children().map(func(b: Button) -> String: return b.text)
-	_check(names.find("Character") != -1 and names.find("Character") == names.find("Settings") - 1,
-		"the main menu has Character right above Settings (%s)" % ", ".join(names))
+	_check(names.slice(0, 4) == ["Play", "Character", "Store", "Settings"],
+		"the main menu has Character and the Store above Settings (%s)" % ", ".join(names))
 	(buttons.get_child(names.find("Character")) as Button).pressed.emit()
 	await _frames(3)
 	var menu := menu_scene.get("character_menu") as CharacterMenu

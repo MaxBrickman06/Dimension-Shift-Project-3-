@@ -263,3 +263,16 @@ text here and there, but the only instruction should be in the first few levels 
 level a new mechanic is introduced, no other time. The last 3 levels should utilize all mechanics
 and have 5 coins each instead of 3.
 
+[2026-12-02] Store with hats and outfits; optimize the code
+-----------------------------------------------------------
+I want there to be a store page on the menu that allows you to spend coins on hats and outfits for
+your character. I want there to be a top hat, a cowboys hat, a winter hat, a tie, a bowtie, a
+Viking hat, a mario hat, a superman outfit, a spiderman mask, majoras mask, and finally a batman
+mask. I also want you to work on optimizing all the code that has been written so far, making
+everything as efficient as possible. I've installed new skills for you to access, I want you to
+use them from here on out. Masks should replace the face, hats and outfits are their own thing,
+but only one hat and one outfit can be worn at a time (a hat AND outfit are allowed) but a mask
+should stop the player from making a face. the ties should be treated as outfits
+Here's those skills:
+/ponytail
+

@@ -57,7 +57,7 @@ way a person times it; the bot itself jumps frame-perfectly, so on its own it wo
 
 ## Coins
 
-- **Every level has 3 coins** (spinning gold discs with a raised rim, an inner ring and a
+- **Every level has 3 coins** (5 in the last three levels; spinning gold discs with a raised rim, an inner ring and a
   diamond in the middle). Touch one to collect it. Like the goal, in 2D a coin only has to
   line up with you on screen, and on a round wall only its angle and height count.
 - **The counter** in the top right shows `Coins  collected / total` while you play (hidden in a
@@ -68,6 +68,9 @@ way a person times it; the bot itself jumps frame-perfectly, so on its own it wo
 - The built-in levels' coins were placed along each level's tested route (a quarter, half and
   three quarters of the way), so every coin is known to be reachable. To redo that after changing
   a level: `godot --headless -s res://tests/levels_test.gd -- --record-coins`.
+- **Coins buy things in the Store** (see below). Each coin counts once, the first time you
+  collect it, so replaying a level can't farm them; coins collected while playtesting in the
+  editor don't count.
 
 ## Double jump power-up
 
@@ -207,10 +210,26 @@ Open **Settings** from the main menu or the pause menu (Esc). Everything is save
   every key back. Tutorial signs in the built-in levels are plain text, so they still name the
   default keys.
 
+## Store
+
+**Store** (main menu, between Character and Settings) spends coins on things for your character,
+shown on the same live preview as the Character screen. There are three slots, and you can wear
+one item in each at once:
+
+- **Hats:** top hat, cowboy hat, winter hat, ball cap, Viking helmet.
+- **Outfits:** tie, bow tie, hero cape (the ties count as outfits).
+- **Masks:** domino mask, ninja mask, carnival mask. A mask replaces the face, and while one is
+  on, the Character screen's face controls are locked ("take it off in the Store to make a face").
+
+Click an item you can afford to buy it (it goes on straight away); click one you own to put it
+on or take it off. Prices run from 4 to 18 coins: everything together costs 94 of the game's 96.
+Coins found, coins spent, items owned and items worn are saved in `user://settings.cfg`
+(section `store`). The items are built from simple shapes in `scripts/outfits.gd`.
+
 ## Main menu
 
 The game opens on the main menu: the title, **Play** (to the level select), **Character**,
-**Settings** and **Quit**. Behind it one of the levels is built and running (moving platforms move), picked at
+**Store**, **Settings** and **Quit**. Behind it one of the levels is built and running (moving platforms move), picked at
 random and never the same one twice in a row, even across launches. The camera sweeps slowly back
 and forth along the level's long side, a little above it and looking slightly up so the sky
 fills the frame, like the Minecraft Bedrock Edition title screen. The level's number and name
@@ -433,6 +452,8 @@ sounds/                     The sounds and music (.ogg), all made by tools/make_
 tools/make_sounds.py        Synthesises every sound and the music from scratch
 scripts/settings_menu.gd    The settings screen (General and Controls pages, key rebinding)
 scripts/character_menu.gd   The Character screen (face text, rotate, colour, live preview)
+scripts/store_menu.gd       The Store screen (buy and wear hats, outfits and masks with coins)
+scripts/outfits.gd          The Store's items: names, slots, prices and their 3D models
 scripts/goal.gd             Level exit
 scripts/coin.gd             Collectable coin
 scripts/double_jump_pickup.gd  Double jump power-up
@@ -456,6 +477,7 @@ godot --headless -s res://tests/round_wall_test.gd  # round walls: camera, landi
 godot --headless -s res://tests/mechanics_test.gd   # moving platforms (3D, 2D, round walls, saving, squishing), ice, honey, coins, double jump, compass, camera locks, spikes, one-way
 godot --headless -s res://tests/gravity_test.gd  # gravity fields: ceilings and walls in 3D, turned 2D side views, top-down 2D, falling the wrong way, saving
 godot --headless -s res://tests/character_test.gd  # Character menu: face, rotate, colour, saving, the player wearing it
+godot --headless -s res://tests/store_test.gd      # Store: coins count once, buying, one item per slot, masks hide and lock the face
 godot --headless -s res://tests/audio_test.gd     # sounds: every file loads, each event plays its sound, all on the SFX bus
 godot --headless -s res://tests/wrap_collision_test.gd  # round walls: blocks are solid exactly where they appear on screen (both views)
 godot --headless -s res://tests/unroll_test.gd   # flat round walls: the bend, converting every shader and material, opening and closing
