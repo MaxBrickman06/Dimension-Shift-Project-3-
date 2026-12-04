@@ -19,6 +19,7 @@ func _run() -> void:
 	state = root.get_node("GameState")
 	state.current_file = TEST_FILE
 	state.editor_data = LevelData.load_file(LevelData.path_for("level_05.json"))
+	var start_signs: int = state.editor_data.hints.size()
 	state.editor_dirty = false
 	editor = (load("res://scenes/level_editor.tscn") as PackedScene).instantiate()
 	root.add_child(editor)
@@ -237,7 +238,7 @@ func _run() -> void:
 	var reloaded := LevelData.load_file(path)
 	_check(reloaded != null and reloaded.name == "Test Level", "the saved file has the new name")
 	_check(reloaded.platforms.size() == 9, "and 9 platforms (%d)" % reloaded.platforms.size())
-	_check(reloaded.hints.size() == 5, "and the added sign (%d signs)" % reloaded.hints.size())
+	_check(reloaded.hints.size() == start_signs + 1, "and the added sign (%d signs)" % reloaded.hints.size())
 	var first: Dictionary = reloaded.platforms[0]
 	_check((first["position"] as Vector3).is_equal_approx(moved), "the dragged position was saved")
 	_check(is_equal_approx((first["size"] as Vector3).x, 9.0), "the new size was saved")
