@@ -3,6 +3,93 @@
 A platformer where you flatten the world between 3D and 2D to get across gaps.
 Built in **Godot 4.7**. Open `project.godot`, then press F5: the game starts at the main menu.
 
+| | |
+|---|---|
+| **Download (Windows / Mac)** | [`INSTALL` branch](https://github.com/MaxBrickman06/Dimension-Shift-Project-3-/tree/INSTALL): [Windows zip](https://github.com/MaxBrickman06/Dimension-Shift-Project-3-/raw/INSTALL/DimensionShift_Windows.zip) · [Mac zip](https://github.com/MaxBrickman06/Dimension-Shift-Project-3-/raw/INSTALL/DimensionShift_Mac.zip) · step-by-step: [`INSTALL.txt`](INSTALL.txt) |
+| **Repository** | https://github.com/MaxBrickman06/Dimension-Shift-Project-3- |
+| **Demo video** | https://youtu.be/KU9zh3JzCi0 |
+| **Requirements** | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) (final, with status) |
+| **Scenarios** | [`docs/SCENARIOS.md`](docs/SCENARIOS.md) (with screenshots) |
+| **Testing and feedback** | [`docs/TESTING.md`](docs/TESTING.md) |
+| **LLM reflection** | [`docs/LLM_REFLECTION.md`](docs/LLM_REFLECTION.md) |
+| **Every prompt used** | [`Prompts.txt`](Prompts.txt) |
+
+## What it does
+
+Dimension Shift is a single-player puzzle platformer for Windows and Mac. The world is 3D, but at any
+moment the player can press **F** to flatten it into a 2D side view. In 2D, depth disappears: a platform
+far behind you that *lines up on screen* can be stood on, and a wall anywhere along your line of sight
+blocks you. Each of the 30 levels teaches or combines a mechanic built on that idea: rotating the 2D
+view, round walls that unroll into a flat strip, moving platforms, ice, honey, spikes, one-way planks,
+camera lock fields, a double jump and gravity fields (including a top-down 2D view).
+
+Around the levels: a main menu over a live level, a level select that tracks checkmarks, coins and best
+times, a **Character** screen (a text face and a colour), a **Store** and **Locker** where coins buy and
+equip hats, masks and outfits, **Settings** with volumes and key rebinding, original sound and music, and
+a full **in-game level editor** with 2D previews and playtesting.
+
+## Status (4 Dec 2026)
+
+**Works:** everything listed above. All 30 built-in levels are checked solvable (every coin included) by an
+automated play-through, and the headless test suites pass (see [`docs/TESTING.md`](docs/TESTING.md)).
+The Windows installer and the Mac app are built from the current code.
+
+**Does not / not done:**
+
+- No web or mobile version, and no continuous integration (planned in the architecture, then dropped).
+- Gamepad buttons, mouse camera orbit and Esc can't be rebound (keyboard and mouse buttons can).
+- In an installed build, built-in levels can be edited (saved as your own copy) but not deleted.
+
+**Known issues:**
+
+- Windows SmartScreen and macOS Gatekeeper warn on first launch, because the game isn't signed by a paid
+  publisher / notarized by Apple. `INSTALL.txt` explains how to open it anyway.
+- The Mac app hasn't been tested on a real Mac by me. (A classmate played on a Mac by running the game's `.pck` before the Mac app existed.)
+- Uninstalling doesn't remove saved progress, coins and edited levels (kept in
+  `%APPDATA%\Godot\app_userdata\Dimension Shift` on Windows,
+  `~/Library/Application Support/Godot/app_userdata/Dimension Shift` on Mac). Delete that folder to start fresh.
+- Running inside the Godot editor's embedded Game tab can't go fullscreen (the game shows a notice).
+
+## How to build and run
+
+**Play it (no Godot needed):** follow [`INSTALL.txt`](INSTALL.txt). In short: download the Windows or Mac zip
+from the `INSTALL` branch, unzip, run `DimensionShift_Setup.exe` (Windows) or drag the app to Applications (Mac).
+
+**Run from source:**
+
+1. Install [Godot 4.7](https://godotengine.org/download) (standard build, not .NET).
+2. Clone this repo: `git clone https://github.com/MaxBrickman06/Dimension-Shift-Project-3-.git`
+3. Open Godot, **Import**, pick `project.godot`, then press **F5**.
+
+**Run the tests:** `godot --headless -s res://tests/levels_test.gd` (and the other suites listed under
+[Testing](#testing)).
+
+**Build the downloads:** `GODOT=/path/to/godot-4.7 installer/build_installer.sh` (Windows, needs NSIS) and
+`installer/build_mac.sh` (Mac), then `installer/publish_install_branch.sh`. Details under
+[Sharing the game](#sharing-the-game-windows-installer-and-mac-app).
+
+## External code and data
+
+| What | Used for | Link / licence |
+|---|---|---|
+| Godot Engine 4.7 | Game engine, editor, export templates | https://godotengine.org · MIT licence |
+| NSIS (Nullsoft Scriptable Install System) | The Windows installer (`installer/DimensionShift.nsi`) | https://nsis.sourceforge.io · zlib licence |
+| NumPy, SciPy | Synthesising the sounds and music (`tools/make_sounds.py`, dev only) | https://numpy.org · https://scipy.org · BSD |
+| FFmpeg | Encoding the generated sounds to `.ogg` (dev only) | https://ffmpeg.org · LGPL/GPL |
+
+No borrowed code, assets, datasets or APIs: every script, shader, level, icon, sound and the music
+were written for this project (the sounds and music are generated by code, see
+[Sounds and music](#sounds-and-music)). The game uses Godot's built-in default font.
+
+## How LLMs were used
+
+The code was written by **Claude** (Anthropic's Claude Opus, as a coding agent in Claude Code) from my
+prompts and design documents; I made the design decisions, play-tested every change and wrote none of the
+code by hand. Claude also wrote the tests, the installer scripts, the sound generator and most of the
+documentation, including this README. Commits it made carry a `Co-Authored-By: Claude` line, and every
+prompt is in [`Prompts.txt`](Prompts.txt). What worked, what it got wrong and how I found out are in
+[`docs/LLM_REFLECTION.md`](docs/LLM_REFLECTION.md).
+
 ## Levels
 
 Each level introduces one idea, and later levels build on earlier ones. Levels 15 and up mix
@@ -494,6 +581,7 @@ scripts/gravity_field.gd    Gravity fields (see-through box of drifting arrows t
 scripts/layers.gd           Physics layer constants
 scripts/game_input.gd       All input bindings, rebinding, saved bindings (autoload)
 tests/                      Automated tests (see below)
+docs/                       Final submission docs: requirements, scenarios (+ screenshots/), testing history, LLM reflection
 ```
 
 ## Testing
@@ -514,6 +602,7 @@ godot -s res://tests/editor_test.gd              # editor: click, drag, resize, 
 godot -s res://tests/fullscreen_test.gd          # fullscreen in a real window, and the embedded-editor notice (needs a window)
 godot -s res://tests/screenshots.gd -- <folder>  # renders screenshots (needs a window)
 godot -s res://tests/unroll_shots.gd -- <folder> # renders the flat round-wall view opening, around the tower and closing, and the curved view (needs a window)
+godot -s res://tests/doc_screenshots.gd -- docs/screenshots  # renders the screenshots in docs/SCENARIOS.md (needs a window)
 ```
 
 For an exported build, add `*.json` to the export preset's "Filters to export non-resource
